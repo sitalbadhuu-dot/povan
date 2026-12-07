@@ -1,0 +1,255 @@
+// Notifications, administration (users, roles, settings, audit) and reports/exports.
+import { Router } from 'express';
+import { z } from 'zod';
+import ExcelJS from 'exceljs';
+import { db } from '../db';
+import { can, isAdmin, publicUser, requireAuth, requirePerm } from '../auth/auth';
+import { ah, badRequest, forbidden, notFound, nowIso, paginate, parse } from '../lib/core';
+import { audit, getSettings, notify, DEFAULT_SETTINGS } from '../lib/services';
+import { roleAssignSchema, weightsSchema } from '../../../shared/schemas';
+import { round2 } from '../../../shared/calc';
+import type { AuditLog, Bid, Invoice, Notification, Order, Organization, PlatformSettings, Product, PurchaseOrder, Requirement, User, Vendor } from '../../../shared/types';
+import { canViewRequirementAsBuyer, refreshStatus } from './procurementAccess';
+import { reportPdf } from '../lib/pdf';
+import { ORDER_STATUSES } from '../../../shared/types';
+
+const r = Router();
+
+// ── Notifications ────────────────────────────────────────
+r.get('/notifications', requireAuth, ah(async (req, res) => {
+  const items = (await db().list<Notification>('notifications', { where: [['userId', '==', req.user!.id]] })).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  res.json({ unread: items.filter((n) => !n.read).length, items: items.slice(0, Number(req.query.limit) || 50) });
+}));
+r.post('/notifications/:id/read', requireAuth, ah(async (req, res) => {
+  const n = await db().get<Notification>('notifications', req.params.id);
+  if (!n || n.userId !== req.user!.id) throw notFound();
+  await db().update('notifications', n.id, { read: true });
+  res.json({ ok: true });
+}));
+r.post('/notifications/read-all', requireAuth, ah(async (req, res) => {
+  const items = await db().list<Notification>('notifications', { where: [['userId', '==', req.user!.id], ['read', '==', false]] });
+  await db().transaction(async (tx) => { for (const n of items) tx.update('notifications', n.id, { read: true }); });
+  res.json({ ok: true });
+}));
+
+// ── Users & roles ────────────────────────────────────────
+r.get('/admin/users', requirePerm('user:manage'), ah(async (req, res) => {
+  let items = await db().list<User>('users');
+  if (req.query.q) { const q = String(req.query.q).toLowerCase(); items = items.filter((u) => u.email.includes(q) || u.name.toLowerCase().includes(q)); }
+  if (req.query.role) items = items.filter((u) => u.roles.includes(req.query.role as never));
+  items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const page = paginate(items, req.query);
+  res.json({ ...page, items: page.items.map(publicUser) });
+}));
+
+r.patch('/admin/users/:id/roles', requirePerm('user:manage'), ah(async (req, res) => {
+  const { roles } = parse(roleAssignSchema, req.body);
+  const target = await db().get<User>('users', req.params.id);
+  if (!target) throw notFound('User not found');
+  const actorSuper = req.user!.roles.includes('SUPER_ADMIN');
+  if ((roles.includes('SUPER_ADMIN') || target.roles.includes('SUPER_ADMIN')) && !actorSuper) throw forbidden('Only a super admin can grant or change super admin access.');
+  if (target.id === req.user!.id && !roles.includes('SUPER_ADMIN') && actorSuper) throw badRequest('You cannot remove your own super admin role.');
+  const updated = await db().update<User>('users', target.id, { roles, tokenVersion: target.tokenVersion + 1, updatedAt: nowIso() });
+  await audit(req, 'user.roles', 'users', target.id, { from: target.roles, to: roles });
+  res.json(publicUser(updated));
+}));
+
+r.post('/admin/users/:id/status', requirePerm('user:manage'), ah(async (req, res) => {
+  const { status, reason } = parse(z.object({ status: z.enum(['ACTIVE', 'SUSPENDED']), reason: z.string().trim().max(500).optional() }), req.body);
+  const target = await db().get<User>('users', req.params.id);
+  if (!target) throw notFound('User not found');
+  if (target.id === req.user!.id) throw badRequest('You cannot suspend yourself.');
+  if (target.roles.includes('SUPER_ADMIN') && !req.user!.roles.includes('SUPER_ADMIN')) throw forbidden();
+  // Suspension also revokes every active session.
+  const updated = await db().update<User>('users', target.id, { status, tokenVersion: target.tokenVersion + 1, updatedAt: nowIso() });
+  await audit(req, `user.${status.toLowerCase()}`, 'users', target.id, { reason });
+  res.json(publicUser(updated));
+}));
+
+// ── Settings ─────────────────────────────────────────────
+r.get('/admin/settings', requirePerm('settings:manage', 'user:manage'), ah(async (_req, res) => res.json(await getSettings())));
+r.put('/admin/settings', requirePerm('settings:manage'), ah(async (req, res) => {
+  const input = parse(z.object({
+    platformName: z.string().trim().min(2).max(60), tagline: z.string().trim().max(160), currency: z.string().trim().min(3).max(3),
+    commissionPercent: z.coerce.number().min(0).max(50), defaultWeights: weightsSchema,
+    shipping: z.object({ standard: z.coerce.number().min(0), express: z.coerce.number().min(0), freeOver: z.coerce.number().min(0) }),
+    awardApprovalThreshold: z.coerce.number().min(0), closingSoonHours: z.coerce.number().int().min(1).max(240),
+    paymentMethods: z.record(z.object({ enabled: z.boolean() })).optional(),
+    vatPercent: z.coerce.number().min(0).max(30).optional(),
+    productApprovalRequired: z.boolean().optional(),
+    returnWindowDays: z.coerce.number().int().min(0).max(60).optional(),
+    fees: z.object({ listingFee: z.coerce.number().min(0), procurementServiceFeePercent: z.coerce.number().min(0).max(20), awardFeePercent: z.coerce.number().min(0).max(20), sellerSubscriptionMonthly: z.coerce.number().min(0), vendorSubscriptionMonthly: z.coerce.number().min(0) }).optional(),
+    notifications: z.object({ email: z.boolean(), sms: z.boolean() }).optional(),
+    support: z.object({ email: z.string().trim().email().or(z.literal('')), phone: z.string().trim().max(40), hours: z.string().trim().max(120) }).optional(),
+    banners: z.array(z.object({ id: z.string().trim().min(1).max(40), title: z.string().trim().min(2).max(120), subtitle: z.string().trim().max(240), ctaLabel: z.string().trim().max(40), ctaLink: z.string().trim().regex(/^\/[\w\-/?=&]*$/, 'Banner links must be internal paths such as /shop'), tone: z.enum(['navy', 'blue', 'red']) })).max(8).optional(),
+    policies: z.object({ terms: z.string().max(20000), privacy: z.string().max(20000), returns: z.string().max(20000) }).optional(),
+    bankTransferDetails: z.string().trim().max(1000).optional(),
+  }), req.body);
+  const cur = await getSettings();
+  const paymentMethods = { ...cur.paymentMethods };
+  for (const [k, v] of Object.entries(input.paymentMethods ?? {})) {
+    const key = k as keyof PlatformSettings['paymentMethods'];
+    if (!paymentMethods[key]) continue;
+    // A method can only be enabled if its adapter is actually configured.
+    if (v.enabled && !paymentMethods[key].configured) throw badRequest(`${paymentMethods[key].label} cannot be enabled until its gateway is configured.`);
+    paymentMethods[key] = { ...paymentMethods[key], enabled: v.enabled };
+  }
+  const next = { ...DEFAULT_SETTINGS, ...cur, ...input, paymentMethods };
+  await db().set('settings', { id: 'platform', ...next });
+  await audit(req, 'settings.update', 'settings', 'platform', { changed: Object.keys(input) });
+  res.json(next);
+}));
+
+r.get('/admin/outbox', requirePerm('settings:manage'), ah(async (_req, res) => {
+  const { smtpConfigured } = await import('../lib/mailer');
+  const items = (await db().list<{ id: string; status: string; channel: string; subject: string; error?: string; createdAt: string }>('outbox')).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const counts = items.reduce<Record<string, number>>((m, o) => { m[o.status] = (m[o.status] ?? 0) + 1; return m; }, {});
+  res.json({ smtpConfigured: smtpConfigured(), smsConfigured: false, counts, recent: items.slice(0, 30).map((o) => ({ id: o.id, status: o.status, channel: o.channel, subject: o.subject, error: o.error, createdAt: o.createdAt })) });
+}));
+
+r.get('/admin/audit-logs', requirePerm('audit:view'), ah(async (req, res) => {
+  let items = await db().list<AuditLog>('auditLogs');
+  if (req.query.entity) items = items.filter((a) => a.entity === req.query.entity);
+  if (req.query.entityId) items = items.filter((a) => a.entityId === req.query.entityId);
+  if (req.query.action) items = items.filter((a) => a.action.startsWith(String(req.query.action)));
+  if (req.query.actor) items = items.filter((a) => (a.actorEmail ?? '').includes(String(req.query.actor)));
+  items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  res.json(paginate(items, req.query));
+}));
+
+r.post('/admin/broadcast', requirePerm('user:manage'), ah(async (req, res) => {
+  const { title, body, role } = parse(z.object({ title: z.string().trim().min(3).max(120), body: z.string().trim().min(3).max(1000), role: z.string().optional() }), req.body);
+  const users = (await db().list<User>('users')).filter((u) => !role || u.roles.includes(role as never));
+  await notify(users.map((u) => u.id), { event: 'admin.broadcast', title, body });
+  await audit(req, 'notification.broadcast', 'notifications', 'broadcast', { count: users.length, role });
+  res.json({ sent: users.length });
+}));
+
+// ── Reports ──────────────────────────────────────────────
+async function scopedProcurement(u: User) {
+  const reqs: Requirement[] = [];
+  for (const x of await db().list<Requirement>('requirements')) if (await canViewRequirementAsBuyer(u, x)) reqs.push(await refreshStatus(x));
+  const ids = new Set(reqs.map((x) => x.id));
+  const bids = (await db().list<Bid>('bids')).filter((b) => ids.has(b.requirementId) && !['DRAFT', 'WITHDRAWN'].includes(b.status));
+  const pos = (await db().list<PurchaseOrder>('purchaseOrders')).filter((p) => ids.has(p.requirementId));
+  return { reqs, bids, pos };
+}
+
+r.get('/reports/summary', requireAuth, ah(async (req, res) => {
+  const u = req.user!;
+  const out: Record<string, unknown> = {};
+  if (isAdmin(u) || can(u, 'finance:manage')) {
+    const [orders, products, vendors, users, orgs] = await Promise.all([db().list<Order>('orders'), db().list<Product>('products'), db().list<Vendor>('vendors'), db().count('users'), db().count('organizations')]);
+    const live = orders.filter((o) => o.status !== 'CANCELLED');
+    const settings = await getSettings();
+    out.marketplace = {
+      orders: orders.length, revenue: round2(live.reduce((s, o) => s + o.total, 0)), paid: round2(live.filter((o) => o.paymentStatus === 'PAID').reduce((s, o) => s + o.total, 0)),
+      commission: round2(live.filter((o) => o.status === 'DELIVERED').reduce((s, o) => s + (o.subtotal - o.discount), 0) * settings.commissionPercent / 100),
+      products: products.length, lowStock: products.filter((p) => p.stock > 0 && p.stock < 5).length, outOfStock: products.filter((p) => p.stock === 0).length,
+      pendingProducts: products.filter((p) => p.status === 'PENDING_REVIEW').length, pendingPayments: (await db().list<{ status: string }>('payments')).filter((p) => p.status === 'PENDING').length, openTickets: (await db().list<{ status: string }>('tickets')).filter((t) => ['OPEN', 'IN_PROGRESS'].includes(t.status)).length, pendingOrgVerifications: (await db().list<Organization>('organizations')).filter((o) => o.verificationStatus === 'SUBMITTED').length,
+      vendors: vendors.length, pendingVendors: vendors.filter((v) => ['SUBMITTED', 'UNDER_REVIEW'].includes(v.status)).length, users, organizations: orgs,
+      byStatus: Object.fromEntries(ORDER_STATUSES.map((s) => [s, orders.filter((o) => o.status === s).length])),
+      salesByDay: Object.entries(live.reduce<Record<string, number>>((m, o) => { const d = o.createdAt.slice(0, 10); m[d] = round2((m[d] ?? 0) + o.total); return m; }, {})).sort().slice(-14),
+    };
+  }
+  const { reqs, bids, pos } = await scopedProcurement(u);
+  if (reqs.length || can(u, 'requirement:create')) {
+    const awarded = reqs.filter((x) => x.status === 'AWARDED');
+    const spend = round2(pos.filter((p) => p.status !== 'CANCELLED').reduce((s, p) => s + p.total, 0));
+    const savings = round2(awarded.reduce((s, x) => { const po = pos.find((p) => p.requirementId === x.id); return s + (po && x.estimatedBudget ? x.estimatedBudget - (po.total) : 0); }, 0));
+    const cycle = awarded.map((x) => { const pub = x.publishedAt ? Date.parse(x.publishedAt) : Date.parse(x.createdAt); const aw = x.statusHistory.find((h) => h.status === 'AWARDED'); return aw ? (Date.parse(aw.at) - pub) / 86400000 : null; }).filter((d): d is number => d !== null);
+    out.procurement = {
+      requirements: reqs.length, open: reqs.filter((x) => ['OPEN_FOR_BIDDING', 'CLOSING_SOON', 'REOPENED', 'PUBLISHED'].includes(x.status)).length, underEvaluation: reqs.filter((x) => ['CLOSED', 'UNDER_EVALUATION', 'AWARD_PENDING_APPROVAL'].includes(x.status)).length,
+      awarded: awarded.length, bidsReceived: bids.length, avgBids: reqs.length ? round2(bids.length / Math.max(1, reqs.filter((x) => x.publishedAt).length)) : 0,
+      spend, savings, avgCycleDays: cycle.length ? round2(cycle.reduce((a, b) => a + b, 0) / cycle.length) : null,
+      byStatus: Object.fromEntries([...new Set(reqs.map((x) => x.status))].map((s) => [s, reqs.filter((x) => x.status === s).length])),
+    };
+  }
+  if (u.vendorId) {
+    const myBids = await db().list<Bid>('bids', { where: [['vendorId', '==', u.vendorId]] });
+    const myOrders = await db().list<Order>('orders', { where: [['vendorIds', 'array-contains', u.vendorId]] });
+    const myPos = await db().list<PurchaseOrder>('purchaseOrders', { where: [['vendorId', '==', u.vendorId]] });
+    const myProducts = await db().list<Product>('products', { where: [['vendorId', '==', u.vendorId]] });
+    out.vendor = {
+      bids: myBids.filter((b) => b.status !== 'DRAFT').length, lost: myBids.filter((b) => ['NOT_SELECTED', 'REJECTED'].includes(b.status)).length, shortlisted: myBids.filter((b) => b.status === 'SHORTLISTED').length, drafts: myBids.filter((b) => b.status === 'DRAFT').length, won: myBids.filter((b) => b.status === 'AWARDED').length,
+      winRate: myBids.filter((b) => ['AWARDED', 'NOT_SELECTED', 'REJECTED'].includes(b.status)).length ? round2(myBids.filter((b) => b.status === 'AWARDED').length / myBids.filter((b) => ['AWARDED', 'NOT_SELECTED', 'REJECTED'].includes(b.status)).length * 100) : null,
+      orders: myOrders.length, openOrders: myOrders.filter((o) => ['PENDING', 'CONFIRMED', 'PROCESSING', 'PACKED'].includes(o.status)).length, sales: round2(myOrders.filter((o) => o.status !== 'CANCELLED').reduce((s, o) => s + o.total, 0)),
+      purchaseOrders: myPos.length, poValue: round2(myPos.filter((p) => p.status !== 'CANCELLED').reduce((s, p) => s + p.total, 0)), products: myProducts.length, pendingReview: myProducts.filter((p) => p.status === 'PENDING_REVIEW').length, unansweredQuestions: (await db().list<{ vendorId: string; answer?: string }>('productQuestions', { where: [['vendorId', '==', u.vendorId]] })).filter((q) => !q.answer).length, lowStock: myProducts.filter((p) => p.stock < 5).length,
+    };
+  }
+  if (u.organizationId) {
+    const org = await db().get<Organization>('organizations', u.organizationId);
+    if (org) out.organization = { name: org.name, departments: org.departments.map((d) => ({ ...d, utilization: d.budget ? round2(d.spent / d.budget * 100) : 0 })) };
+  }
+  res.json(out);
+}));
+
+type Row = Record<string, string | number | null | undefined>;
+async function reportRows(type: string, u: User): Promise<Row[]> {
+  const admin = isAdmin(u) || can(u, 'finance:manage');
+  const vendors = new Map((await db().list<Vendor>('vendors')).map((v) => [v.id, v]));
+  switch (type) {
+    case 'sales':
+    case 'orders': {
+      if (!admin) throw forbidden();
+      return (await db().list<Order>('orders')).map((o) => ({ order: o.orderNumber, date: o.createdAt.slice(0, 10), vendor: vendors.get(o.vendorIds[0])?.businessName, status: o.status, payment: o.paymentMethod, paymentStatus: o.paymentStatus, subtotal: o.subtotal, discount: o.discount, tax: o.tax, shipping: o.shipping, total: o.total }));
+    }
+    case 'inventory': {
+      const products = await db().list<Product>('products');
+      const mine = admin ? products : products.filter((p) => p.vendorId === u.vendorId);
+      if (!admin && !u.vendorId) throw forbidden();
+      return mine.map((p) => ({ sku: p.sku, product: p.name, vendor: vendors.get(p.vendorId)?.businessName, price: p.price, stock: p.stock, sold: p.soldCount, status: p.status, rating: p.rating }));
+    }
+    case 'vendors': {
+      if (!admin) throw forbidden();
+      const bids = await db().list<Bid>('bids');
+      return [...vendors.values()].map((v) => ({ vendor: v.businessName, status: v.status, country: v.country, rating: v.rating, years: v.yearsInBusiness, bids: bids.filter((b) => b.vendorId === v.id && b.status !== 'DRAFT').length, won: bids.filter((b) => b.vendorId === v.id && b.status === 'AWARDED').length, completedContracts: v.completedContracts }));
+    }
+    case 'requirements':
+    case 'procurement': {
+      const { reqs, bids, pos } = await scopedProcurement(u);
+      return reqs.map((x) => { const po = pos.find((p) => p.requirementId === x.id); const rb = bids.filter((b) => b.requirementId === x.id); return { reference: x.reference, title: x.title, method: x.method, status: x.status, quantity: x.quantity, estimatedBudget: x.estimatedBudget, bids: rb.length, lowestBid: rb.length ? Math.min(...rb.map((b) => b.pricing.total)) : null, awardedVendor: x.awardedVendorId ? vendors.get(x.awardedVendorId)?.businessName : null, poNumber: po?.poNumber, awardedValue: po?.total ?? null, savings: po && x.estimatedBudget ? round2(x.estimatedBudget - po.total) : null, poStatus: po?.status }; });
+    }
+    case 'invoices': {
+      const invoices = await db().list<Invoice>('invoices');
+      const visible = admin ? invoices : invoices.filter((i) => i.vendorId === u.vendorId || i.ownerUserId === u.id || (i.organizationId && i.organizationId === u.organizationId && can(u, 'finance:manage')));
+      return visible.map((i) => ({ invoice: i.invoiceNumber, vendor: vendors.get(i.vendorId ?? '')?.businessName, amount: i.amount, paid: i.paidAmount, outstanding: round2(i.amount - i.paidAmount), status: i.status, due: i.dueDate.slice(0, 10) }));
+    }
+    default:
+      throw notFound('Unknown report');
+  }
+}
+
+r.get('/reports/:type', requirePerm('report:view', 'requirement:create', 'vendor:bid', 'finance:manage', 'product:manage_own'), ah(async (req, res) => {
+  const format = String(req.query.format ?? 'json');
+  const rows = await reportRows(req.params.type, req.user!);
+  await audit(req, 'report.export', 'reports', req.params.type, { format, rows: rows.length });
+  if (format === 'csv') {
+    const cols = Object.keys(rows[0] ?? { empty: '' });
+    const esc = (v: unknown) => { const s = v === null || v === undefined ? '' : String(v); const safe = /^[=+\-@]/.test(s) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="${req.params.type}-report.csv"`);
+    return res.send([cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n'));
+  }
+  if (format === 'pdf') {
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${req.params.type}-report.pdf"`);
+    return reportPdf(res, { settings: await getSettings(), title: `${req.params.type[0].toUpperCase()}${req.params.type.slice(1)} report`, rows });
+  }
+  if (format === 'xlsx') {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet(req.params.type);
+    const cols = Object.keys(rows[0] ?? { empty: '' });
+    ws.columns = cols.map((c) => ({ header: c, key: c, width: Math.max(12, c.length + 4) }));
+    rows.forEach((r) => ws.addRow(r));
+    ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B1F3A' } };
+    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    res.setHeader('Content-Disposition', `attachment; filename="${req.params.type}-report.xlsx"`);
+    await wb.xlsx.write(res);
+    return res.end();
+  }
+  res.json(rows);
+}));
+
+export default r;

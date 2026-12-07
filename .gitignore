@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+*.tsbuildinfo
+coverage/
+
+# Environment and secrets (keep only the example)
+.env
+.env.*
+!.env.example
+serviceAccount*.json
+*-service-account*.json
+*.pem
+*.key
+*.p12
+
+# Local data: JSON store (contains password hashes and personal data), uploads, backups
+data/
+server/data/
+
+# Firebase CLI cache
+.firebase/
+firebase-debug.log*
+firestore-debug.log*
+
+# Logs and temporary files
+*.log
+npm-debug.log*
+logs/
+tmp/
+*.tmp
+
+# Editor, OS and local tool settings
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+.claude/

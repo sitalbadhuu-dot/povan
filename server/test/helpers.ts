@@ -1,0 +1,47 @@
+import request from 'supertest';
+import { initStore } from '../src/db';
+import { LocalStore } from '../src/db/localStore';
+import { createApp } from '../src/app';
+import { seedDemo, DEMO_PASSWORD } from '../src/seed/seed';
+import { clock } from '../src/lib/core';
+
+export const store = new LocalStore(null);
+export const app = createApp();
+
+export async function freshDb() {
+  clock.reset();
+  store.reset();
+  await initStore(store);
+  await seedDemo();
+}
+
+const tokens = new Map<string, string>();
+export async function login(key: string) {
+  const res = await request(app).post('/api/auth/login').send({ email: `${key}@byapari.test`, password: DEMO_PASSWORD });
+  if (res.status !== 200) throw new Error(`login ${key} failed: ${res.status} ${JSON.stringify(res.body)}`);
+  tokens.set(key, res.body.token);
+  return res.body.token as string;
+}
+
+/** Authenticated request helper: api('customer').get('/api/cart') */
+export function api(key: string) {
+  const t = () => tokens.get(key)!;
+  return {
+    get: (url: string) => request(app).get(url).set('Authorization', `Bearer ${t()}`),
+    post: (url: string, body: object = {}) => request(app).post(url).set('Authorization', `Bearer ${t()}`).send(body),
+    put: (url: string, body: object = {}) => request(app).put(url).set('Authorization', `Bearer ${t()}`).send(body),
+    patch: (url: string, body: object = {}) => request(app).patch(url).set('Authorization', `Bearer ${t()}`).send(body),
+    delete: (url: string) => request(app).delete(url).set('Authorization', `Bearer ${t()}`),
+  };
+}
+
+export async function loginAll(...keys: string[]) {
+  for (const k of keys) await login(k);
+}
+
+export const hours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+
+export const sampleBid = (unitPrice: number, extra: Record<string, unknown> = {}) => ({
+  line: { productOffered: 'Business laptop', brand: 'Dell', model: 'Latitude', specifications: 'i5/16GB/512GB', compliance: 'FULL', quantity: 10, availableStock: 20, unitPrice },
+  discount: 0, taxPercent: 13, shipping: 0, additionalCosts: 0, warrantyMonths: 24, deliveryDays: 10, paymentTerms: '30 days', validityDays: 60, documents: [], ...extra,
+});

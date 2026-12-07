@@ -1,0 +1,70 @@
+import crypto from 'node:crypto';
+import type { NextFunction, Request, Response } from 'express';
+import { ZodError, type ZodTypeAny, type z } from 'zod';
+import type { Tx } from '../db/store';
+
+// ── Errors ──────────────────────────────────────────────
+export class HttpError extends Error {
+  constructor(public status: number, message: string, public details?: unknown) {
+    super(message);
+  }
+}
+export const badRequest = (m: string, d?: unknown) => new HttpError(400, m, d);
+export const forbidden = (m = 'You do not have permission to do this') => new HttpError(403, m);
+export const notFound = (m = 'Not found') => new HttpError(404, m);
+export const conflict = (m: string) => new HttpError(409, m);
+
+type Handler = (req: Request, res: Response, next: NextFunction) => Promise<unknown> | unknown;
+/** Wraps an async route so rejections reach the error handler. */
+export const ah = (fn: Handler) => (req: Request, res: Response, next: NextFunction) => {
+  Promise.resolve(fn(req, res, next)).catch(next);
+};
+
+export function parse<S extends ZodTypeAny>(schema: S, data: unknown): z.infer<S> {
+  const r = schema.safeParse(data);
+  if (!r.success) throw new HttpError(422, 'Please correct the highlighted fields', r.error.flatten());
+  return r.data;
+}
+
+export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
+  if (err instanceof HttpError) return res.status(err.status).json({ error: err.message, details: err.details });
+  if (err instanceof ZodError) return res.status(422).json({ error: 'Invalid input', details: err.flatten() });
+  if ((err as { type?: string }).type === 'entity.too.large') return res.status(413).json({ error: 'Request too large' });
+  if ((err as { type?: string }).type === 'entity.parse.failed') return res.status(400).json({ error: 'The request body is not valid JSON.' });
+  // Unexpected failure: log with the route (never the body, which may hold personal data) and return a generic message.
+  console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} failed:`, err);
+  return res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
+}
+
+// ── Clock (overridable in tests) ────────────────────────
+let offsetMs = 0;
+export const now = () => new Date(Date.now() + offsetMs);
+export const nowIso = () => now().toISOString();
+export const clock = {
+  advance(ms: number) { offsetMs += ms; },
+  reset() { offsetMs = 0; },
+};
+
+// ── IDs and reference numbers ───────────────────────────
+export const newId = (prefix = '') => prefix + crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+
+/** Allocates a gap-free sequence number inside a transaction, e.g. REQ-2026-00012. */
+export async function nextRef(tx: Tx, key: string, prefix: string) {
+  const year = now().getFullYear();
+  const id = `${key}-${year}`;
+  const c = await tx.get<{ id: string; value: number }>('counters', id);
+  const value = (c?.value ?? 0) + 1;
+  tx.set('counters', { id, value });
+  return `${prefix}-${year}-${String(value).padStart(5, '0')}`;
+}
+
+export function paginate<T>(items: T[], q: { page?: unknown; pageSize?: unknown }) {
+  const pageSize = Math.min(Math.max(Number(q.pageSize) || 20, 1), 100);
+  const page = Math.max(Number(q.page) || 1, 1);
+  return { items: items.slice((page - 1) * pageSize, page * pageSize), total: items.length, page, pageSize };
+}
+
+export function stamp<T extends object>(data: T, by?: string) {
+  const t = nowIso();
+  return { ...data, createdAt: t, updatedAt: t, ...(by ? { createdBy: by } : {}) };
+}

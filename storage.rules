@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Uploads (vendor documents, requirement specifications, bid attachments, product images)
+// are written by the API after type sniffing and size checks, and downloaded through
+// GET /api/files/:id, which checks the file's scope (PUBLIC / VENDOR / REQUIREMENT / BID /
+// PRIVATE) against the signed-in user. Direct client access to the bucket is denied.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

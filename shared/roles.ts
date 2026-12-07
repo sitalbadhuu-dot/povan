@@ -1,0 +1,107 @@
+// Role-based access control. The server is the source of truth: every route checks
+// permissions with `hasPermission`; the web app uses the same table only to decide
+// which navigation to show.
+
+export const ROLES = [
+  'SUPER_ADMIN',
+  'ADMIN',
+  'CUSTOMER',
+  'ORGANIZATION_ADMIN',
+  'PROCUREMENT_OFFICER',
+  'APPROVING_AUTHORITY',
+  'EVALUATION_COMMITTEE',
+  'VENDOR',
+  'VENDOR_STAFF',
+  'FINANCE_OFFICER',
+  'DELIVERY_STAFF',
+  'SUPPORT_STAFF',
+] as const;
+export type Role = (typeof ROLES)[number];
+
+export const PERMISSIONS = [
+  // marketplace
+  'shop:buy',
+  'product:manage_own',
+  'product:manage_any',
+  'catalog:manage',
+  'order:view_any',
+  'order:fulfil_own',
+  // vendors
+  'vendor:register',
+  'vendor:verify',
+  'vendor:bid',
+  // organisations
+  'org:create',
+  'org:manage',
+  // procurement
+  'requirement:create',
+  'requirement:approve',
+  'requirement:publish',
+  'requirement:view_any',
+  'bid:open',
+  'evaluation:score',
+  'award:recommend',
+  'award:approve',
+  'po:manage',
+  'po:acknowledge',
+  'grn:record',
+  'delivery:update',
+  // finance
+  'invoice:submit',
+  'finance:manage',
+  // administration
+  'user:manage',
+  'settings:manage',
+  'audit:view',
+  'report:view',
+  // trust & support
+  'ticket:handle',
+  'product:approve',
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+const BUYER: Permission[] = ['shop:buy', 'requirement:create', 'vendor:register', 'org:create', 'po:manage', 'grn:record', 'award:recommend', 'bid:open', 'evaluation:score'];
+
+export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+  SUPER_ADMIN: [...PERMISSIONS],
+  ADMIN: PERMISSIONS.filter((p) => p !== 'settings:manage'),
+  // An individual customer acts as the buyer and approver of their own requirements.
+  CUSTOMER: [...BUYER, 'award:approve', 'requirement:publish'],
+  ORGANIZATION_ADMIN: [...BUYER, 'org:manage', 'requirement:publish', 'report:view'],
+  PROCUREMENT_OFFICER: ['shop:buy', 'requirement:create', 'requirement:publish', 'bid:open', 'award:recommend', 'po:manage', 'grn:record', 'report:view'],
+  APPROVING_AUTHORITY: ['requirement:approve', 'award:approve', 'bid:open', 'report:view'],
+  EVALUATION_COMMITTEE: ['evaluation:score', 'bid:open'],
+  VENDOR: ['shop:buy', 'vendor:register', 'vendor:bid', 'product:manage_own', 'order:fulfil_own', 'po:acknowledge', 'invoice:submit', 'delivery:update'],
+  VENDOR_STAFF: ['vendor:bid', 'product:manage_own', 'order:fulfil_own', 'delivery:update'],
+  FINANCE_OFFICER: ['finance:manage', 'report:view'],
+  DELIVERY_STAFF: ['delivery:update'],
+  SUPPORT_STAFF: ['ticket:handle', 'order:view_any', 'report:view'],
+};
+
+export function permissionsFor(roles: readonly Role[]): Set<Permission> {
+  const out = new Set<Permission>();
+  for (const r of roles) for (const p of ROLE_PERMISSIONS[r] ?? []) out.add(p);
+  return out;
+}
+
+export function hasPermission(roles: readonly Role[], perm: Permission): boolean {
+  return permissionsFor(roles).has(perm);
+}
+
+export const ROLE_LABELS: Record<Role, string> = {
+  SUPER_ADMIN: 'Super Admin',
+  ADMIN: 'Admin',
+  CUSTOMER: 'Customer',
+  ORGANIZATION_ADMIN: 'Organization Admin',
+  PROCUREMENT_OFFICER: 'Procurement Staff',
+  APPROVING_AUTHORITY: 'Approving Authority',
+  EVALUATION_COMMITTEE: 'Evaluation Committee',
+  VENDOR: 'Vendor',
+  VENDOR_STAFF: 'Seller Staff',
+  FINANCE_OFFICER: 'Finance Officer',
+  DELIVERY_STAFF: 'Delivery Staff',
+  SUPPORT_STAFF: 'Support Staff',
+};
+
+/** Roles an organization admin may grant to members of their own organization. */
+export const ORG_ASSIGNABLE_ROLES: Role[] = ['PROCUREMENT_OFFICER', 'APPROVING_AUTHORITY', 'EVALUATION_COMMITTEE', 'FINANCE_OFFICER', 'DELIVERY_STAFF', 'ORGANIZATION_ADMIN'];

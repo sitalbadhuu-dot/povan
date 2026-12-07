@@ -1,0 +1,42 @@
+import { config } from './config';
+import { db, initStore } from './db';
+import { createApp } from './app';
+import { seedDemo } from './seed/seed';
+import { refreshStatus } from './routes/procurementAccess';
+import { migrate } from './lib/migrate';
+import { drainOutbox, smtpConfigured } from './lib/mailer';
+import type { Requirement } from '../../shared/types';
+
+async function main() {
+  await initStore();
+  if (config.autoSeed && (await db().count('users')) === 0) {
+    if (config.isProd && !config.allowDemoInProduction) {
+      console.warn('AUTO_SEED ignored in production: demo accounts use a published password. Create an admin with `npm run create-admin` instead.');
+    } else {
+      console.log('Empty database: loading demonstration data…');
+      await seedDemo();
+    }
+  }
+  await migrate();
+  const app = createApp();
+  app.listen(config.port, () => {
+    console.log(`API ready on http://localhost:${config.port}  (data: ${config.dataMode}, auth: ${config.authMode})`);
+  });
+  // Deadline sweeper: closes bidding, locks bids and sends "closing soon" notices even when nobody is browsing.
+  setInterval(async () => {
+    try {
+      const open = (await db().list<Requirement>('requirements')).filter((r) => ['PUBLISHED', 'OPEN_FOR_BIDDING', 'CLOSING_SOON', 'REOPENED'].includes(r.status));
+      for (const r of open) await refreshStatus(r);
+    } catch (e) {
+      console.error('deadline sweep failed', e);
+    }
+  }, 60_000).unref();
+  // Outbox worker: delivers queued email when SMTP is configured; otherwise messages stay QUEUED.
+  if (!smtpConfigured()) console.log('SMTP not configured: email notifications stay QUEUED in the outbox (in-app notifications still work).');
+  setInterval(() => { drainOutbox().catch((e) => console.error('outbox drain failed', e)); }, 30_000).unref();
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

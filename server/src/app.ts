@@ -1,0 +1,50 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import rateLimit from 'express-rate-limit';
+import { config } from './config';
+import { authenticate } from './auth/auth';
+import { errorHandler } from './lib/core';
+import auth from './routes/auth';
+import catalog from './routes/catalog';
+import shop from './routes/shop';
+import vendors from './routes/vendors';
+import orgs from './routes/orgs';
+import files from './routes/files';
+import requirements from './routes/requirements';
+import bids from './routes/bids';
+import evaluation from './routes/evaluation';
+import fulfilment from './routes/fulfilment';
+import admin from './routes/admin';
+import tickets from './routes/tickets';
+
+const APP_VERSION: string = (() => {
+  try { return JSON.parse(fs.readFileSync(path.join(config.root, 'package.json'), 'utf8')).version; } catch { return 'unknown'; }
+})();
+
+export function createApp() {
+  const app = express();
+  app.set('trust proxy', 1);
+  app.disable('x-powered-by');
+  app.use(helmet({ contentSecurityPolicy: config.isProd ? undefined : false, crossOriginEmbedderPolicy: false }));
+  app.use(cors({ origin: config.isProd ? config.appUrl : true, credentials: false }));
+  app.use(express.json({ limit: '1mb' }));
+  app.use('/api', rateLimit({ windowMs: 60_000, limit: config.isTest ? 100_000 : 600, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Slow down a little.' } }));
+  app.use('/api', authenticate);
+
+  app.get('/api/health', (_req, res) => res.json({ ok: true, version: APP_VERSION, dataMode: config.dataMode, authMode: config.authMode }));
+  app.use('/api/auth', auth);
+  for (const router of [catalog, shop, vendors, orgs, files, requirements, bids, evaluation, fulfilment, tickets, admin]) app.use('/api', router);
+  app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+  // Serve the built web app in production.
+  const dist = path.join(config.root, 'web', 'dist');
+  if (fs.existsSync(dist)) {
+    app.use(express.static(dist, { index: false, maxAge: '1h' }));
+    app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+  }
+  app.use(errorHandler);
+  return app;
+}

@@ -1,0 +1,18 @@
+rules_version = '2';
+
+// Byapari data model is server-authoritative.
+// Every read and write goes through the Node API, which uses the Firebase Admin SDK
+// (Admin SDK bypasses these rules) and enforces role, ownership, organization
+// isolation, bid confidentiality and deadline checks.
+//
+// Browser clients therefore get NO direct Firestore access. This guarantees that a
+// vendor can never query another vendor's bids, an organization can never read another
+// organization's requirements, and no one can change prices, totals, payment status or
+// deadlines from the browser.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
