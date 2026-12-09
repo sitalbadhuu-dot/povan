@@ -1,0 +1,10 @@
+{
+  // VS Code shows these as "Recommended" in the Extensions view (Ctrl+Shift+X).
+  "recommendations": [
+    "bradlc.vscode-tailwindcss",
+    "vitest.explorer",
+    "usernamehw.errorlens",
+    "bierner.markdown-mermaid",
+    "mikestead.dotenv"
+  ]
+}

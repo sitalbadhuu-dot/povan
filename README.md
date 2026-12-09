@@ -205,6 +205,7 @@ Byapari has **not** had an independent security review. The known limitations an
 | [DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | Collections, fields, relationships, ER diagram, rules |
 | [API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) | All 152 endpoints |
 | [USER_GUIDE.md](docs/USER_GUIDE.md) | How each type of user works with Byapari |
+| [VSCODE_GUIDE.md](docs/VSCODE_GUIDE.md) | Setting up and working on the project in VS Code (beginner) |
 | [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) | GitHub, environment, hosting, domain, payments, production checklist |
 | [SECURITY.md](docs/SECURITY.md) | Controls, limitations, dependency advisories |
 | [TESTING_REPORT.md](docs/TESTING_REPORT.md) | What was tested, results, what is blocked |
