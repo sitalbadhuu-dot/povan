@@ -1,6 +1,6 @@
 # Byapari: notes for Claude
 
-Read **`pocloudev0.01-summary.md`** first: it is the full handover (what was built, current status, decisions, rules, next steps). Then `README.md` and `docs/`.
+Read **`pocloudev0.01-summary.md`** first: it is the full handover (what was built, current status, decisions, rules, next steps). Then `README.md` and `docs/` (`docs/FILE_STRUCTURE.md` explains every file).
 
 Essentials:
 - npm workspaces: `server/` (Express + TS via tsx), `web/` (React + Vite + Tailwind), `shared/` (types, zod schemas, roles, calc).

@@ -27,7 +27,8 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
 5. Added `.gitattributes` (LF line endings).
 6. Backup zip created in `C:\Users\lenovo\Documents\Byapari-backups\`.
 7. VS Code setup: `.vscode/extensions.json` (recommended extensions), `.vscode/settings.json`, `docs/VSCODE_GUIDE.md`; commit `e6b159d`, pushed.
-8. This summary file and `CLAUDE.md` added.
+8. This summary file and `CLAUDE.md` added (commit `f02e300`, pushed).
+9. `docs/FILE_STRUCTURE.md`: guide to every folder and file and "where do I change…?".
 
 ## 3. Current status (honest)
 
@@ -62,7 +63,7 @@ Not built: Fonepay, card payments, guest checkout, split award across vendors, t
 | `server/src/seed/` | demo data (`npm run seed`) |
 | `server/src/scripts/` | `create-admin`, `init-catalog` (production setup) |
 | `web/src/pages/` | account, admin, auth, finance, org, procurement, public, shared, vendor |
-| `docs/` | SYSTEM_ARCHITECTURE (7 Mermaid diagrams), DATABASE_SCHEMA, API_DOCUMENTATION (152 endpoints), USER_GUIDE, DEPLOYMENT_GUIDE, SECURITY, TESTING_REPORT, CHANGELOG, VSCODE_GUIDE |
+| `docs/` | SYSTEM_ARCHITECTURE (7 Mermaid diagrams), DATABASE_SCHEMA, API_DOCUMENTATION (152 endpoints), USER_GUIDE, DEPLOYMENT_GUIDE, SECURITY, TESTING_REPORT, CHANGELOG, VSCODE_GUIDE, FILE_STRUCTURE (every file explained) |
 
 ## 5. Commands
 
