@@ -1,0 +1,120 @@
+# pocloudev0.01: project handover summary
+
+**Purpose:** everything a new Claude conversation (or a new developer, on a new PC or another account) needs to continue this project without the old chat history. Read this first, then `README.md` and `docs/`.
+
+**Last updated:** 9 December 2026 · **Version:** 0.0.1 (development / alpha) · **GitHub:** https://github.com/sitalbadhuu-dot/povan (branch `main`, tag `v0.0.1`)
+
+---
+
+## 1. What the project is
+
+**Byapari** is a Nepal-focused web platform with two separate halves that must stay separate:
+
+1. **Shopping marketplace** (B2C/B2B): catalog, search, cart, checkout split per vendor, orders, returns, reviews. Payments: Cash on Delivery, Bank Transfer, eSewa, Khalti.
+2. **Reverse bidding / procurement**: buyers (individuals or organizations) post requirements; verified vendors bid. Five methods (RFQ incl. multi-line, sealed bid, open bid, reverse auction, negotiation), weighted evaluation, organization approvals, award → purchase order → goods receipt (GRN) → invoice → payment.
+
+Plus: vendor verification and seller staff, organizations (departments, budgets, members), admin, platform finance, support tickets, reports (CSV/Excel/PDF), audit log, notifications, Nepal localization (NPR, 13% VAT per item, provinces/districts, phone validation). English-only UI.
+
+The folder is called `po vendoero` (original working name). The brand is **Byapari**.
+
+## 2. History of the work (in order)
+
+1. Built the platform from a "master development prompt" (marketplace + procurement).
+2. Rebranded everything to **Byapari** and audited against a "Nepal marketplace + procurement" prompt.
+3. "Final master prompt" for **v0.0.1**: audit, completion, code quality, security audit, architecture review, full `docs/`, README, GitHub prep (CI, templates, CONTRIBUTING, SECURITY), deployment guide, testing, release classification.
+   - Bugs found and fixed in that pass: requirement attachments not downloadable by invited vendors/colleagues; bank-transfer instructions pointed to an account never shown (new admin setting **Bank transfer details**); demo-login panel and dev banner would show in production (now `demoLogin` flag); wrong VAT wording at checkout; payment method shown as raw code; COD orders not marked PAID on delivery; open redirect via `?next=`; malformed JSON returned 500; Firestore index file referenced non-existent fields.
+4. Git installed; repository initialised; first commit `2226e14` "Byapari v0.0.1 - initial development release" + annotated tag `v0.0.1`; pushed to GitHub.
+5. Added `.gitattributes` (LF line endings).
+6. Backup zip created in `C:\Users\lenovo\Documents\Byapari-backups\`.
+7. VS Code setup: `.vscode/extensions.json` (recommended extensions), `.vscode/settings.json`, `docs/VSCODE_GUIDE.md`; commit `e6b159d`, pushed.
+8. This summary file and `CLAUDE.md` added.
+
+## 3. Current status (honest)
+
+| Area | Status |
+|---|---|
+| Typecheck | Passes |
+| Automated tests | 39 / 39 pass (`server/test/`: api 18, byapari 13, calc 8) |
+| Production build | Passes (web bundle ~551 kB, Vite chunk-size warning) |
+| Shopping, COD, bank transfer, vendors, procurement, orgs, admin, finance, reports | Complete and tested |
+| eSewa, Khalti | Code written, **never tested against the real services**: BLOCKED until merchant/sandbox keys are added |
+| Email (SMTP) | Code written; BLOCKED: emails stay QUEUED in the outbox |
+| Firebase / Firestore mode | Code written; BLOCKED: never run against a real Firebase project |
+| GitHub Actions CI | Workflow pushed; first run result **not yet checked** |
+| `npm audit` | 27 advisories (2 critical in test tooling only); fixes need major upgrades, not done |
+| Production readiness | **No.** Alpha. Fine for local testing and a staging server |
+
+Not built: Fonepay, card payments, guest checkout, split award across vendors, two-envelope RFP, courier/SMS integration, fee billing, payment reconciliation for abandoned online payments, MFA, account lockout. Policies (terms/privacy/returns) are placeholders needing legal review.
+
+## 4. Tech stack and layout
+
+- **npm workspaces**: `server/` (Express 4 + TypeScript run by `tsx`), `web/` (React 18, Vite 6, Tailwind 4, React Router 6), `shared/` (types, zod schemas, roles/permissions, price maths, Nepal data) used by both.
+- **Storage**: one `Store` interface (`server/src/db/store.ts`) with `LocalStore` (JSON file `data/db.json`) and `FirestoreStore`. 37 collections; see `docs/DATABASE_SCHEMA.md`.
+- **Auth**: local mode = bcrypt + HS256 JWT with `tokenVersion` revocation; Firebase mode = `verifyIdToken`. 12 roles in `shared/roles.ts`. Ownership violations return 404.
+- **Payments**: never trust the browser. eSewa verified by HMAC + status API; Khalti by lookup API. Return URLs `APP_URL/payment/esewa/success|failure`, `APP_URL/payment/khalti/return`. No webhooks.
+- **Background jobs** (in-process): deadline sweeper every 60 s, email outbox every 30 s.
+- `tsx` is a devDependency but used at runtime, so production installs must keep dev dependencies (`npm ci`, not `--omit=dev`).
+
+| Path | Contents |
+|---|---|
+| `server/src/routes/` | API: admin, auth, bids, catalog, evaluation, files, fulfilment, orgs, procurementAccess, requirements, shop, tickets, vendors |
+| `server/src/lib/` | payments, mailer, pdf, services (settings), migrate, core helpers |
+| `server/src/seed/` | demo data (`npm run seed`) |
+| `server/src/scripts/` | `create-admin`, `init-catalog` (production setup) |
+| `web/src/pages/` | account, admin, auth, finance, org, procurement, public, shared, vendor |
+| `docs/` | SYSTEM_ARCHITECTURE (7 Mermaid diagrams), DATABASE_SCHEMA, API_DOCUMENTATION (152 endpoints), USER_GUIDE, DEPLOYMENT_GUIDE, SECURITY, TESTING_REPORT, CHANGELOG, VSCODE_GUIDE |
+
+## 5. Commands
+
+```powershell
+npm install          # first time (or after unzipping a backup)
+npm run seed         # create/reset local demo data in data/db.json
+npm run dev          # API on http://localhost:4000 + web on http://localhost:5173
+npm test             # 39 tests
+npm run typecheck
+npm run build
+```
+
+Production setup (see `docs/DEPLOYMENT_GUIDE.md`): `npm ci` → `npm run build` → `npm run init-catalog` → `npm run create-admin` → `npm start` behind HTTPS, with `NODE_ENV=production` and a strong `JWT_SECRET`. The server refuses weak secrets and refuses `seed` in production.
+
+Configuration: copy `.env.example` to `server/.env` (read from the server folder). Defaults work for local dev without a `.env`.
+
+Demo accounts (local dev only) are created by `npm run seed` and shown on the login page's demo panel. Example: `customer@byapari.test`. The demo password is in `server/src/seed/seed.ts`; never publish it for a public site.
+
+## 6. Starting on a new PC from the backup zip
+
+1. Install **Node.js** (20 or 22 LTS, or newer), **Git**, and **VS Code**.
+2. Unzip; open the `po vendoero` folder in VS Code; install the recommended extensions.
+3. `npm install` (the zip has no `node_modules`).
+4. The zip includes `data/db.json` (local demo database, with a test order and placeholder bank details). Run `npm run seed` for a clean one.
+5. `npm run dev` → http://localhost:5173.
+6. Git: the zip includes `.git`, so history and the remote are kept. Set identity (`git config --global user.name/user.email`) and run `git pull` first, since GitHub may be newer than the zip. Alternatively clone fresh: `git clone https://github.com/sitalbadhuu-dot/povan.git` and copy `data/` from the zip if you want the local data.
+7. The first `git push` opens a GitHub browser sign-in (Git Credential Manager). The user must complete it; Claude cannot.
+
+## 7. Rules the owner set (keep following them)
+
+- Do **not** push to GitHub, publish a release, or overwrite the remote without explicit permission in chat.
+- Never commit `.env` files, keys, or `data/` (the JSON store holds password hashes and personal data). `.gitignore` covers these.
+- Never put real API keys or passwords in `.env.example`; never publish default admin passwords.
+- Do not invent a license (none chosen yet), CI commands that don't exist, tables/APIs/technologies that don't exist, or courier integrations.
+- Do not mark a payment integration complete unless configured **and** tested. Never trust browser payment success.
+- Admins cannot manipulate bids. Keep shopping and reverse bidding separate.
+- Never claim tests passed if not run; never call it production-ready while important parts are untested; never claim it is "completely secure".
+- Do not delete production or user data. Keep the UI English-only and Nepal-friendly.
+
+## 8. Machine notes (original Windows PC)
+
+- Windows 11, PowerShell 5.1, Node v26.14.0, npm 11.21.3, Git 2.56, VS Code 1.149.
+- Project path: `C:\Users\lenovo\Documents\po vendoero`. Backups: `C:\Users\lenovo\Documents\Byapari-backups\`.
+- `.claude/launch.json` holds the dev-server config Claude's preview uses (`npm run dev`, port 5173).
+
+## 9. Suggested next steps
+
+1. Check the first GitHub Actions run (repository → **Actions**) and fix anything that fails.
+2. Optionally publish a GitHub **pre-release** from tag `v0.0.1` using `docs/CHANGELOG.md`.
+3. Get eSewa (sandbox code `EPAYTEST`) and Khalti sandbox keys; test the full payment flow; then update TESTING_REPORT.
+4. Configure SMTP and test verification/reset emails.
+5. Staging deploy (DEPLOYMENT_GUIDE option A: one Node server with a persistent disk).
+6. Dependency major upgrades (see `docs/SECURITY.md`), code-split the web bundle.
+7. Security hardening: move the session token out of `localStorage`, add MFA and lockout, reconcile abandoned online payments.
+8. Legal review of the policies; choose a license.
