@@ -28,6 +28,8 @@ To buy, ask a seller a question, or post a requirement, you need an account. Gue
 
 ## 2. Customers
 
+**Signing in.** After 5 wrong passwords in a row, sign-in for that account is paused for 15 minutes and you get an email. Use **Forgot password?** to unlock it straight away.
+
 **Create an account.** Go to **Register** and choose *Customer*. Use a Nepal mobile number and a password of at least 8 characters with a letter and a number. Then verify your email: open the link that is emailed to you. In development the link is shown on screen instead.
 
 **Add an address.** Go to **Account → Addresses**. Choose a province, then a district from that province, then enter the municipality, ward (1–35), street or tole, an optional landmark and delivery instructions.
@@ -38,7 +40,7 @@ To buy, ask a seller a question, or post a requirement, you need an account. Gue
 3. At **Checkout**, choose the address, delivery method (Standard, Express or Pickup) and a payment method. Only methods the platform has enabled *and* configured are shown:
    - **Cash on Delivery**: pay the courier. The order is marked paid when it is delivered.
    - **Bank transfer**: the platform's account details are shown after you place the order, and again on the order page until it is paid. Use your order number as the reference. The platform's finance team confirms the payment once it arrives.
-   - **eSewa / Khalti**: only appear once the operator has connected the gateway. You are sent to the gateway, and the order is marked paid only after Byapari's server has confirmed the payment with the gateway itself.
+   - **eSewa / Khalti**: only appear once the operator has connected the gateway. You are sent to the gateway, and the order is marked paid only after Byapari's server has confirmed the payment with the gateway itself. Finish paying within the time shown at checkout (30 minutes by default); otherwise the order is cancelled and the items are released.
 4. If your cart holds items from several sellers, you get one order per seller.
 
 **Track an order.** **Account → Orders** shows each order's status, from Pending through Confirmed, Processing, Packed, Shipped and Out for delivery to Delivered. It also shows the courier and tracking number once the seller has entered them, and a downloadable invoice.

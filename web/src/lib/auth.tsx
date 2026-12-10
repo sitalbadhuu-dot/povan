@@ -17,6 +17,7 @@ export interface PublicConfig {
   fees?: PlatformSettings['fees'];
   commissionPercent?: number;
   returnWindowDays?: number;
+  onlinePaymentExpiryMinutes?: number;
   support?: PlatformSettings['support'];
   banners?: PlatformSettings['banners'];
   policies?: PlatformSettings['policies'];

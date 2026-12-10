@@ -447,7 +447,7 @@ See `SECURITY.md` for detail. In brief:
 - Procurement awards go to one vendor for the whole requirement; partial award per line is not supported.
 - RFP is not a true two-envelope process.
 - Platform fees are displayed and written into PO terms but not billed.
-- An abandoned online payment leaves the order `PENDING` with payment `FAILED` (or pending) and its stock reserved until someone cancels it.
+- Abandoned online payments (since 0.0.2) are resolved by a sweep every 5 minutes (`server/src/lib/orderPayments.ts`): after the time limit in Settings (default 30 minutes) the server asks eSewa/Khalti; it cancels and releases stock only when the gateway confirms the payment was not made. While the gateway is unreachable or pending, stock stays reserved (finance is told after a day). This logic has been tested only against simulated gateway replies.
 - Vendor notifications go to the vendor owner, not to seller staff.
 - Sessions use a bearer token in `localStorage`. httpOnly cookies would be stronger.
 - Dependency advisories are open; see `SECURITY.md`.

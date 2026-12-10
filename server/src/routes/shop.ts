@@ -6,6 +6,7 @@ import { can, isAdmin, requireAuth, requirePerm } from '../auth/auth';
 import { ah, badRequest, conflict, forbidden, newId, notFound, nowIso, paginate, parse, stamp, nextRef } from '../lib/core';
 import { audit, getSettings, notify } from '../lib/services';
 import { initiatePayment, verifyEsewa, verifyKhalti } from '../lib/payments';
+import { markGatewayPayment, restoreStock } from '../lib/orderPayments';
 import { calcOrderTotals, feeOn, round2, tierUnitPrice } from '../../../shared/calc';
 import { cartItemSchema, checkoutSchema } from '../../../shared/schemas';
 import type { Cart, Coupon, Order, OrderStatus, Payment, PlatformSettings, Product, PurchaseOrder, Refund, User, Vendor } from '../../../shared/types';
@@ -247,24 +248,7 @@ async function paymentsForOrder(orderId: string) {
 }
 
 // ── Online payment verification (eSewa / Khalti) ─────────
-async function markGatewayPayment(req: Request, payment: Payment, result: { ok: boolean; gatewayRef?: string; reason?: string; pending?: boolean }) {
-  if (!result.ok) {
-    if (!result.pending) await db().update('payments', payment.id, { status: 'FAILED', note: result.reason, updatedAt: nowIso() });
-    for (const id of payment.targetIds ?? [payment.targetId]) if (!result.pending) await db().update('orders', id, { paymentStatus: 'FAILED', updatedAt: nowIso() });
-    await audit(req, 'payment.verify_failed', 'payments', payment.id, { reason: result.reason });
-    return { ok: false, pending: Boolean(result.pending), reason: result.reason };
-  }
-  await db().transaction(async (tx) => {
-    const cur = (await tx.get<Payment>('payments', payment.id))!;
-    if (cur.status === 'PAID') return;
-    tx.update('payments', cur.id, { status: 'PAID', gatewayRef: result.gatewayRef, updatedAt: nowIso() });
-    for (const id of cur.targetIds ?? [cur.targetId]) tx.update('orders', id, { paymentStatus: 'PAID', updatedAt: nowIso() });
-  });
-  const orders = (await Promise.all((payment.targetIds ?? [payment.targetId]).map((id) => db().get<Order>('orders', id)))).filter(Boolean) as Order[];
-  if (orders[0]) await notify([orders[0].userId], { event: 'payment.received', title: 'Payment confirmed', body: `${payment.method} payment ${result.gatewayRef} for ${orders.map((o) => o.orderNumber).join(', ')} was verified.`, link: `/account/orders/${orders[0].id}`, email: true });
-  await audit(req, 'payment.verified', 'payments', payment.id, { gatewayRef: result.gatewayRef, method: payment.method });
-  return { ok: true, orderIds: orders.map((o) => o.id) };
-}
+// The result is applied by markGatewayPayment (lib/orderPayments), shared with the abandoned-payment sweep.
 
 r.post('/payments/esewa/verify', requireAuth, ah(async (req, res) => {
   const { data } = parse(z.object({ data: z.string().min(10).max(4000) }), req.body);
@@ -346,10 +330,7 @@ r.patch('/orders/:id/status', requireAuth, ah(async (req, res) => {
     if (shipment && !isBuyer) patch.shipment = { ...(cur.shipment ?? { managedBy: 'SELLER' }), ...shipment, trackingUrl: shipment.trackingUrl || undefined };
     if (status === 'RETURN_REQUESTED') patch.returnReason = note;
     if (status === 'CANCELLED') {
-      for (const it of cur.items) {
-        const p = await tx.get<Product>('products', it.productId);
-        if (p) tx.update('products', p.id, { stock: p.stock + (it.variantId ? 0 : it.quantity), variants: p.variants.map((v) => (v.id === it.variantId ? { ...v, stock: v.stock + it.quantity } : v)), soldCount: Math.max(0, p.soldCount - it.quantity), status: p.status === 'OUT_OF_STOCK' ? 'ACTIVE' : p.status });
-      }
+      await restoreStock(tx, cur.items);
       if (cur.paymentStatus === 'PAID') patch.paymentStatus = 'REFUND_PENDING';
     }
     // Cash on delivery is collected by the courier when delivered.

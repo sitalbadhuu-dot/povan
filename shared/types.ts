@@ -24,12 +24,16 @@ export interface User extends BaseDoc {
   /** Bumped to revoke all existing sessions. */
   tokenVersion: number;
   passwordHash?: string;
+  /** Consecutive wrong passwords since the last successful sign-in (local auth). */
+  failedLoginCount?: number;
+  /** Sign-in is refused until this time after too many wrong passwords. */
+  lockedUntil?: string;
   authProvider: 'local' | 'firebase';
   firebaseUid?: string;
   addresses: Address[];
   wishlist: string[];
 }
-export type PublicUser = Omit<User, 'passwordHash' | 'tokenVersion'>;
+export type PublicUser = Omit<User, 'passwordHash' | 'tokenVersion' | 'failedLoginCount' | 'lockedUntil'>;
 
 export interface Address {
   id: string;
@@ -272,6 +276,8 @@ export interface Payment extends BaseDoc {
   gatewayRef?: string;
   recordedBy?: string;
   note?: string;
+  /** Set once when an online payment stays unresolved at the gateway for too long and finance was asked to check it. */
+  reviewFlaggedAt?: string;
 }
 
 // ───────────────────────── Procurement ─────────────────────────
@@ -630,6 +636,8 @@ export interface PlatformSettings {
   returnWindowDays: number;
   /** Bank account details shown to customers who choose Bank Transfer (bank, account name and number, branch). */
   bankTransferDetails: string;
+  /** Unpaid eSewa / Khalti orders are cancelled (stock released) after this many minutes, once the gateway confirms they were not paid. */
+  onlinePaymentExpiryMinutes: number;
 }
 
 export interface Paginated<T> {

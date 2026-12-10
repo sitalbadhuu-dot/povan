@@ -89,12 +89,15 @@ export async function verifyEsewa(data: string, expected: { paymentRef: string; 
   const amount = Number(String(decoded.total_amount).replace(/,/g, ''));
   if (Math.abs(amount - expected.amount) > 0.01) return { ok: false as const, reason: 'Amount mismatch' };
   // Never rely on the redirect alone: confirm with eSewa.
-  const url = `${esewa.statusUrl()}?product_code=${encodeURIComponent(env('ESEWA_PRODUCT_CODE')!)}&total_amount=${expected.amount.toFixed(2)}&transaction_uuid=${encodeURIComponent(expected.paymentRef)}`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+  const res = await fetch(esewaStatusUrl(expected.paymentRef, expected.amount), { signal: AbortSignal.timeout(15000) });
   if (!res.ok) return { ok: false as const, reason: `Status check failed (${res.status})` };
   const status = (await res.json()) as { status?: string; ref_id?: string };
   if (status.status !== 'COMPLETE') return { ok: false as const, reason: `eSewa status ${status.status ?? 'unknown'}`, pending: status.status === 'PENDING' };
   return { ok: true as const, gatewayRef: status.ref_id ?? decoded.transaction_code };
+}
+
+function esewaStatusUrl(paymentRef: string, amount: number) {
+  return `${esewa.statusUrl()}?product_code=${encodeURIComponent(env('ESEWA_PRODUCT_CODE')!)}&total_amount=${amount.toFixed(2)}&transaction_uuid=${encodeURIComponent(paymentRef)}`;
 }
 
 // ── Khalti KPI v2 ────────────────────────────────────────
@@ -113,6 +116,47 @@ export async function verifyKhalti(pidx: string, expected: { amount: number }) {
   if (r.status !== 'Completed') return { ok: false as const, reason: `Khalti status ${r.status}`, pending: r.status === 'Pending' || r.status === 'Initiated' };
   if (r.total_amount !== Math.round(expected.amount * 100)) return { ok: false as const, reason: 'Amount mismatch' };
   return { ok: true as const, gatewayRef: r.transaction_id ?? pidx };
+}
+
+// ── Server-side status check (used by the abandoned-payment sweep) ──
+/**
+ * COMPLETE: the gateway says the money was paid (amount checked).
+ * PENDING: the payment may still complete; wait.
+ * NOT_PAID: the gateway says it was never paid, cancelled, expired or refunded; safe to release the order.
+ * UNKNOWN: the gateway could not be asked or gave an unexpected answer; wait and retry, never cancel on this.
+ */
+export type GatewayStatus =
+  | { state: 'COMPLETE'; gatewayRef?: string }
+  | { state: 'PENDING' | 'NOT_PAID' | 'UNKNOWN'; reason: string };
+
+export async function gatewayStatus(p: { method: PaymentMethodCode; ref: string; amount: number; gatewayRef?: string }): Promise<GatewayStatus> {
+  if (!gatewayConfigured(p.method)) return { state: 'UNKNOWN', reason: `${p.method} is not configured` };
+  try {
+    if (p.method === 'ESEWA') {
+      const res = await fetch(esewaStatusUrl(p.ref, p.amount), { signal: AbortSignal.timeout(15000) });
+      if (!res.ok) return { state: 'UNKNOWN', reason: `eSewa status check failed (${res.status})` };
+      const s = (await res.json()) as { status?: string; ref_id?: string };
+      if (s.status === 'COMPLETE') return { state: 'COMPLETE', gatewayRef: s.ref_id };
+      if (s.status === 'PENDING' || s.status === 'AMBIGUOUS') return { state: 'PENDING', reason: `eSewa status ${s.status}` };
+      if (['NOT_FOUND', 'CANCELED', 'FULL_REFUND', 'PARTIAL_REFUND'].includes(String(s.status))) return { state: 'NOT_PAID', reason: `eSewa status ${s.status}` };
+      return { state: 'UNKNOWN', reason: `eSewa status ${s.status ?? 'missing'}` };
+    }
+    if (p.method === 'KHALTI') {
+      // No pidx means the payment was never started at Khalti.
+      if (!p.gatewayRef) return { state: 'NOT_PAID', reason: 'Khalti payment was never initiated' };
+      const s = await khaltiPost<{ status?: string; total_amount?: number; transaction_id?: string }>('/epayment/lookup/', { pidx: p.gatewayRef });
+      if (s.status === 'Completed') {
+        if (s.total_amount !== Math.round(p.amount * 100)) return { state: 'UNKNOWN', reason: 'Khalti amount mismatch' };
+        return { state: 'COMPLETE', gatewayRef: s.transaction_id ?? p.gatewayRef };
+      }
+      if (s.status === 'Pending' || s.status === 'Initiated') return { state: 'PENDING', reason: `Khalti status ${s.status}` };
+      if (['Expired', 'User canceled', 'Refunded', 'Partially Refunded'].includes(String(s.status))) return { state: 'NOT_PAID', reason: `Khalti status ${s.status}` };
+      return { state: 'UNKNOWN', reason: `Khalti status ${s.status ?? 'missing'}` };
+    }
+    return { state: 'UNKNOWN', reason: `${p.method} has no status check` };
+  } catch (e) {
+    return { state: 'UNKNOWN', reason: e instanceof Error ? e.message : 'Status check failed' };
+  }
 }
 
 // ── Entry point ──────────────────────────────────────────

@@ -5,7 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { config } from '../config';
 import { db } from '../db';
 import { publicUser, requireAuth, signToken } from '../auth/auth';
-import { ah, badRequest, conflict, HttpError, newId, nowIso, parse, stamp } from '../lib/core';
+import { ah, badRequest, conflict, HttpError, newId, now, nowIso, parse, stamp } from '../lib/core';
 import { audit, getSettings, sendSystemEmail } from '../lib/services';
 import { addressSchema, loginSchema, profileSchema, registerSchema } from '../../../shared/schemas';
 import type { Address, User } from '../../../shared/types';
@@ -42,7 +42,7 @@ r.get('/config', ah(async (_req, res) => {
     currency: s.currency,
     paymentMethods: s.paymentMethods,
     // Public, non-secret settings used by the storefront (fees are shown to users before they confirm).
-    shipping: s.shipping, vatPercent: s.vatPercent, fees: s.fees, commissionPercent: s.commissionPercent, returnWindowDays: s.returnWindowDays,
+    shipping: s.shipping, vatPercent: s.vatPercent, fees: s.fees, commissionPercent: s.commissionPercent, returnWindowDays: s.returnWindowDays, onlinePaymentExpiryMinutes: s.onlinePaymentExpiryMinutes,
     support: s.support, banners: s.banners, policies: s.policies,
     firebaseWeb: config.authMode === 'firebase' ? {
       apiKey: process.env.FIREBASE_WEB_API_KEY, authDomain: process.env.FIREBASE_AUTH_DOMAIN, projectId: config.firebase.projectId, appId: process.env.FIREBASE_WEB_APP_ID,
@@ -72,12 +72,45 @@ r.post('/login', authLimiter, ah(async (req, res) => {
   if (config.authMode !== 'local') throw badRequest('Sign-in is handled by Firebase Authentication in this deployment.');
   const { email, password } = parse(loginSchema, req.body);
   const [user] = await db().list<User>('users', { where: [['email', '==', email]], limit: 1 });
-  const ok = user?.passwordHash ? await bcrypt.compare(password, user.passwordHash) : false;
-  if (!user || !ok) throw new HttpError(401, 'Incorrect email or password.');
+  const t = now().getTime();
+  if (user?.lockedUntil && Date.parse(user.lockedUntil) > t) throw lockedError(user.lockedUntil, t);
+  // Compare against a dummy hash for unknown accounts so response time does not reveal which emails exist.
+  const ok = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user || !user.passwordHash || !ok) {
+    if (user) await recordFailedLogin(req, user, t);
+    throw new HttpError(401, 'Incorrect email or password.');
+  }
   if (user.status === 'SUSPENDED') throw new HttpError(403, 'Your account is suspended. Contact support.');
+  if (user.failedLoginCount || user.lockedUntil) await db().update('users', user.id, { failedLoginCount: 0, lockedUntil: '' });
   await audit({ ...req, user } as never, 'user.login', 'users', user.id);
   res.json({ token: signToken(user), user: publicUser(user) });
 }));
+
+// ── Account lockout ──
+// Per-account protection on top of the per-IP rate limit: after LOCK_AFTER wrong passwords in a row the account
+// refuses sign-in (even with the right password) for LOCK_MINUTES, and the owner is emailed. A successful sign-in
+// or a password reset clears the counter. The lock message appears only for real accounts after repeated failures.
+export const LOCK_AFTER = 5;
+export const LOCK_MINUTES = 15;
+const DUMMY_HASH = bcrypt.hashSync('byapari-timing-equaliser', 10);
+
+function lockedError(until: string, t: number) {
+  const mins = Math.max(1, Math.ceil((Date.parse(until) - t) / 60_000));
+  return new HttpError(429, `Too many incorrect passwords. Sign-in for this account is paused for ${mins} more minute${mins === 1 ? '' : 's'}. You can reset your password instead.`);
+}
+
+async function recordFailedLogin(req: Parameters<typeof audit>[0], user: User, t: number) {
+  const count = (user.failedLoginCount ?? 0) + 1;
+  if (count < LOCK_AFTER) {
+    await db().update('users', user.id, { failedLoginCount: count });
+    return;
+  }
+  const lockedUntil = new Date(t + LOCK_MINUTES * 60_000).toISOString();
+  await db().update('users', user.id, { failedLoginCount: 0, lockedUntil });
+  await audit({ ...req, user } as never, 'user.login_locked', 'users', user.id, { minutes: LOCK_MINUTES });
+  await sendSystemEmail(user.email, 'Sign-in paused after incorrect passwords', `Someone entered the wrong password for your Byapari account ${LOCK_AFTER} times. Sign-in is paused for ${LOCK_MINUTES} minutes. If this was not you, reset your password: ${config.appUrl}/forgot-password`);
+  throw lockedError(lockedUntil, t);
+}
 
 r.post('/verify-email', ah(async (req, res) => {
   const { token } = parse(z.object({ token: z.string().min(10).max(100) }), req.body);
@@ -111,7 +144,7 @@ r.post('/reset-password', authLimiter, ah(async (req, res) => {
   const userId = await consumeToken(token, 'RESET');
   const user = await db().get<User>('users', userId);
   if (!user) throw badRequest('Account not found');
-  await db().update('users', userId, { passwordHash: await bcrypt.hash(password, 10), tokenVersion: user.tokenVersion + 1, updatedAt: nowIso() });
+  await db().update('users', userId, { passwordHash: await bcrypt.hash(password, 10), tokenVersion: user.tokenVersion + 1, failedLoginCount: 0, lockedUntil: '', updatedAt: nowIso() });
   await audit({ ...req, user } as never, 'user.password_reset', 'users', userId);
   res.json({ ok: true });
 }));

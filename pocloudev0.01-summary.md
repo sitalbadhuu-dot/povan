@@ -28,14 +28,15 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
 6. Backup zip created in `C:\Users\lenovo\Documents\Byapari-backups\`.
 7. VS Code setup: `.vscode/extensions.json` (recommended extensions), `.vscode/settings.json`, `docs/VSCODE_GUIDE.md`; commit `e6b159d`, pushed.
 8. This summary file and `CLAUDE.md` added (commit `f02e300`, pushed).
-9. `docs/FILE_STRUCTURE.md`: guide to every folder and file and "where do I change…?".
+9. `docs/FILE_STRUCTURE.md`: guide to every folder and file and "where do I change…?" (commit `95d4cb0`).
+10. `docs/RELEASE_PLAN_v0.0.2.md` written. **v0.0.2 work started (10 Dec):** abandoned eSewa/Khalti payment sweep (`server/src/lib/orderPayments.ts`, Admin → Settings → Online payment time limit), per-account sign-in lockout (5 wrong passwords → 15-minute pause), stock-release fix for orders with several lines of one product. 48 tests pass. Version number still 0.0.1 until release. Next: compiled server build, safe dependency upgrades, code splitting.
 
 ## 3. Current status (honest)
 
 | Area | Status |
 |---|---|
 | Typecheck | Passes |
-| Automated tests | 39 / 39 pass (`server/test/`: api 18, byapari 13, calc 8) |
+| Automated tests | 48 / 48 pass (`server/test/`: api 18, byapari 13, hardening 9, calc 8) |
 | Production build | Passes (web bundle ~551 kB, Vite chunk-size warning) |
 | Shopping, COD, bank transfer, vendors, procurement, orgs, admin, finance, reports | Complete and tested |
 | eSewa, Khalti | Code written, **never tested against the real services**: BLOCKED until merchant/sandbox keys are added |
@@ -45,7 +46,7 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
 | `npm audit` | 27 advisories (2 critical in test tooling only); fixes need major upgrades, not done |
 | Production readiness | **No.** Alpha. Fine for local testing and a staging server |
 
-Not built: Fonepay, card payments, guest checkout, split award across vendors, two-envelope RFP, courier/SMS integration, fee billing, payment reconciliation for abandoned online payments, MFA, account lockout. Policies (terms/privacy/returns) are placeholders needing legal review.
+Not built: Fonepay, card payments, guest checkout, split award across vendors, two-envelope RFP, courier/SMS integration, fee billing, MFA. Policies (terms/privacy/returns) are placeholders needing legal review.
 
 ## 4. Tech stack and layout
 
@@ -111,11 +112,13 @@ Demo accounts (local dev only) are created by `npm run seed` and shown on the lo
 
 ## 9. Suggested next steps
 
+**The detailed plan for the next version is in [`docs/RELEASE_PLAN_v0.0.2.md`](docs/RELEASE_PLAN_v0.0.2.md).** CI status 10 Dec 2026: all 4 runs passed.
+
 1. Check the first GitHub Actions run (repository → **Actions**) and fix anything that fails.
 2. Optionally publish a GitHub **pre-release** from tag `v0.0.1` using `docs/CHANGELOG.md`.
 3. Get eSewa (sandbox code `EPAYTEST`) and Khalti sandbox keys; test the full payment flow; then update TESTING_REPORT.
 4. Configure SMTP and test verification/reset emails.
 5. Staging deploy (DEPLOYMENT_GUIDE option A: one Node server with a persistent disk).
 6. Dependency major upgrades (see `docs/SECURITY.md`), code-split the web bundle.
-7. Security hardening: move the session token out of `localStorage`, add MFA and lockout, reconcile abandoned online payments.
+7. Security hardening: move the session token out of `localStorage`, add MFA (lockout and abandoned-payment clean-up done in 0.0.2 work).
 8. Legal review of the policies; choose a license.

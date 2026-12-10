@@ -5,6 +5,7 @@ import { seedDemo } from './seed/seed';
 import { refreshStatus } from './routes/procurementAccess';
 import { migrate } from './lib/migrate';
 import { drainOutbox, smtpConfigured } from './lib/mailer';
+import { sweepOnlinePayments } from './lib/orderPayments';
 import type { Requirement } from '../../shared/types';
 
 async function main() {
@@ -31,6 +32,12 @@ async function main() {
       console.error('deadline sweep failed', e);
     }
   }, 60_000).unref();
+  // Abandoned online payments: asks eSewa / Khalti about unpaid checkouts and releases stock only when the gateway says unpaid.
+  setInterval(() => {
+    sweepOnlinePayments()
+      .then((s) => { if (s.paid || s.cancelledOrders || s.flagged) console.log('payment sweep', s); })
+      .catch((e) => console.error('payment sweep failed', e));
+  }, 5 * 60_000).unref();
   // Outbox worker: delivers queued email when SMTP is configured; otherwise messages stay QUEUED.
   if (!smtpConfigured()) console.log('SMTP not configured: email notifications stay QUEUED in the outbox (in-app notifications still work).');
   setInterval(() => { drainOutbox().catch((e) => console.error('outbox drain failed', e)); }, 30_000).unref();

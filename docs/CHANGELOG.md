@@ -2,6 +2,22 @@
 
 All notable changes to Byapari are recorded here. Versions follow [Semantic Versioning](https://semver.org). Releases before 1.0.0 are development releases and may change without notice.
 
+## 0.0.2 - Unreleased (in progress)
+
+Plan: [RELEASE_PLAN_v0.0.2.md](RELEASE_PLAN_v0.0.2.md).
+
+### Added
+- **Abandoned online payment clean-up.** Every 5 minutes the server checks unpaid eSewa / Khalti checkouts older than a configurable time limit (Admin → Settings → *Online payment time limit*, default 30 minutes) with the gateway itself. Confirmed paid → order marked paid (covers a lost browser return). Confirmed not paid → still-open orders cancelled, stock released, buyer and seller notified. Gateway unreachable or pending → nothing is cancelled; after a day platform finance is asked to check. Orders the seller has already started are never cancelled automatically; finance is told instead.
+- A payment confirmed **after** its order was cancelled now creates a refund request for finance instead of marking a cancelled order paid.
+- Checkout tells eSewa / Khalti buyers the payment time limit.
+- **Per-account sign-in lockout:** 5 wrong passwords in a row pause sign-in for that account for 15 minutes (even with the right password), and the owner is emailed. A successful sign-in or a password reset clears it. Unknown emails always get the same "Incorrect email or password" response, with equalised timing.
+
+### Fixed
+- Cancelling an order that contained several lines of the same product (e.g. two variants) restored the stock of only one line.
+
+### Tests
+- 48 automated tests (9 new in `server/test/hardening.test.ts`). The gateway replies in these tests are simulated; eSewa and Khalti have still not been tested against their sandbox services.
+
 ## 0.0.1 - Initial development release
 
 **Status:** development / alpha. Fit for local testing, uploading to GitHub, and a staging deploy with test data. **Not production-ready** (see [TESTING_REPORT.md](TESTING_REPORT.md) and [SECURITY.md](SECURITY.md)).

@@ -20,7 +20,7 @@ export function signToken(user: Pick<User, 'id' | 'tokenVersion'>) {
 }
 
 export function publicUser(u: User): PublicUser {
-  const { passwordHash: _p, tokenVersion: _t, ...rest } = u;
+  const { passwordHash: _p, tokenVersion: _t, failedLoginCount: _f, lockedUntil: _l, ...rest } = u;
   return rest;
 }
 

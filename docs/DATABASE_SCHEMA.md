@@ -82,12 +82,14 @@ erDiagram
 | vendorId | string? | → `vendors.id` (the owner, or seller staff) |
 | tokenVersion | number | Bumped to revoke every session (role change, suspension, logout-all, staff removal) |
 | passwordHash | string? | bcrypt; local auth only. Never returned by the API |
+| failedLoginCount | number? | Wrong passwords in a row since the last successful sign-in (0.0.2). Never returned by the API |
+| lockedUntil | string? | Sign-in refused until this time; empty when not locked (0.0.2). Never returned by the API |
 | authProvider | `local` \| `firebase` | |
 | firebaseUid | string? | Firebase mode |
 | addresses | Address[] | Embedded: id, label, fullName, phone, province, district, municipality, ward (1–35), street, landmark?, instructions?, country (`Nepal`), isDefault?. Legacy `line1` / `city` are kept readable |
 | wishlist | string[] | Product ids |
 
-The API returns `PublicUser`, which is `User` without `passwordHash` and `tokenVersion`.
+The API returns `PublicUser`, which is `User` without `passwordHash`, `tokenVersion`, `failedLoginCount` and `lockedUntil`.
 
 ### `authTokens`
 `id` = SHA-256 of the token, plus `userId`, `purpose` (`VERIFY` / `RESET`), `expiresAt` and `used`. The raw token only ever exists in the emailed link. A token is single-use.
@@ -189,7 +191,7 @@ code (upper-case), type `PERCENT` / `FIXED`, value, minSubtotal and active.
 | shipment | {managedBy SELLER/PLATFORM, courier?, trackingNumber?, trackingUrl?, estimatedDelivery?} | Entered by hand: there is no courier API |
 
 ### `payments`
-ref (`PAY-…`), kind (`ORDER` / `INVOICE` / `REFUND`), targetId, targetIds? (one eSewa or Khalti payment can cover every vendor order from one checkout), method, amount, status, gatewayRef?, recordedBy? and note?. A gateway payment becomes `PAID` only after the server verifies it with the gateway's status API.
+ref (`PAY-…`), kind (`ORDER` / `INVOICE` / `REFUND`), targetId, targetIds? (one eSewa or Khalti payment can cover every vendor order from one checkout), method, amount, status, gatewayRef?, recordedBy?, note? and reviewFlaggedAt? (0.0.2: set once when an online payment stays unresolved at the gateway for a day and finance was asked to check it). A gateway payment becomes `PAID` only after the server verifies it with the gateway's status API.
 
 ### `refunds`
 orderId, userId, amount, reason and status (`REQUESTED` → `APPROVED` / `REJECTED` → `PAID`). PAID sets the order to `REFUNDED`.
@@ -280,7 +282,7 @@ invoiceNumber, kind (`VENDOR` / `CUSTOMER`), purchaseOrderId?, orderId?, vendorI
 | `outbox` | channel (EMAIL / SMS), to? or userId?, subject, body, link?, status (QUEUED → SENT / FAILED / SKIPPED), attempts (max 5), error?, providerId? |
 | `tickets` | ref (`TKT-…`), type (SUPPORT / COMPLAINT / DISPUTE), status (OPEN / IN_PROGRESS / RESOLVED / CLOSED), subject, raisedBy, raisedByName, subject_ref? {kind, id, label?}, partyUserIds, assignedTo?, priority (LOW / NORMAL / HIGH), messages[] {id, by, byName, role, body, at}, resolution? |
 | `auditLogs` | actorId, actorEmail?, action, entity, entityId, organizationId?, details?, ip?. Append-only: the API has no update or delete |
-| `settings` | A single document, `platform` (`PlatformSettings`): platformName, tagline, currency (NPR), commissionPercent, defaultWeights, shipping {standard, express, freeOver}, paymentMethods {enabled, configured, label} per method, awardApprovalThreshold, closingSoonHours, vatPercent, productApprovalRequired, fees, notifications {email, sms}, support, banners, policies, returnWindowDays, bankTransferDetails (the platform account shown to bank-transfer customers) |
+| `settings` | A single document, `platform` (`PlatformSettings`): platformName, tagline, currency (NPR), commissionPercent, defaultWeights, shipping {standard, express, freeOver}, paymentMethods {enabled, configured, label} per method, awardApprovalThreshold, closingSoonHours, vatPercent, productApprovalRequired, fees, notifications {email, sms}, support, banners, policies, returnWindowDays, bankTransferDetails (the platform account shown to bank-transfer customers), onlinePaymentExpiryMinutes (0.0.2; default 30) |
 | `files` | ownerUserId, fileName, mimeType, size, storagePath, scope (PUBLIC / VENDOR / REQUIREMENT / BID / PRIVATE), which controls who can download |
 | `counters` | `id` = `<sequence>-<year>`, value |
 

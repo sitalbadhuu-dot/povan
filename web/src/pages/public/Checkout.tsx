@@ -95,7 +95,7 @@ export default function Checkout() {
                 </label>
               ))}
             </div>
-            {online && <p className="mt-3 flex items-start gap-2 text-xs text-slate-500"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />You will be sent to {payment === 'ESEWA' ? 'eSewa' : 'Khalti'} to pay. Your order is marked paid only after we confirm the payment with {payment === 'ESEWA' ? 'eSewa' : 'Khalti'}.</p>}
+            {online && <p className="mt-3 flex items-start gap-2 text-xs text-slate-500"><Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />You will be sent to {payment === 'ESEWA' ? 'eSewa' : 'Khalti'} to pay. Your order is marked paid only after we confirm the payment with {payment === 'ESEWA' ? 'eSewa' : 'Khalti'}. If the payment is not completed within {config?.onlinePaymentExpiryMinutes ?? 30} minutes, the order is cancelled and the items are released.</p>}
           </Card>
         </div>
         <div>

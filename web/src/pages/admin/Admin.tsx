@@ -337,6 +337,11 @@ export function AdminSettings() {
           </Field>
           {!s.bankTransferDetails?.trim() && s.paymentMethods.BANK_TRANSFER.enabled && <p className="mt-2 text-sm text-amber-700">Bank Transfer is enabled but no account details are set: customers will be told to contact support.</p>}
         </Card>
+        <Card title="Online payment time limit">
+          <Field label="Cancel unpaid eSewa / Khalti orders after (minutes)" hint="Between 15 and 1440. Every 5 minutes the server asks the gateway about older unpaid checkouts. It cancels the order and releases the stock only when the gateway confirms the payment was not made; if the gateway says it was paid, the order is marked paid instead. Payments still unresolved after a day are sent to finance to check.">
+            <Input type="number" min={15} max={1440} value={s.onlinePaymentExpiryMinutes ?? 30} onChange={(e) => setS({ ...s, onlinePaymentExpiryMinutes: Number(e.target.value) })} />
+          </Field>
+        </Card>
         <Card title="Platform fees">
           <p className="mb-3 text-xs text-slate-500">Fees are shown to sellers, vendors and buyers before they confirm. Set a fee to 0 to switch it off. Fees are displayed to users before they list, post or quote, and the award fee is written into purchase-order terms. There is no billing integration: nothing is charged automatically.</p>
           <div className="grid gap-4 md:grid-cols-3">

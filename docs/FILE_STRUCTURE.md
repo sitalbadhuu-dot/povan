@@ -90,6 +90,7 @@ po vendoero/
 | `lib/core.ts` | Helpers used everywhere: error types (`badRequest`, `forbidden`, `notFound`, `conflict`) and the error handler, `ah` (async route wrapper), `parse` (zod validation), `newId`, `nextRef` (numbers like `ORD-2026-00002`), `paginate`, timestamps. |
 | `lib/services.ts` | `audit` (writes the audit log), `notify` (in-app notification + queued email), `sendSystemEmail`, `usersWithRole`, `DEFAULT_SETTINGS` and `getSettings` (platform settings: fees, VAT, shipping, payment methods, support contacts, bank transfer details). |
 | `lib/payments.ts` | Payment adapters: COD, bank transfer, **eSewa** (signed form + signature check + status API) and **Khalti** (initiate + lookup API). `gatewayConfigured` hides a gateway with no keys. Never trusts the browser. |
+| `lib/orderPayments.ts` | Applies gateway results to payments and orders (`markGatewayPayment`, incl. refunds for payments after cancellation), releases stock (`restoreStock`), and the **abandoned online-payment sweep** run every 5 minutes (since 0.0.2). |
 | `lib/mailer.ts` | Sends queued emails over SMTP (nodemailer) when `SMTP_*` is set; otherwise they stay QUEUED. SMS is an interface only (no provider). |
 | `lib/pdf.ts` | PDFs with PDFKit: comparative statement, purchase order, order invoice, reports. |
 | `lib/migrate.ts` | Safe start-up migration: fills in fields added by newer versions; never deletes. |
@@ -129,6 +130,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | File | Covers |
 |---|---|
 | `helpers.ts` | Test set-up: a fresh in-memory store loaded with demo data before tests, login helpers, sample bid. |
+| `hardening.test.ts` (9) | v0.0.2: abandoned eSewa/Khalti payments (with simulated gateway replies), stock release, sign-in lockout. |
 | `calc.test.ts` (8) | Price, totals, weighted scoring and permissions table. |
 | `api.test.ts` (18) | Sign-in and accounts, permissions, vendor verification, products, cart/checkout/orders, full procurement lifecycle, organizations, payment verification, reports. |
 | `byapari.test.ts` (13) | Nepal validation, order rules, payments never trusting the browser, multi-line RFQ, demo-login exposure, bank transfer details, attachments, tickets, organization verification, seller staff. |

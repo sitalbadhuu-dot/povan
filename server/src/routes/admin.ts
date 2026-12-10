@@ -84,6 +84,7 @@ r.put('/admin/settings', requirePerm('settings:manage'), ah(async (req, res) => 
     banners: z.array(z.object({ id: z.string().trim().min(1).max(40), title: z.string().trim().min(2).max(120), subtitle: z.string().trim().max(240), ctaLabel: z.string().trim().max(40), ctaLink: z.string().trim().regex(/^\/[\w\-/?=&]*$/, 'Banner links must be internal paths such as /shop'), tone: z.enum(['navy', 'blue', 'red']) })).max(8).optional(),
     policies: z.object({ terms: z.string().max(20000), privacy: z.string().max(20000), returns: z.string().max(20000) }).optional(),
     bankTransferDetails: z.string().trim().max(1000).optional(),
+    onlinePaymentExpiryMinutes: z.coerce.number().int().min(15).max(1440).optional(),
   }), req.body);
   const cur = await getSettings();
   const paymentMethods = { ...cur.paymentMethods };

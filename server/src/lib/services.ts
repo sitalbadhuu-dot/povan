@@ -85,6 +85,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   },
   returnWindowDays: 7,
   bankTransferDetails: '',
+  onlinePaymentExpiryMinutes: 30,
 };
 
 export async function getSettings(): Promise<PlatformSettings> {

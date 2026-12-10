@@ -229,7 +229,6 @@ Byapari has **not** had an independent security review. The known limitations an
 - Legal review of the terms, privacy and returns policies
 
 **Planned**
-- Webhook or scheduled payment reconciliation, and release of stock held by abandoned payments
 - httpOnly cookie sessions and MFA for staff roles
 - Dependency major upgrades (React Router 7, zod 4, Vitest 4+, Firebase SDKs)
 - Awarding different lines to different vendors; two-envelope RFP
