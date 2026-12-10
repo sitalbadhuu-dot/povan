@@ -132,6 +132,7 @@ Any customer can request quotations:
 | Orders | View every order |
 | Notifications | Send an in-app announcement to everyone or to one role, and check whether emails are being delivered (the outbox) |
 | Audit | The append-only audit log: who did what, when, and from which IP |
+| Advertisement & Campaign Manager | Create popup campaigns for the storefront: upload a banner (PNG, JPEG or WEBP, up to 5 MB), add a title, optional description, link and button text, choose how long it stays open (5, 10, 15 or 20 seconds, a custom time, or until the visitor closes it), how often a visitor sees it, a delay, start and end dates, devices and priority. Use **Preview** before saving. The table shows each campaign's status (Active, Inactive, Scheduled, Expired); you can edit, enable or disable, "run only this", or delete (with confirmation). Visitors see at most one popup per page load, never on checkout, payment or sign-in pages |
 | Settings (Super Admin) | Commission, shipping fees, VAT, product approval, return window, award approval threshold, closing-soon hours, default evaluation weights, payment methods (a method can only be enabled once its gateway is configured), bank transfer details, fees, support contacts, home-page banners and policies |
 
 Admins **cannot** create, edit or delete vendors' bids, or change evaluation scores. Those actions have no admin API.

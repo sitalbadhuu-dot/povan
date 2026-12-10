@@ -54,7 +54,7 @@ const tone: Record<string, string> = {
 const STATUS_TONE: Record<string, keyof typeof tone> = {
   ACTIVE: 'green', VERIFIED: 'green', PAID: 'green', DELIVERED: 'green', COMPLETED: 'green', AWARDED: 'green', APPROVED: 'green', ACCEPTED: 'green', OPEN_FOR_BIDDING: 'teal', PUBLISHED: 'teal', REOPENED: 'teal', SUBMITTED: 'blue', ISSUED: 'blue', ACKNOWLEDGED: 'blue', CONFIRMED: 'blue',
   PROCESSING: 'blue', DISPATCHED: 'blue', PACKED: 'blue', SHIPPED: 'blue', OUT_FOR_DELIVERY: 'blue', PENDING_REVIEW: 'amber', NEGOTIATION: 'amber', OPEN: 'amber', IN_PROGRESS: 'blue', RESOLVED: 'green', UNVERIFIED: 'gray', DOCUMENTS_REQUESTED: 'amber', COMPLETE: 'green', QUEUED: 'gray', UNDER_REVIEW: 'amber', PENDING: 'amber', PENDING_APPROVAL: 'amber', AWARD_PENDING_APPROVAL: 'amber', CLOSING_SOON: 'amber', UNDER_EVALUATION: 'amber', PARTIALLY_DELIVERED: 'amber',
-  REQUESTED: 'amber', PLACED: 'amber', RETURN_REQUESTED: 'amber', REFUND_PENDING: 'amber', LOCKED: 'gray', CLOSED: 'gray', DRAFT: 'gray', SENT: 'gray', WITHDRAWN: 'gray', NOT_SELECTED: 'gray', INACTIVE: 'gray', OUT_OF_STOCK: 'red',
+  SCHEDULED: 'blue', EXPIRED: 'gray', REQUESTED: 'amber', PLACED: 'amber', RETURN_REQUESTED: 'amber', REFUND_PENDING: 'amber', LOCKED: 'gray', CLOSED: 'gray', DRAFT: 'gray', SENT: 'gray', WITHDRAWN: 'gray', NOT_SELECTED: 'gray', INACTIVE: 'gray', OUT_OF_STOCK: 'red',
   REJECTED: 'red', SUSPENDED: 'red', CANCELLED: 'red', DISQUALIFIED: 'red', FAILED: 'red', DECLINED: 'red', RETURNED: 'amber', REFUNDED: 'gray', SHORTLISTED: 'teal',
 };
 export function Badge({ children, color = 'gray', className }: { children: ReactNode; color?: keyof typeof tone; className?: string }) {
@@ -79,6 +79,44 @@ export function Field({ label, error, hint, children, className }: { label: stri
   );
 }
 export const Input = (p: InputHTMLAttributes<HTMLInputElement>) => <input {...p} className={cx('input', p.className)} />;
+
+/**
+ * Number field that keeps what the user types as text and reports a number to the form.
+ * The starting "0" is replaced as soon as you type, the field can be emptied (it then reports 0, or `emptyValue`),
+ * pasted amounts such as "1,23,500" are accepted, and the value is never re-formatted while typing.
+ */
+export function NumberInput({ value, onValueChange, decimals = 0, emptyValue = 0, className, onFocus, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type' | 'min' | 'max' | 'step'> & { value: number; onValueChange: (n: number) => void; decimals?: number; emptyValue?: number }) {
+  const toText = (n: number) => (Number.isFinite(n) ? String(n) : '');
+  const parse = (t: string) => (t === '' || t === '.' ? emptyValue : Number(t));
+  const [text, setText] = useState(() => toText(value));
+  // Follow changes made outside the field (e.g. a record loaded for editing), but not echoes of what was just typed.
+  useEffect(() => { setText((t) => (parse(t) === value ? t : toText(value))); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  const allowed = decimals > 0 ? new RegExp(`^\\d*(\\.\\d{0,${decimals}})?$`) : /^\d*$/;
+  return (
+    <input
+      {...rest}
+      type="text"
+      inputMode={decimals > 0 ? 'decimal' : 'numeric'}
+      autoComplete="off"
+      value={text}
+      className={cx('input', className)}
+      onFocus={(e) => { if (text === '0') e.target.select(); onFocus?.(e); }}
+      onChange={(e) => {
+        const el = e.target;
+        const raw = el.value;
+        const cleaned = raw.replace(/[,\s]/g, '').replace(/^0+(?=\d)/, '');
+        if (!allowed.test(cleaned)) return; // letters, signs or too many decimals: keep the previous text
+        setText(cleaned);
+        onValueChange(parse(cleaned));
+        if (cleaned !== raw) {
+          // Characters were removed (separators or a leading zero): keep the caret where the user was typing.
+          const caret = Math.max(0, (el.selectionStart ?? raw.length) - (raw.length - cleaned.length));
+          requestAnimationFrame(() => { if (document.activeElement === el) el.setSelectionRange(caret, caret); });
+        }
+      }}
+    />
+  );
+}
 export const Textarea = (p: TextareaHTMLAttributes<HTMLTextAreaElement>) => <textarea rows={4} {...p} className={cx('input', p.className)} />;
 export const Select = ({ children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) => <select {...p} className={cx('input', p.className)}>{children}</select>;
 

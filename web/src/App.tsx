@@ -34,6 +34,7 @@ import MyBids from './pages/vendor/MyBids';
 import { Invoices, Payments, Refunds } from './pages/finance/Finance';
 import OrgPage from './pages/org/Org';
 import { AdminAudit, AdminCatalog, AdminNotifications, AdminOrders, AdminOrgs, AdminOverview, AdminProducts, AdminSettings, AdminUsers, AdminVendors } from './pages/admin/Admin';
+import { AdminCampaigns, CampaignForm } from './pages/admin/Campaigns';
 import Notifications from './pages/shared/Notifications';
 import Reports from './pages/shared/Reports';
 
@@ -158,6 +159,9 @@ export default function App() {
         <Route path="notifications" element={<AdminNotifications />} />
         <Route path="audit" element={<AdminAudit />} />
         <Route path="settings" element={<AdminSettings />} />
+        <Route path="campaigns" element={<AdminCampaigns />} />
+        <Route path="campaigns/new" element={<CampaignForm />} />
+        <Route path="campaigns/:id" element={<CampaignForm />} />
       </Route>
 
       <Route element={<PublicLayout />}>

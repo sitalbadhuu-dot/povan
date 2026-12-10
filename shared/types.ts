@@ -615,6 +615,42 @@ export interface StoredFile extends BaseDoc {
   scope: { kind: 'PUBLIC' } | { kind: 'VENDOR'; vendorId: string } | { kind: 'REQUIREMENT'; requirementId: string } | { kind: 'BID'; requirementId: string } | { kind: 'PRIVATE' };
 }
 
+// ───────────────────────── Advertisement / campaign popups ─────────────────────────
+export const CAMPAIGN_FREQUENCIES = ['EVERY_VISIT', 'ONCE_PER_SESSION', 'ONCE_PER_DAY', 'ONCE_PER_VISITOR'] as const;
+export type CampaignFrequency = (typeof CAMPAIGN_FREQUENCIES)[number];
+export const CAMPAIGN_DEVICES = ['ALL', 'DESKTOP', 'MOBILE'] as const;
+export type CampaignDevice = (typeof CAMPAIGN_DEVICES)[number];
+/** Which part of the popup opens the destination link. */
+export const CAMPAIGN_CLICK_TARGETS = ['IMAGE_AND_BUTTON', 'IMAGE', 'BUTTON'] as const;
+export type CampaignClickTarget = (typeof CAMPAIGN_CLICK_TARGETS)[number];
+export type CampaignStatus = 'ACTIVE' | 'INACTIVE' | 'SCHEDULED' | 'EXPIRED';
+
+export interface Campaign extends BaseDoc {
+  name: string;
+  description?: string;
+  /** Banner image: a PUBLIC image in `files`, served by GET /api/files/:id. */
+  imageFileId: string;
+  /** Absolute http(s) URL or an internal path such as /shop?category=c_electronics. */
+  linkUrl: string;
+  openInNewTab: boolean;
+  clickTarget: CampaignClickTarget;
+  /** CTA button text; no button when empty. */
+  ctaText?: string;
+  enabled: boolean;
+  /** Seconds the popup stays open before closing itself; null = stays until the visitor closes it. */
+  durationSeconds: number | null;
+  frequency: CampaignFrequency;
+  /** Seconds after the page loads before the popup appears; 0 = immediately. */
+  delaySeconds: number;
+  startAt?: string;
+  endAt?: string;
+  devices: CampaignDevice;
+  /** Higher shows first when several campaigns are live; only one popup is shown per page load. */
+  priority: number;
+}
+/** What the storefront receives: only live campaigns, without admin bookkeeping. */
+export type PublicCampaign = Pick<Campaign, 'id' | 'name' | 'description' | 'linkUrl' | 'openInNewTab' | 'clickTarget' | 'ctaText' | 'durationSeconds' | 'frequency' | 'delaySeconds' | 'devices' | 'priority' | 'updatedAt'> & { imageUrl: string };
+
 export interface PlatformSettings {
   platformName: string;
   tagline: string;

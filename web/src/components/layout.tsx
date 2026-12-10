@@ -2,12 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Bell, Boxes, Briefcase, Building2, ClipboardCheck, ClipboardList, CreditCard, FileText, Gavel, Heart, Home, LayoutDashboard, LogOut, MapPin, Menu, Package,
-  Receipt, ScrollText, Search, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Tags, Truck, User, Users, Wallet, X, History, Star, LifeBuoy, MessageCircleQuestion,
+  Megaphone, Receipt, ScrollText, Search, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Tags, Truck, User, Users, Wallet, X, History, Star, LifeBuoy, MessageCircleQuestion,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
 import { useApi } from '../lib/hooks';
 import { cx } from './ui';
+import { CampaignHost } from './campaignPopup';
 import type { Notification, PublicUser } from '@shared/types';
 import type { Permission } from '@shared/roles';
 
@@ -105,6 +106,7 @@ export function dashboardsFor(user: PublicUser | null, can: (p: Permission) => b
       { to: '/finance/refunds', label: 'Returns & refunds', icon: <Truck className={ic} /> },
       { to: '/admin/support', label: 'Tickets & disputes', icon: <LifeBuoy className={ic} /> },
       { to: '/admin/notifications', label: 'Notifications & email', icon: <Bell className={ic} /> },
+      ...(can('campaign:manage') ? [{ to: '/admin/campaigns', label: 'Advertisement & Campaign Manager', icon: <Megaphone className={ic} /> }] : []),
       { to: '/reports', label: 'Reports', icon: <BarChart3 className={ic} /> },
       { to: '/admin/audit', label: 'Audit logs', icon: <ScrollText className={ic} /> },
       { to: '/admin/settings', label: 'System settings', icon: <Settings className={ic} /> },
@@ -289,6 +291,7 @@ export function PublicLayout() {
       <DataModeBanner />
       <Header />
       <main className="flex-1"><Outlet /></main>
+      <CampaignHost />
       <footer className="mt-16 bg-navy-950 text-slate-400">
         <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2"><Logo light /><p className="mt-3 max-w-sm text-sm">{config?.tagline}</p>{config?.support?.email && <p className="mt-3 text-sm">Support: <a href={`mailto:${config.support.email}`} className="hover:text-white">{config.support.email}</a>{config.support.phone && <> · {config.support.phone}</>}</p>}</div>

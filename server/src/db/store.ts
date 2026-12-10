@@ -7,7 +7,7 @@ export const COLLECTIONS = [
   'requirementInvitations', 'requirementQuestions', 'requirementAmendments', 'bids', 'bidRevisions',
   'evaluations', 'evaluationScores', 'approvals', 'purchaseOrders', 'goodsReceipts', 'invoices',
   'notifications', 'outbox', 'auditLogs', 'settings', 'files', 'counters', 'idempotency', 'authTokens',
-  'productQuestions', 'clarifications', 'tickets',
+  'productQuestions', 'clarifications', 'tickets', 'campaigns',
 ] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 

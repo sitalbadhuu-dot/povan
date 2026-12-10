@@ -53,6 +53,7 @@ Do not open a public GitHub issue for a security problem. Report it privately to
 - **No secrets in the browser.** Gateway secrets are read from server environment variables only and are never sent to the browser.
 
 ### Files
+- **Campaign banners and links.** Campaign management is server-checked (`campaign:manage`). Banners must be PUBLIC PNG/JPEG/WEBP files ≤ 5 MB that passed the upload's magic-byte check; links must be internal paths or http(s) URLs, so a campaign cannot run `javascript:` or send visitors to `//other-host` look-alikes.
 - **Allowed types.** Uploads must be PDF, PNG, JPEG, WEBP, XLSX or DOCX, and the file's **magic bytes** must match its declared type. The size limit is set by `MAX_UPLOAD_MB`.
 - **Storage.** Files are stored under random ids, and file names are sanitized. Downloads are sent with a safe `Content-Disposition` (ASCII fallback plus RFC 5987).
 - **Access scope.** Each file has an access scope that is checked on every download:

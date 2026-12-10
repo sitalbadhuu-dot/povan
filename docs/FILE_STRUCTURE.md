@@ -114,6 +114,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `evaluation.ts` | Evaluation and award | open bids, evaluation weights and committee scores, shortlist / reject / disqualify, clarifications, negotiation rounds, recommend award, comparative statement PDF, **approvals** (decide, delegate), PO created on award |
 | `fulfilment.ts` | After award + money | purchase orders (issue, acknowledge, dispatch, cancel, PDF), goods receipts, confirm, exceptions, vendor rating, invoices (submit, approve), payments (record, confirm bank transfer), refunds, order invoice PDF |
 | `tickets.ts` | Support | create ticket/complaint/dispute, list, detail, reply, update status (support staff), staff list |
+| `campaigns.ts` | Advertisement popups | admin campaign CRUD, enable/disable, "run only this" (permission campaign:manage); public list of live campaigns |
 | `admin.ts` | Admin + reports | notifications, users and roles, suspend/activate, **platform settings**, email outbox, audit log, broadcast, reports summary and CSV/Excel/PDF exports |
 
 ### 2.6 `scripts/` and `seed/`
@@ -125,7 +126,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `seed/seed.ts` | — | All **demo data**: users for every role, vendors, organizations, products, requirements, bids, orders. Every record flagged `sample: true`. Holds the shared demo password. |
 | `seed/run.ts` | `npm run seed` | Wipes the **local** `data/db.json` and reloads the demo data. Refused in production. |
 
-### 2.7 `test/`: automated tests (39)
+### 2.7 `test/`: automated tests (56)
 
 | File | Covers |
 |---|---|
@@ -133,6 +134,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `hardening.test.ts` (9) | v0.0.2: abandoned eSewa/Khalti payments (with simulated gateway replies), stock release, sign-in lockout. |
 | `calc.test.ts` (8) | Price, totals, weighted scoring and permissions table. |
 | `api.test.ts` (18) | Sign-in and accounts, permissions, vendor verification, products, cart/checkout/orders, full procurement lifecycle, organizations, payment verification, reports. |
+| `campaigns.test.ts` (8) | Campaign popups: admin-only access, validation (links, banner type/size), schedule and expiry, priority, every duration, frequency and device rule. |
 | `byapari.test.ts` (13) | Nepal validation, order rules, payments never trusting the browser, multi-line RFQ, demo-login exposure, bank transfer details, attachments, tickets, organization verification, seller staff. |
 
 ## 3. `shared/`: used by server and web
@@ -142,6 +144,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `types.ts` | The **data model**: TypeScript types for every stored document (User, Vendor, Organization, Product, Order, Payment, Requirement, Bid, Evaluation, Approval, PurchaseOrder, GoodsReceipt, Invoice, Refund, Ticket, StoredFile, Notification, AuditLog, PlatformSettings…) and status lists. Change a field here first. |
 | `schemas.ts` | **Input validation** (zod) for register, login, profile, address, product, cart, checkout, vendor, organization, requirement, bid, score, ticket, role assignment. The server enforces them; forms reuse them. |
 | `roles.ts` | The 12 **roles**, every **permission**, which role has which (`ROLE_PERMISSIONS`), `hasPermission`, role labels. The server is the authority; the web uses it only to show menus. |
+| `campaigns.ts` | **Campaign popup rules**: `campaignSchema` (validation), safe-link check, status (Active/Scheduled/Expired/Inactive), auto-close time, frequency memory, device match, which campaign to show. Used by the server and the storefront. |
 | `calc.ts` | Pure **maths**: bid pricing (incl. VAT and multi-line), bulk price tiers, order totals (VAT per item, shipping, fees), weighted bid scoring, money formatting. |
 | `nepal.ts` | Provinces, districts, municipalities; location checks; Nepal phone number rule; address formatting. |
 
@@ -175,7 +178,8 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 
 | File | What it contains |
 |---|---|
-| `ui.tsx` | The design kit: Button, Card, Badge, StatusBadge, Field, Input, Textarea, Select, Spinner, ErrorBox, Notice, Empty, PageHeader, Stat, Modal, confirm dialog, Pagination, Tabs, toasts, KeyValue. |
+| `ui.tsx` | The design kit: Button, Card, Badge, StatusBadge, Field, Input, NumberInput (number fields that can be cleared and never prepend 0), Textarea, Select, Spinner, ErrorBox, Notice, Empty, PageHeader, Stat, Modal, confirm dialog, Pagination, Tabs, toasts, KeyValue. |
+| `campaignPopup.tsx` | The storefront **campaign popup** and `CampaignHost` (fetches live campaigns, applies device/frequency/delay, shows one). The admin preview reuses the popup. |
 | `layout.tsx` | Logo, the **public layout** (header, search, footer), the **dashboard layout** (sidebar menus per role), and the dev-data banner. |
 | `product.tsx` | ProductCard, ProductImage, star rating, final price, recently viewed and compare lists. |
 | `nepal.tsx` | Province → district → municipality pickers. |
@@ -217,6 +221,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `MyBids.tsx` | All my bids and their status |
 | **`finance/Finance.tsx`** | Invoices, payments (confirm bank transfers), refunds |
 | **`org/Org.tsx`** | Organization admin: profile, departments, budgets, members, verification |
+| `admin/Campaigns.tsx` | Advertisement & Campaign Manager: campaign table, create/edit form with banner upload, preview, enable/disable, "run only this", delete |
 | **`admin/Admin.tsx`** | Admin overview, users and roles, organizations, vendor verification, catalog, products, orders, notifications/outbox, audit log, settings (fees, VAT, shipping, payment methods, bank transfer details) |
 | **`shared/`** | |
 | `Notifications.tsx` | My notifications |

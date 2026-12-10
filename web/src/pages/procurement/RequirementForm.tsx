@@ -5,7 +5,7 @@ import { api, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { fromLocalInput, money, toLocalInput } from '../../lib/format';
-import { Button, Card, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Select, Spinner, Textarea, useToast } from '../../components/ui';
+import { Button, Card, ErrorBox, Field, Input, KeyValue, Modal, Notice, NumberInput, PageHeader, Select, Spinner, Textarea, useToast } from '../../components/ui';
 import { VerifyBanner } from '../account/Account';
 import { FeeNotice } from '../../components/fees';
 import type { Category, EvaluationWeights, Organization, Requirement } from '@shared/types';
@@ -119,9 +119,9 @@ export default function RequirementForm() {
               {f.items.map((it, i) => (
                 <div key={i} className="grid gap-2 rounded-lg border border-slate-200 p-3 md:grid-cols-12">
                   <Field label={`Item ${i + 1}`} className="md:col-span-4"><Input value={it.name} onChange={(e) => setItem(i, { name: e.target.value })} placeholder="e.g. Office chair" /></Field>
-                  <Field label="Qty" className="md:col-span-2"><Input type="number" min={1} value={it.quantity} onChange={(e) => setItem(i, { quantity: Number(e.target.value) })} /></Field>
+                  <Field label="Qty" className="md:col-span-2"><NumberInput aria-label={`Item ${i + 1} quantity`} value={it.quantity} onValueChange={(n) => setItem(i, { quantity: n })} /></Field>
                   <Field label="Unit" className="md:col-span-2"><Input value={it.unit} disabled={isPublished} onChange={(e) => setItem(i, { unit: e.target.value })} /></Field>
-                  <Field label="Est. unit price" className="md:col-span-2"><Input type="number" min={0} value={it.estimatedUnitPrice} disabled={isPublished} onChange={(e) => setItem(i, { estimatedUnitPrice: Number(e.target.value) })} /></Field>
+                  <Field label="Est. unit price" className="md:col-span-2"><NumberInput aria-label={`Item ${i + 1} estimated unit price`} decimals={2} value={it.estimatedUnitPrice} disabled={isPublished} onValueChange={(n) => setItem(i, { estimatedUnitPrice: n })} /></Field>
                   <div className="flex items-end md:col-span-2">{!isPublished && f.items.length > 1 && <Button variant="ghost" aria-label={`Remove item ${i + 1}`} onClick={() => set('items', f.items.filter((_, j) => j !== i))}><Trash2 className="h-4 w-4" /></Button>}</div>
                   <Field label="Specifications" className="md:col-span-8"><Input value={it.specifications} onChange={(e) => setItem(i, { specifications: e.target.value })} /></Field>
                   <Field label="Preferred brand (optional)" className="md:col-span-4"><Input value={it.preferredBrand ?? ''} onChange={(e) => setItem(i, { preferredBrand: e.target.value })} /></Field>
@@ -142,9 +142,9 @@ export default function RequirementForm() {
         <Card title="Quantity, budget & delivery">
           <div className="grid gap-4 md:grid-cols-3">
             {!multi && <>
-              <Field label="Quantity" error={fe.quantity}><Input type="number" min={1} value={f.quantity} onChange={(e) => set('quantity', Number(e.target.value))} /></Field>
+              <Field label="Quantity" error={fe.quantity}><NumberInput value={f.quantity} onValueChange={(n) => set('quantity', n)} /></Field>
               <Field label="Unit of measurement"><Input value={f.unit} disabled={isPublished} onChange={(e) => set('unit', e.target.value)} /></Field>
-              <Field label="Estimated unit price"><Input type="number" min={0} value={f.estimatedUnitPrice} disabled={isPublished} onChange={(e) => set('estimatedUnitPrice', Number(e.target.value))} /></Field>
+              <Field label="Estimated unit price"><NumberInput decimals={2} value={f.estimatedUnitPrice} disabled={isPublished} onValueChange={(n) => set('estimatedUnitPrice', n)} placeholder="0" /></Field>
             </>}
             <Field label="Budget type"><Select value={f.budgetType} disabled={isPublished} onChange={(e) => set('budgetType', e.target.value)}><option value="ESTIMATED">Estimated (shown to vendors)</option><option value="FIXED">Fixed ceiling (shown)</option><option value="NOT_DISCLOSED">Not disclosed to vendors</option></Select></Field>
             <Field label="Estimated total budget"><Input value={money(multi ? multiTotal : f.quantity * f.estimatedUnitPrice)} disabled /></Field>
@@ -158,7 +158,7 @@ export default function RequirementForm() {
             <div className="mt-4 grid gap-4 rounded-lg bg-brand-50 p-4 md:grid-cols-3">
               <Field label="Auction starts" error={fe.auction}><Input type="datetime-local" disabled={isPublished} value={toLocalInput(f.auction.startAt)} onChange={(e) => set('auction', { ...f.auction, startAt: fromLocalInput(e.target.value) })} /></Field>
               <Field label="Auction ends (≤ bid deadline)"><Input type="datetime-local" disabled={isPublished} value={toLocalInput(f.auction.endAt)} onChange={(e) => set('auction', { ...f.auction, endAt: fromLocalInput(e.target.value) })} /></Field>
-              <Field label="Minimum decrement (NPR)"><Input type="number" min={1} disabled={isPublished} value={f.auction.minDecrement} onChange={(e) => set('auction', { ...f.auction, minDecrement: Number(e.target.value) })} /></Field>
+              <Field label="Minimum decrement (NPR)"><NumberInput decimals={2} disabled={isPublished} value={f.auction.minDecrement} onValueChange={(n) => set('auction', { ...f.auction, minDecrement: n })} /></Field>
             </div>
           )}
           {f.method === 'DIRECT' && <Field label="Justification for direct procurement" error={fe.directReason} className="mt-4"><Textarea value={f.directReason} disabled={isPublished} onChange={(e) => set('directReason', e.target.value)} /></Field>}
@@ -201,7 +201,7 @@ export default function RequirementForm() {
         <Card title="Evaluation criteria (weights must total 100%)">
           <div className="grid gap-4 sm:grid-cols-5">
             {(['price', 'technical', 'warranty', 'delivery', 'experience'] as const).map((k) => (
-              <Field key={k} label={`${k} %`}><Input type="number" min={0} max={100} disabled={isPublished} value={f.weights[k]} onChange={(e) => set('weights', { ...f.weights, [k]: Number(e.target.value) })} /></Field>
+              <Field key={k} label={`${k} %`}><NumberInput disabled={isPublished} value={f.weights[k]} onValueChange={(n) => set('weights', { ...f.weights, [k]: n })} /></Field>
             ))}
           </div>
           <p className={`mt-2 text-sm font-medium ${weightTotal === 100 ? 'text-emerald-700' : 'text-rose-600'}`}>Total: {weightTotal}%</p>

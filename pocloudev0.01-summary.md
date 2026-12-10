@@ -30,14 +30,16 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
 8. This summary file and `CLAUDE.md` added (commit `f02e300`, pushed).
 9. `docs/FILE_STRUCTURE.md`: guide to every folder and file and "where do I change…?" (commit `95d4cb0`).
 10. `docs/RELEASE_PLAN_v0.0.2.md` written. **v0.0.2 work started (10 Dec):** abandoned eSewa/Khalti payment sweep (`server/src/lib/orderPayments.ts`, Admin → Settings → Online payment time limit), per-account sign-in lockout (5 wrong passwords → 15-minute pause), stock-release fix for orders with several lines of one product. 48 tests pass. Version number still 0.0.1 until release. Next: compiled server build, safe dependency upgrades, code splitting.
+11. **Feature request (10 Dec), done, not yet committed:** (a) **Advertisement & Campaign Manager**: `campaigns` collection, `campaign:manage` permission (Admin, Super Admin), `server/src/routes/campaigns.ts`, rules in `shared/campaigns.ts`, admin page `web/src/pages/admin/Campaigns.tsx`, popup `web/src/components/campaignPopup.tsx` mounted in the public layout. (b) **Post Requirement number fields** fixed ("01235" bug) with the new `NumberInput` in `ui.tsx`. 56 tests pass; every duration, frequency, device, link mode, upload and the budget field were also checked in a browser against a scratch database.
 
 ## 3. Current status (honest)
 
 | Area | Status |
 |---|---|
 | Typecheck | Passes |
-| Automated tests | 48 / 48 pass (`server/test/`: api 18, byapari 13, hardening 9, calc 8) |
+| Automated tests | 56 / 56 pass (`server/test/`: api 18, byapari 13, hardening 9, calc 8, campaigns 8) |
 | Production build | Passes (web bundle ~551 kB, Vite chunk-size warning) |
+| Campaign popups (admin manager + storefront popup) | Complete; tested automatically and in a browser |
 | Shopping, COD, bank transfer, vendors, procurement, orgs, admin, finance, reports | Complete and tested |
 | eSewa, Khalti | Code written, **never tested against the real services**: BLOCKED until merchant/sandbox keys are added |
 | Email (SMTP) | Code written; BLOCKED: emails stay QUEUED in the outbox |

@@ -12,11 +12,15 @@ Plan: [RELEASE_PLAN_v0.0.2.md](RELEASE_PLAN_v0.0.2.md).
 - Checkout tells eSewa / Khalti buyers the payment time limit.
 - **Per-account sign-in lockout:** 5 wrong passwords in a row pause sign-in for that account for 15 minutes (even with the right password), and the owner is emailed. A successful sign-in or a password reset clears it. Unknown emails always get the same "Incorrect email or password" response, with equalised timing.
 
+- **Advertisement & Campaign Manager** (Admin → Advertisement & Campaign Manager, new permission `campaign:manage` held by Admin and Super Admin). Admins create, edit, preview, enable/disable, schedule and delete popup campaigns: banner image (PNG/JPEG/WEBP ≤ 5 MB, uploaded through the existing secure upload), title, optional description, destination link (internal path or http(s) URL only), what opens the link (image, button or both), button text, open in a new tab, duration (5/10/15/20 s, custom 3–300 s, or until closed), frequency (every visit, once per browser session, once per day, once per visitor), show immediately or after a delay, start/end dates, devices (desktop/tablet, mobile or both) and priority. "Run only this" keeps a single campaign live. Status shown as Active / Inactive / Scheduled / Expired. Every change is audited.
+- **Storefront campaign popup**: at most one popup per page load (the highest-priority live campaign for the visitor's device and frequency). Banner shown whole without cropping, close button, Escape and overlay click close it, auto-close with a progress bar, open/close animation (off with reduced motion), compact on phones. Never shown on checkout, payment or sign-in pages.
+
 ### Fixed
+- **Post a Requirement: number fields** (quantity, estimated unit price / budget, auction decrement, evaluation weights) no longer turn "1235" into "01235". The fields can be cleared, accept typing, deleting, select-all and pasting (commas are removed), keep the cursor in place, show a number keypad on phones, and an empty field is saved as 0. Shared `NumberInput` component in `web/src/components/ui.tsx`.
 - Cancelling an order that contained several lines of the same product (e.g. two variants) restored the stock of only one line.
 
 ### Tests
-- 48 automated tests (9 new in `server/test/hardening.test.ts`). The gateway replies in these tests are simulated; eSewa and Khalti have still not been tested against their sandbox services.
+- 56 automated tests (9 new in `server/test/hardening.test.ts`, 8 in `server/test/campaigns.test.ts`: admin-only access, validation, schedule/expiry, priority, and every duration, frequency and device rule). The gateway replies in these tests are simulated; eSewa and Khalti have still not been tested against their sandbox services.
 
 ## 0.0.1 - Initial development release
 

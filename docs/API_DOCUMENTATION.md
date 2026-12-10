@@ -239,6 +239,23 @@ Request-body shapes below refer to the zod schemas in `shared/schemas.ts` by nam
 | PATCH | `/api/tickets/:id` | Triage: status, priority, assignment, resolution | perm ticket:handle | `{ status?, priority?, assignTo?, resolution? }` | Ticket. RESOLVED needs a resolution; staff cannot handle a ticket they are party to |
 | GET | `/api/support/staff` | Assignable support staff | perm ticket:handle | none | `[{ id, name }]` |
 
+## Advertisement campaigns (`routes/campaigns.ts`)
+
+Validation: `campaignSchema` in `shared/campaigns.ts`. The link must be an internal path starting with `/` or an absolute http(s) URL (no `javascript:`, `data:`, `//host` or credentials). The banner must be an existing PUBLIC PNG, JPEG or WEBP file of at most 5 MB. Duration is `null` (until closed) or 3–300 s; delay 0–120 s; priority 1–100; the end must be after the start; button-only campaigns need button text.
+
+| Method | Route | Purpose | Access | Request | Response / notable errors |
+|---|---|---|---|---|---|
+| GET | `/api/campaigns/active` | Campaigns live right now, for the storefront popup | public | none | `PublicCampaign[]` sorted by priority, with `imageUrl`; no admin fields. `Cache-Control: no-store` |
+| GET | `/api/admin/campaigns` | All campaigns with computed `status` (ACTIVE / INACTIVE / SCHEDULED / EXPIRED) | perm campaign:manage | none | newest first |
+| GET | `/api/admin/campaigns/:id` | One campaign | perm campaign:manage | none | 404 when missing |
+| POST | `/api/admin/campaigns` | Create | perm campaign:manage | `campaignSchema` | 201. 422 invalid fields; 400 bad banner |
+| PUT | `/api/admin/campaigns/:id` | Edit (whole form) | perm campaign:manage | `campaignSchema` | Campaign |
+| POST | `/api/admin/campaigns/:id/enabled` | Enable / disable | perm campaign:manage | `{ enabled: boolean }` | Campaign |
+| POST | `/api/admin/campaigns/:id/activate-only` | Enable this one and disable all others | perm campaign:manage | none | Campaign |
+| DELETE | `/api/admin/campaigns/:id` | Delete (the banner file is kept) | perm campaign:manage | none | `{ ok: true }` |
+
+Visitors get 401 and customers/vendors 403 on every `/api/admin/campaigns` route. All changes are written to the audit log (`campaign.*`).
+
 ## Notifications, administration and reports (`routes/admin.ts`)
 
 | Method | Route | Purpose | Access | Request | Response / notable errors |

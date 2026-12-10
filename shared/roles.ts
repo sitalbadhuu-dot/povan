@@ -57,6 +57,8 @@ export const PERMISSIONS = [
   // trust & support
   'ticket:handle',
   'product:approve',
+  // marketing
+  'campaign:manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
