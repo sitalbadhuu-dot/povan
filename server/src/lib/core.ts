@@ -31,6 +31,12 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   if (err instanceof ZodError) return res.status(422).json({ error: 'Invalid input', details: err.flatten() });
   if ((err as { type?: string }).type === 'entity.too.large') return res.status(413).json({ error: 'Request too large' });
   if ((err as { type?: string }).type === 'entity.parse.failed') return res.status(400).json({ error: 'The request body is not valid JSON.' });
+  // Upload limits (multer): too large, too many files or an unexpected field are the caller's mistake, not a server failure.
+  if ((err as { name?: string }).name === 'MulterError') {
+    const code = (err as { code?: string }).code;
+    if (code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'The file is too large.' });
+    return res.status(400).json({ error: 'The upload could not be accepted. Send one file in the "file" field.' });
+  }
   // Unexpected failure: log with the route (never the body, which may hold personal data) and return a generic message.
   console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} failed:`, err);
   return res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });

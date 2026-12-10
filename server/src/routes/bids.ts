@@ -78,7 +78,7 @@ r.get('/requirements/:id/my-bid', requirePerm('vendor:bid'), ah(async (req, res)
 /** During a negotiation round, a shortlisted vendor may submit one improved offer (price and terms). */
 r.post('/requirements/:id/my-bid/negotiated-offer', requirePerm('vendor:bid'), ah(async (req, res) => {
   const input = parse(z.object({
-    unitPrices: z.record(z.string().max(40), z.coerce.number().min(0)),
+    unitPrices: z.record(z.string().max(40), z.coerce.number().positive().max(1e12)),
     discount: z.coerce.number().min(0).default(0),
     deliveryDays: z.coerce.number().int().min(1).max(730).optional(),
     warrantyMonths: z.coerce.number().int().min(0).max(240).optional(),

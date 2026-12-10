@@ -3,7 +3,7 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { db, type Tx } from '../db';
 import { can, isAdmin, requireAuth, requirePerm } from '../auth/auth';
-import { ah, badRequest, conflict, forbidden, newId, notFound, nowIso, paginate, parse, stamp, nextRef } from '../lib/core';
+import { ah, badRequest, conflict, forbidden, newId, notFound, now, nowIso, paginate, parse, stamp, nextRef } from '../lib/core';
 import { audit, getSettings, notify } from '../lib/services';
 import { initiatePayment, verifyEsewa, verifyKhalti } from '../lib/payments';
 import { markGatewayPayment, restoreStock } from '../lib/orderPayments';
@@ -34,6 +34,8 @@ async function quote(cart: Cart, method: Order['deliveryMethod'], read: (id: str
     const p = await read(it.productId);
     if (!p || !purchasable(p)) { lines.push({ product: p ?? ({ id: it.productId, name: 'Unavailable product' } as Product), quantity: it.quantity, unitPrice: 0, problem: 'No longer available' }); continue; }
     const variant = it.variantId ? p.variants.find((v) => v.id === it.variantId) : undefined;
+    // A variant that no longer exists cannot be sold: there is no stock to deduct it from.
+    if (it.variantId && !variant) { lines.push({ product: p, variantId: it.variantId, quantity: it.quantity, unitPrice: 0, problem: 'The selected option is no longer available' }); continue; }
     const stock = variant ? variant.stock : p.stock;
     const moq = p.minOrderQty ?? 1;
     const problem = stock < it.quantity ? `Only ${stock} in stock` : it.quantity < moq ? `Minimum order quantity is ${moq}` : undefined;
@@ -85,6 +87,7 @@ r.put('/cart/items', requireAuth, ah(async (req, res) => {
   const p = await db().get<Product>('products', input.productId);
   if (!p || !purchasable(p)) throw notFound('Product not available');
   if (p.vendorId === req.user!.vendorId) throw badRequest('You cannot buy your own product.');
+  if (input.variantId && !p.variants.some((v) => v.id === input.variantId)) throw badRequest('Choose one of the available options for this product.');
   if (input.quantity > 0 && input.quantity < (p.minOrderQty ?? 1)) throw badRequest(`The minimum order quantity for this product is ${p.minOrderQty}.`);
   const cart = await getCart(req.user!.id);
   const items = cart.items.filter((i) => !(i.productId === input.productId && i.variantId === input.variantId));
@@ -249,7 +252,7 @@ r.get('/orders/:id', requireAuth, ah(async (req, res) => {
   const payments = await paymentsForOrder(o.id);
   const settings = await getSettings();
   const deliveredAt = [...o.history].reverse().find((h) => h.status === 'DELIVERED')?.at;
-  const returnOpen = o.status === 'DELIVERED' && Boolean(deliveredAt) && Date.now() - Date.parse(deliveredAt!) <= settings.returnWindowDays * 86400000;
+  const returnOpen = o.status === 'DELIVERED' && Boolean(deliveredAt) && now().getTime() - Date.parse(deliveredAt!) <= settings.returnWindowDays * 86400000;
   const awaitingTransfer = o.userId === req.user!.id && o.paymentMethod === 'BANK_TRANSFER' && o.paymentStatus === 'PENDING' && o.status !== 'CANCELLED';
   res.json({ order: o, payments, returnWindowDays: settings.returnWindowDays, canReturn: o.userId === req.user!.id && returnOpen, paymentInstructions: awaitingTransfer ? bankTransferInstructions(settings, [o.orderNumber]) : null });
 }));
@@ -330,7 +333,7 @@ r.patch('/orders/:id/status', requireAuth, ah(async (req, res) => {
   if (isBuyer && status === 'CANCELLED' && ['PENDING', 'CONFIRMED'].includes(o.status)) ok = true;
   if (isBuyer && status === 'RETURN_REQUESTED' && o.status === 'DELIVERED') {
     const deliveredAt = [...o.history].reverse().find((h) => h.status === 'DELIVERED')?.at;
-    if (deliveredAt && Date.now() - Date.parse(deliveredAt) > settings.returnWindowDays * 86400000) throw badRequest(`The ${settings.returnWindowDays}-day return window for this order has closed.`);
+    if (deliveredAt && now().getTime() - Date.parse(deliveredAt) > settings.returnWindowDays * 86400000) throw badRequest(`The ${settings.returnWindowDays}-day return window for this order has closed.`);
     if (!note || note.trim().length < 5) throw badRequest('Tell the seller why you are returning the order.');
     ok = true;
   }

@@ -125,7 +125,7 @@ r.put('/requirements/:id', requireAuth, ah(async (req, res) => {
   }
   if (!OPEN_STATUSES.includes(cur.status)) throw conflict(`A ${cur.status.toLowerCase().replace(/_/g, ' ')} requirement cannot be edited.`);
   // Published: only via a recorded amendment. Material fields are diffed and vendors notified.
-  const { amendmentSummary: summary } = parse(z.object({ amendmentSummary: z.string({ required_error: 'Describe the amendment' }).trim().min(5, 'Describe the amendment').max(1000) }), { amendmentSummary: req.body.amendmentSummary ?? '' });
+  const { amendmentSummary: summary } = parse(z.object({ amendmentSummary: z.string().trim().min(5, 'Describe the amendment').max(1000) }), { amendmentSummary: req.body.amendmentSummary ?? '' });
   if (Date.parse(input.bidDeadline) < Date.parse(cur.bidDeadline)) throw badRequest('Amendments cannot bring the bid deadline forward.');
   if (Date.parse(input.bidDeadline) < now().getTime() + 24 * 3600_000) throw badRequest('After an amendment vendors need at least 24 hours: extend the deadline.');
   const next = withItems(input);
@@ -193,8 +193,16 @@ r.post('/requirements/:id/cancel', requireAuth, ah(async (req, res) => {
   const cur = await loadRequirementForBuyer(req.user!, req.params.id);
   assertCanManage(req.user!, cur);
   const { reason } = parse(z.object({ reason: z.string().trim().min(5).max(1000) }), req.body);
-  if (['AWARDED', 'CANCELLED'].includes(cur.status)) throw badRequest(`A ${cur.status.toLowerCase()} requirement cannot be cancelled.`);
-  await db().update('requirements', cur.id, withStatus(cur, 'CANCELLED', req.user!.id, reason));
+  // Once awarded, a purchase order exists: it is cancelled through the PO, not by cancelling the requirement.
+  if (['AWARDED', 'COMPLETED', 'CANCELLED'].includes(cur.status)) throw badRequest(`A ${cur.status.toLowerCase()} requirement cannot be cancelled.`);
+  await db().transaction(async (tx) => {
+    const fresh = (await tx.get<Requirement>('requirements', cur.id))!;
+    if (['AWARDED', 'COMPLETED', 'CANCELLED'].includes(fresh.status)) throw conflict(`A ${fresh.status.toLowerCase()} requirement cannot be cancelled.`);
+    tx.update('requirements', cur.id, withStatus(fresh, 'CANCELLED', req.user!.id, reason));
+    // Pending publication or award approvals lapse with the requirement, so nobody can approve them later.
+    const pending = (await tx.list<Approval>('approvals', { where: [['requirementId', '==', cur.id]] })).filter((a) => a.status === 'PENDING');
+    for (const a of pending) tx.update('approvals', a.id, { status: 'REJECTED', comment: `Requirement cancelled: ${reason}`, decidedBy: req.user!.id, decidedAt: nowIso(), updatedAt: nowIso() });
+  });
   const bids = await db().list<Bid>('bids', { where: [['requirementId', '==', cur.id]] });
   const owners = (await Promise.all(bids.map((b) => db().get<Vendor>('vendors', b.vendorId)))).filter(Boolean).map((v) => v!.ownerUserId);
   await notify(owners, { event: 'requirement.cancelled', title: `${cur.reference} cancelled`, body: reason, link: '/vendor/bids' });
@@ -205,7 +213,8 @@ r.post('/requirements/:id/cancel', requireAuth, ah(async (req, res) => {
 r.post('/requirements/:id/reopen', requireAuth, ah(async (req, res) => {
   const cur = await loadRequirementForBuyer(req.user!, req.params.id);
   assertCanManage(req.user!, cur);
-  const input = parse(z.object({ bidDeadline: z.string(), bidOpeningAt: z.string(), reason: z.string().trim().min(5).max(1000) }), req.body);
+  const date = z.string().max(40).refine((s) => !Number.isNaN(Date.parse(s)), 'Enter a valid date and time');
+  const input = parse(z.object({ bidDeadline: date, bidOpeningAt: date, reason: z.string().trim().min(5).max(1000) }), req.body);
   if (!['CLOSED', 'UNDER_EVALUATION', 'EXPIRED'].includes(cur.status)) throw badRequest('Only closed or expired requirements without an award can be reopened.');
   if (Date.parse(input.bidDeadline) < now().getTime() + 24 * 3600_000 || Date.parse(input.bidOpeningAt) < Date.parse(input.bidDeadline)) throw badRequest('Give vendors at least 24 hours, and open bids after the new deadline.');
   const amendment: RequirementAmendment = stamp({ id: newId('am_'), requirementId: cur.id, number: cur.amendmentCount + 1, summary: `Reopened: ${input.reason}`, changes: [{ field: 'bidDeadline', from: cur.bidDeadline, to: input.bidDeadline }, { field: 'bidOpeningAt', from: cur.bidOpeningAt, to: input.bidOpeningAt }] }, req.user!.id);

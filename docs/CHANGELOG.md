@@ -27,6 +27,18 @@ Plan: [RELEASE_PLAN_v0.0.2.md](RELEASE_PLAN_v0.0.2.md).
   - Start-up migration seeds the platform commission rule and backfills earlier orders (historical commission, delivery records, ledger). Nothing is deleted.
 
 ### Fixed
+- **Strict QA pass (10 Dec)**: 13 defects found and 12 fixed; full detail is in `QA_DEFECT_REGISTER.md`.
+  - An unknown product variant could be bought without any stock deduction.
+  - An award approved after the requirement was cancelled created a purchase order; a cancelled requirement could be revived by its publication approval.
+  - The recommended or awarded quotation could be disqualified, and completed requirements could be cancelled.
+  - Admins could open sealed bid documents before the opening time.
+  - Vendors who were not eligible could download requirement attachments.
+  - Reopening a requirement accepted invalid dates.
+  - Zero-price quotations and negotiated offers were accepted.
+  - An oversized upload returned a server error instead of 413.
+  - Several pages scrolled sideways on phones.
+  - Real records were labelled "Sample data".
+  - The return window used the wall clock instead of the server clock.
 - **Order and payment numbers in multi-seller checkouts**: two orders created in one checkout could receive the same order number (and payment reference), because a transaction cannot read its own counter update. `nextRef` now tracks numbers taken earlier in the same transaction.
 - The per-order PDF printed an empty address for structured Nepali addresses; it is now titled "Order summary" (the customer invoice is the official document).
 - A seller marking an order shipped could undo finance's assignment of a platform delivery partner.

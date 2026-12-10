@@ -10,7 +10,7 @@ const isoDate = z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'Invalid 
 const text = (max = 500) => z.string().trim().max(max);
 const specs = z.array(z.object({ key: text(100).min(1), value: text(500) })).max(60).default([]);
 export const nepalPhone = z.string().trim().max(20).refine(isNepalPhone, 'Enter a valid Nepal phone number, e.g. 98XXXXXXXX');
-const province = z.enum(PROVINCES, { errorMap: () => ({ message: 'Choose a province' }) });
+const province = z.enum(PROVINCES, { error: 'Choose a province' });
 const district = text(60).min(2, 'Choose a district');
 const ward = z.coerce.number().int().min(1, 'Ward must be 1–35').max(35, 'Ward must be 1–35');
 
@@ -191,7 +191,8 @@ const bidLine = z.object({
   compliance: z.enum(['FULL', 'PARTIAL', 'NON_COMPLIANT']),
   quantity: posInt,
   availableStock: z.coerce.number().int().min(0),
-  unitPrice: money,
+  // A quotation must carry a real price: zero or negative unit prices would distort the comparison and the PO.
+  unitPrice: z.coerce.number().positive('Enter a unit price above zero').max(1e12),
 });
 export const bidSchema = z.object({
   /** Single-item requirements send line; multi-item requirements send lines (one per item). */

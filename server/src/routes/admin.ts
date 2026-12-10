@@ -74,7 +74,7 @@ r.put('/admin/settings', requirePerm('settings:manage'), ah(async (req, res) => 
     commissionPercent: z.coerce.number().min(0).max(50), defaultWeights: weightsSchema,
     shipping: z.object({ standard: z.coerce.number().min(0), express: z.coerce.number().min(0), freeOver: z.coerce.number().min(0) }),
     awardApprovalThreshold: z.coerce.number().min(0), closingSoonHours: z.coerce.number().int().min(1).max(240),
-    paymentMethods: z.record(z.object({ enabled: z.boolean() })).optional(),
+    paymentMethods: z.record(z.string(), z.object({ enabled: z.boolean() })).optional(),
     vatPercent: z.coerce.number().min(0).max(30).optional(),
     productApprovalRequired: z.boolean().optional(),
     returnWindowDays: z.coerce.number().int().min(0).max(60).optional(),

@@ -35,14 +35,23 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
 12. **Campaign task committed** locally as `7d38320` (not pushed).
 13. **Finance task (10 Dec), done, not yet committed:** "Advanced e-commerce invoice, commission & vendor settlement system". Owner's choices: delivery per order by seller *or* platform partner; one customer invoice per checkout; money payable after the return window. Built: `shared/finance.ts`, `server/src/lib/finance.ts`, `lib/ledger.ts`, `lib/exporter.ts`, `routes/finance.ts`, invoice and statement PDFs, finance pages (`web/src/pages/finance/Marketplace.tsx`), vendor page (`web/src/pages/vendor/Finance.tsx`), 9 new collections, 3 new permissions, start-up backfill of earlier orders. Fixed a duplicate order-number bug in multi-seller checkouts. 67 tests pass; pages and PDFs checked in a browser on scratch data. Rules in `docs/FINANCE.md`.
 
+14. **Campaign and finance commits pushed** to GitHub (`7d38320`, `beff2f3`).
+15. **Strict QA pass for v0.01 (10 Dec), done, not yet committed.**
+    - **Reports:** 7 QA documents in the repository root (`QA_*.md`, `SECURITY_TEST_REPORT.md`, `REGRESSION_TEST_REPORT.md`).
+    - **Defects:** 13 found. 12 are fixed, including 4 P1 (variant oversell, approval after cancellation, disqualifying the awarded bid, admins reading sealed bid documents). QA-012 (P3) is open.
+    - **New tests:** `server/test/qa.test.ts` (14 tests).
+    - **Browser:** UI checkout and UI quotation checked, plus a 71-page crawl at 375 px.
+    - **Decision:** APPROVED WITH DOCUMENTED LIMITATIONS.
+    - **Owner's work in the same working tree:** during QA the owner was upgrading dependencies (zod 4, vitest 5, react-router 7, firebase-admin 14) and added lazy routes. The final runs include those changes.
+
 ## 3. Current status (honest)
 
 | Area | Status |
 |---|---|
 | Typecheck | Passes |
-| Automated tests | 67 / 67 pass (`server/test/`: api 18, byapari 13, finance 11, hardening 9, calc 8, campaigns 8) |
+| Automated tests | 81 / 81 pass (`server/test/`: api 18, qa 14, byapari 13, finance 11, hardening 9, calc 8, campaigns 8) |
 | Marketplace finance (invoice, commission, ledger, delivery/COD, settlements, dashboards) | Complete and tested automatically and in a browser on scratch data. **Needs an accountant's review** of invoice wording, VAT on commission/delivery and the account mapping before real trading. Payouts are recorded manually; no automated bank/eSewa/Khalti transfer |
-| Production build | Passes (web bundle ~551 kB, Vite chunk-size warning) |
+| Production build | Passes (routes code-split; main chunk 358 kB) |
 | Campaign popups (admin manager + storefront popup) | Complete; tested automatically and in a browser |
 | Shopping, COD, bank transfer, vendors, procurement, orgs, admin, finance, reports | Complete and tested |
 | eSewa, Khalti | Code written, **never tested against the real services**: BLOCKED until merchant/sandbox keys are added |

@@ -8,8 +8,8 @@ import { config } from '../config';
 import { db } from '../db';
 import { isAdmin, requireAuth } from '../auth/auth';
 import { ah, badRequest, newId, notFound, now, stamp } from '../lib/core';
-import type { Bid, Requirement, RequirementInvitation, StoredFile } from '../../../shared/types';
-import { canViewRequirementAsBuyer } from './procurementAccess';
+import type { Bid, Requirement, StoredFile, Vendor } from '../../../shared/types';
+import { canViewRequirementAsBuyer, OPEN_STATUSES, vendorEligibility } from './procurementAccess';
 
 const r = Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: config.maxUploadBytes, files: 1 } });
@@ -50,7 +50,9 @@ async function canDownload(req: Request, file: StoredFile) {
   const u = req.user;
   if (file.scope.kind === 'PUBLIC') return true;
   if (!u) return false;
-  if (file.ownerUserId === u.id || isAdmin(u)) return true;
+  if (file.ownerUserId === u.id) return true;
+  // Sealed bids: administrators follow the same opening rule as the buyer (checked below).
+  if (isAdmin(u) && file.scope.kind !== 'BID') return true;
   if (file.scope.kind === 'VENDOR') return u.vendorId === file.scope.vendorId;
   if (file.scope.kind === 'REQUIREMENT' || file.scope.kind === 'BID') {
     const reqmt = await db().get<Requirement>('requirements', file.scope.requirementId);
@@ -58,9 +60,12 @@ async function canDownload(req: Request, file: StoredFile) {
     if (file.scope.kind === 'REQUIREMENT') {
       if (await canViewRequirementAsBuyer(u, reqmt)) return true;
       if (!u.vendorId) return false;
-      if (reqmt.visibility === 'PUBLIC' || reqmt.visibility === 'CATEGORY' || reqmt.visibility === 'LOCATION' || reqmt.visibility === 'VERIFIED_ONLY') return ['PUBLISHED', 'OPEN_FOR_BIDDING', 'CLOSING_SOON'].includes(reqmt.status);
-      const inv = await db().list<RequirementInvitation>('requirementInvitations', { where: [['requirementId', '==', reqmt.id], ['vendorId', '==', u.vendorId]], limit: 1 });
-      return inv.length > 0;
+      // Vendors who already quoted keep access; others only while bidding is open and only if they may bid.
+      const mine = await db().list<Bid>('bids', { where: [['requirementId', '==', reqmt.id], ['vendorId', '==', u.vendorId]], limit: 1 });
+      if (mine.length) return true;
+      if (!OPEN_STATUSES.includes(reqmt.status) || now().getTime() >= Date.parse(reqmt.bidDeadline)) return false;
+      const vendor = await db().get<Vendor>('vendors', u.vendorId);
+      return (await vendorEligibility(vendor, reqmt)).ok;
     }
     // Bid documents: buyers only after bid opening; the bidding vendor always.
     const bids = await db().list<Bid>('bids', { where: [['requirementId', '==', reqmt.id]] });

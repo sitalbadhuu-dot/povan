@@ -1,44 +1,85 @@
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './lib/auth';
 import { DashboardLayout, PublicLayout, dashboardsFor } from './components/layout';
 import { Empty, Spinner } from './components/ui';
 import type { Permission } from '@shared/roles';
-import Home from './pages/public/Home';
-import Shop from './pages/public/Shop';
-import ProductDetail from './pages/public/ProductDetail';
-import StorePage from './pages/public/Store';
-import Compare from './pages/public/Compare';
-import Cart from './pages/public/Cart';
-import Checkout from './pages/public/Checkout';
-import { ForgotPassword, Login, Register, ResetPassword, VerifyEmail } from './pages/auth/AuthPages';
-import { AccountOverview, Addresses, MyReviews, Profile, RecentlyViewed, Wishlist } from './pages/account/Account';
-import { About, BulkProcurement, Categories, FindSuppliers, Help, HowItWorks, Policy } from './pages/public/Info';
-import { EsewaReturn, KhaltiReturn } from './pages/public/PaymentReturn';
-import { NewTicket, TicketDetail, TicketList } from './pages/shared/Support';
-import VendorQuestions from './pages/vendor/Questions';
-import { OrderDetail, OrdersList } from './pages/account/Orders';
-import RequirementForm from './pages/procurement/RequirementForm';
-import RequirementsList from './pages/procurement/RequirementsList';
-import RequirementDetail from './pages/procurement/RequirementDetail';
-import Approvals from './pages/procurement/Approvals';
-import ProcurementOverview from './pages/procurement/Overview';
-import { PurchaseOrderDetail, PurchaseOrdersList } from './pages/procurement/PurchaseOrders';
-import VendorOverview from './pages/vendor/Overview';
-import VendorProfile from './pages/vendor/Profile';
-import VendorProducts from './pages/vendor/Products';
-import VendorOrders from './pages/vendor/Orders';
-import Opportunities from './pages/vendor/Opportunities';
-import OpportunityDetail from './pages/vendor/OpportunityDetail';
-import MyBids from './pages/vendor/MyBids';
-import { Invoices, Payments, Refunds } from './pages/finance/Finance';
-import { CommissionPage, DeliveryCodPage, FinanceOverview, LedgerPage, SettlementsPage } from './pages/finance/Marketplace';
-import VendorFinance from './pages/vendor/Finance';
-import OrgPage from './pages/org/Org';
-import { AdminAudit, AdminCatalog, AdminNotifications, AdminOrders, AdminOrgs, AdminOverview, AdminProducts, AdminSettings, AdminUsers, AdminVendors } from './pages/admin/Admin';
-import { AdminCampaigns, CampaignForm } from './pages/admin/Campaigns';
-import Notifications from './pages/shared/Notifications';
-import Reports from './pages/shared/Reports';
+
+// Keep the storefront shell eager, but load each workflow only when its route is visited.
+const lazyNamed = <M, K extends keyof M,>(load: () => Promise<M>, name: K) =>
+  lazy(() => load().then((module) => ({ default: module[name] as ComponentType<any> })));
+
+const Home = lazy(() => import('./pages/public/Home'));
+const Shop = lazy(() => import('./pages/public/Shop'));
+const ProductDetail = lazy(() => import('./pages/public/ProductDetail'));
+const StorePage = lazy(() => import('./pages/public/Store'));
+const Compare = lazy(() => import('./pages/public/Compare'));
+const Cart = lazy(() => import('./pages/public/Cart'));
+const Checkout = lazy(() => import('./pages/public/Checkout'));
+const ForgotPassword = lazyNamed(() => import('./pages/auth/AuthPages'), 'ForgotPassword');
+const Login = lazyNamed(() => import('./pages/auth/AuthPages'), 'Login');
+const Register = lazyNamed(() => import('./pages/auth/AuthPages'), 'Register');
+const ResetPassword = lazyNamed(() => import('./pages/auth/AuthPages'), 'ResetPassword');
+const VerifyEmail = lazyNamed(() => import('./pages/auth/AuthPages'), 'VerifyEmail');
+const AccountOverview = lazyNamed(() => import('./pages/account/Account'), 'AccountOverview');
+const Addresses = lazyNamed(() => import('./pages/account/Account'), 'Addresses');
+const MyReviews = lazyNamed(() => import('./pages/account/Account'), 'MyReviews');
+const Profile = lazyNamed(() => import('./pages/account/Account'), 'Profile');
+const RecentlyViewed = lazyNamed(() => import('./pages/account/Account'), 'RecentlyViewed');
+const Wishlist = lazyNamed(() => import('./pages/account/Account'), 'Wishlist');
+const About = lazyNamed(() => import('./pages/public/Info'), 'About');
+const BulkProcurement = lazyNamed(() => import('./pages/public/Info'), 'BulkProcurement');
+const Categories = lazyNamed(() => import('./pages/public/Info'), 'Categories');
+const FindSuppliers = lazyNamed(() => import('./pages/public/Info'), 'FindSuppliers');
+const Help = lazyNamed(() => import('./pages/public/Info'), 'Help');
+const HowItWorks = lazyNamed(() => import('./pages/public/Info'), 'HowItWorks');
+const Policy = lazyNamed(() => import('./pages/public/Info'), 'Policy');
+const EsewaReturn = lazyNamed(() => import('./pages/public/PaymentReturn'), 'EsewaReturn');
+const KhaltiReturn = lazyNamed(() => import('./pages/public/PaymentReturn'), 'KhaltiReturn');
+const NewTicket = lazyNamed(() => import('./pages/shared/Support'), 'NewTicket');
+const TicketDetail = lazyNamed(() => import('./pages/shared/Support'), 'TicketDetail');
+const TicketList = lazyNamed(() => import('./pages/shared/Support'), 'TicketList');
+const VendorQuestions = lazy(() => import('./pages/vendor/Questions'));
+const OrderDetail = lazyNamed(() => import('./pages/account/Orders'), 'OrderDetail');
+const OrdersList = lazyNamed(() => import('./pages/account/Orders'), 'OrdersList');
+const RequirementForm = lazy(() => import('./pages/procurement/RequirementForm'));
+const RequirementsList = lazy(() => import('./pages/procurement/RequirementsList'));
+const RequirementDetail = lazy(() => import('./pages/procurement/RequirementDetail'));
+const Approvals = lazy(() => import('./pages/procurement/Approvals'));
+const ProcurementOverview = lazy(() => import('./pages/procurement/Overview'));
+const PurchaseOrderDetail = lazyNamed(() => import('./pages/procurement/PurchaseOrders'), 'PurchaseOrderDetail');
+const PurchaseOrdersList = lazyNamed(() => import('./pages/procurement/PurchaseOrders'), 'PurchaseOrdersList');
+const VendorOverview = lazy(() => import('./pages/vendor/Overview'));
+const VendorProfile = lazy(() => import('./pages/vendor/Profile'));
+const VendorProducts = lazy(() => import('./pages/vendor/Products'));
+const VendorOrders = lazy(() => import('./pages/vendor/Orders'));
+const Opportunities = lazy(() => import('./pages/vendor/Opportunities'));
+const OpportunityDetail = lazy(() => import('./pages/vendor/OpportunityDetail'));
+const MyBids = lazy(() => import('./pages/vendor/MyBids'));
+const Invoices = lazyNamed(() => import('./pages/finance/Finance'), 'Invoices');
+const Payments = lazyNamed(() => import('./pages/finance/Finance'), 'Payments');
+const Refunds = lazyNamed(() => import('./pages/finance/Finance'), 'Refunds');
+const CommissionPage = lazyNamed(() => import('./pages/finance/Marketplace'), 'CommissionPage');
+const DeliveryCodPage = lazyNamed(() => import('./pages/finance/Marketplace'), 'DeliveryCodPage');
+const FinanceOverview = lazyNamed(() => import('./pages/finance/Marketplace'), 'FinanceOverview');
+const LedgerPage = lazyNamed(() => import('./pages/finance/Marketplace'), 'LedgerPage');
+const SettlementsPage = lazyNamed(() => import('./pages/finance/Marketplace'), 'SettlementsPage');
+const VendorFinance = lazy(() => import('./pages/vendor/Finance'));
+const OrgPage = lazy(() => import('./pages/org/Org'));
+const AdminAudit = lazyNamed(() => import('./pages/admin/Admin'), 'AdminAudit');
+const AdminCatalog = lazyNamed(() => import('./pages/admin/Admin'), 'AdminCatalog');
+const AdminNotifications = lazyNamed(() => import('./pages/admin/Admin'), 'AdminNotifications');
+const AdminOrders = lazyNamed(() => import('./pages/admin/Admin'), 'AdminOrders');
+const AdminOrgs = lazyNamed(() => import('./pages/admin/Admin'), 'AdminOrgs');
+const AdminOverview = lazyNamed(() => import('./pages/admin/Admin'), 'AdminOverview');
+const AdminProducts = lazyNamed(() => import('./pages/admin/Admin'), 'AdminProducts');
+const AdminSettings = lazyNamed(() => import('./pages/admin/Admin'), 'AdminSettings');
+const AdminUsers = lazyNamed(() => import('./pages/admin/Admin'), 'AdminUsers');
+const AdminVendors = lazyNamed(() => import('./pages/admin/Admin'), 'AdminVendors');
+const AdminCampaigns = lazyNamed(() => import('./pages/admin/Campaigns'), 'AdminCampaigns');
+const CampaignForm = lazyNamed(() => import('./pages/admin/Campaigns'), 'CampaignForm');
+const Notifications = lazy(() => import('./pages/shared/Notifications'));
+const Reports = lazy(() => import('./pages/shared/Reports'));
 
 function RequireAuth({ children, perm }: { children: ReactNode; perm?: Permission | Permission[] }) {
   const { user, ready, can } = useAuth();
@@ -64,6 +105,7 @@ const dash = (board: string, perm?: Permission | Permission[]) => <RequireAuth p
 
 export default function App() {
   return (
+    <Suspense fallback={<div className="grid min-h-[60vh] place-items-center"><Spinner /></div>}>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<Home />} />
@@ -176,5 +218,6 @@ export default function App() {
         <Route path="*" element={<Empty title="Page not found">The page you're looking for doesn't exist.</Empty>} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }

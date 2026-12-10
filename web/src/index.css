@@ -38,3 +38,9 @@ body { @apply bg-canvas text-ink; }
 .table-base tbody tr:hover { @apply bg-slate-50/70; }
 .prose-policy h2 { @apply mt-6 mb-2 text-lg font-semibold text-navy-900; }
 .prose-policy p { @apply mb-3 leading-relaxed text-slate-700; }
+
+/* Grid items default to min-width: auto, so one long unbroken line (a truncated title, an order number) can stretch
+   an implicit grid column past the screen and cause sideways scrolling on phones. Let grid items shrink instead. */
+@layer base {
+  .grid > * { min-width: 0; }
+}

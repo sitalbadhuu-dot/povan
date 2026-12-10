@@ -108,6 +108,8 @@ r.post('/requirements/:id/bids/:bidId/disqualify', requireAuth, ah(async (req, r
   assertCanManage(req.user!, reqmt);
   assertOpened(reqmt);
   const { reason } = parse(z.object({ reason: z.string().trim().min(5).max(1000) }), req.body);
+  // After a recommendation the bids are frozen: disqualifying the recommended or awarded bid would bypass the approvers.
+  if (['AWARD_PENDING_APPROVAL', 'AWARDED', 'COMPLETED', 'CANCELLED'].includes(reqmt.status)) throw conflict('Evaluation is closed for this requirement.');
   const bid = await db().get<Bid>('bids', req.params.bidId);
   if (!bid || bid.requirementId !== reqmt.id || !(VALID_BID_STATUSES as readonly string[]).includes(bid.status)) throw notFound('Bid not found');
   // The bid itself is preserved: only its status and the reason are recorded.
@@ -292,8 +294,15 @@ r.post('/approvals/:id/decide', requireAuth, ah(async (req, res) => {
   const out = await db().transaction(async (tx) => {
     const cur = (await tx.get<Approval>('approvals', a.id))!;
     if (cur.status !== 'PENDING') throw conflict('This approval has already been decided.');
-    tx.update('approvals', a.id, { status, decidedBy: req.user!.id, decidedAt: nowIso(), comment, updatedAt: nowIso() });
     const rq = (await tx.get<Requirement>('requirements', a.requirementId))!;
+    // The requirement must still be waiting for this decision (it may have been cancelled or returned meanwhile).
+    const waitingFor: RequirementStatus = a.subject === 'AWARD' ? 'AWARD_PENDING_APPROVAL' : 'PENDING_APPROVAL';
+    if (rq.status !== waitingFor) throw conflict(`This approval no longer applies: the requirement is ${rq.status.toLowerCase().replace(/_/g, ' ')}.`);
+    if (a.subject === 'AWARD') {
+      const winnerBid = await tx.get<Bid>('bids', a.subjectId);
+      if (!winnerBid || !(VALID_BID_STATUSES as readonly string[]).includes(winnerBid.status)) throw conflict('The recommended quotation is no longer valid.');
+    }
+    tx.update('approvals', a.id, { status, decidedBy: req.user!.id, decidedAt: nowIso(), comment, updatedAt: nowIso() });
     if (a.subject === 'REQUIREMENT_PUBLICATION') {
       tx.update('requirements', rq.id, withStatus(rq, decision === 'APPROVE' ? 'APPROVED' : decision === 'REJECT' ? 'REJECTED' : 'DRAFT', req.user!.id, comment || undefined));
       return { po: null, next: null };

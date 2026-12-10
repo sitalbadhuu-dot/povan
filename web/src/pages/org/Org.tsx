@@ -100,23 +100,23 @@ export default function OrgPage() {
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
           <Card title="Departments & budgets">
-            <table className="table-base"><thead><tr><th>Department</th><th className="text-right">Budget</th><th className="text-right">Spent</th><th className="text-right">Remaining</th><th>Utilization</th></tr></thead>
+            <div className="overflow-x-auto"><table className="table-base"><thead><tr><th>Department</th><th className="text-right">Budget</th><th className="text-right">Spent</th><th className="text-right">Remaining</th><th>Utilization</th></tr></thead>
               <tbody>{org.departments.map((d) => { const u = d.budget ? Math.round((d.spent / d.budget) * 100) : 0; return (
                 <tr key={d.id}><td className="font-medium">{d.name}</td>
                   <td className="text-right">{isAdmin ? <Input type="number" defaultValue={d.budget} className="ml-auto w-32 text-right" aria-label={`Budget for ${d.name}`} onBlur={async (e) => { const budget = Number(e.target.value); if (budget !== d.budget) { const ok = await act.run(() => api.patch(`/orgs/me/departments/${d.id}`, { budget })); if (ok) { toast('Budget updated'); reload(); } } }} /> : money(d.budget)}</td>
                   <td className="text-right">{money(d.spent)}</td><td className="text-right">{money(d.budget - d.spent)}</td>
                   <td><div className="h-2 w-24 rounded-full bg-slate-100"><div className={`h-2 rounded-full ${u > 90 ? 'bg-rose-500' : 'bg-brand-600'}`} style={{ width: `${Math.min(100, u)}%` }} /></div><span className="text-xs text-slate-500">{u}%</span></td></tr>
               ); })}</tbody>
-            </table>
+            </table></div>
             {isAdmin && <div className="mt-4 flex flex-wrap items-end gap-2"><Field label="New department"><Input value={dept.name} onChange={(e) => setDept({ ...dept, name: e.target.value })} /></Field><Field label="Annual budget"><Input type="number" value={dept.budget} onChange={(e) => setDept({ ...dept, budget: Number(e.target.value) })} /></Field><Button busy={act.busy} onClick={async () => { const ok = await act.run(() => api.post('/orgs/me/departments', dept)); if (ok) { setDept({ name: '', budget: 0 }); reload(); } }}><Plus className="h-4 w-4" />Add</Button></div>}
           </Card>
           <Card title={`Staff (${data!.members.length})`} actions={isAdmin && <Button size="sm" onClick={() => setMember({ email: '', roles: ['PROCUREMENT_OFFICER'], departmentId: '' })}><Plus className="h-3 w-3" />Add staff</Button>}>
-            <table className="table-base"><thead><tr><th>Name</th><th>Roles</th><th>Department</th><th /></tr></thead>
+            <div className="overflow-x-auto"><table className="table-base"><thead><tr><th>Name</th><th>Roles</th><th>Department</th><th /></tr></thead>
               <tbody>{data!.members.map((m) => (
                 <tr key={m.id}><td><p className="font-medium">{m.name}</p><p className="text-xs text-slate-500">{m.email}</p></td><td><div className="flex flex-wrap gap-1">{m.roles.map((r) => <Badge key={r} color="teal">{ROLE_LABELS[r]}</Badge>)}</div></td><td className="text-sm">{org.departments.find((d) => d.id === m.departmentId)?.name ?? '—'}</td>
                   <td className="whitespace-nowrap">{isAdmin && <><Button size="sm" variant="ghost" onClick={() => setMember({ email: m.email ?? '', roles: m.roles, departmentId: m.departmentId ?? '', editing: m.userId })}>Edit</Button>{m.userId !== user?.id && <Button size="sm" variant="ghost" aria-label="Remove member" onClick={async () => { if (await confirm({ title: `Remove ${m.name}?`, body: 'They lose access to this organization\'s procurement records.', danger: true, confirmLabel: 'Remove' })) { const ok = await act.run(() => api.delete(`/orgs/me/members/${m.userId}`)); if (ok) reload(); } }}><Trash2 className="h-4 w-4" /></Button>}</>}</td></tr>
               ))}</tbody>
-            </table>
+            </table></div>
           </Card>
           <ErrorBox message={act.error} />
         </div>

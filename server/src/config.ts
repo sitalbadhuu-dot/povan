@@ -1,8 +1,9 @@
 import 'dotenv/config';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
-const root = path.resolve(import.meta.dirname, '..', '..');
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 function bool(v: string | undefined, d = false) {
   if (v === undefined || v === '') return d;

@@ -69,7 +69,7 @@ export function ProductCard({ p, onWish, wished, onCompare }: { p: Product & { v
           {p.discountPercent > 0 && <span className="text-xs text-slate-400 line-through">{money(p.price)}</span>}
         </div>
         {(p.minOrderQty ?? 1) > 1 && <p className="text-[11px] text-slate-500">Min. order {p.minOrderQty}</p>}
-        {p.sample && <div><SampleTag /></div>}
+        {p.sample && <div><SampleTag show /></div>}
       </div>
     </div>
   );

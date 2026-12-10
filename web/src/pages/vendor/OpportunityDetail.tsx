@@ -43,9 +43,9 @@ function NegotiationPanel({ r, bid, n, onDone }: { r: { id: string; items?: { id
       <p className="mb-3 rounded bg-amber-50 p-2 text-sm text-amber-900"><b>Buyer:</b> {n.note}</p>
       {done ? <Notice tone="green">You submitted your offer for this round. The buyer will review it.</Notice> : (
         <>
-          <table className="table-base"><thead><tr><th>Item</th><th>Qty</th><th>Current unit price</th><th>New unit price</th></tr></thead><tbody>
+          <div className="overflow-x-auto"><table className="table-base"><thead><tr><th>Item</th><th>Qty</th><th>Current unit price</th><th>New unit price</th></tr></thead><tbody>
             {lines.map((l) => { const id = l.itemId ?? 'item1'; const item = r.items?.find((i) => i.id === id); return <tr key={id}><td>{item?.name ?? l.productOffered}</td><td>{l.quantity}</td><td>{money(l.unitPrice)}</td><td><Input type="number" min={0} max={l.unitPrice} value={prices[id]} onChange={(e) => setPrices({ ...prices, [id]: Number(e.target.value) })} className="w-32" /></td></tr>; })}
-          </tbody></table>
+          </tbody></table></div>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
             <Field label="Discount (amount)"><Input type="number" min={0} value={discount} onChange={(e) => setDiscount(Number(e.target.value))} /></Field>
             <Field label="Note to buyer (optional)" className="sm:col-span-2"><Input value={note} onChange={(e) => setNote(e.target.value)} /></Field>
