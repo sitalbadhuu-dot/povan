@@ -171,7 +171,8 @@ export function OrderDetail() {
   return (
     <div>
       <PageHeader title={`Order ${o.orderNumber}`} subtitle={`Placed ${dateTime(o.createdAt)}`} back="/account/orders" actions={<>
-        <Button variant="secondary" onClick={() => download(`/orders/${o.id}/invoice.pdf`, `invoice-${o.orderNumber}.pdf`)}><Download className="h-4 w-4" />Invoice PDF</Button>
+        {mine && <Button variant="secondary" onClick={() => act.run(() => download(`/orders/${o.id}/customer-invoice.pdf`, `invoice-${o.orderNumber}.pdf`))}><Download className="h-4 w-4" />Invoice</Button>}
+        <Button variant="ghost" onClick={() => act.run(() => download(`/orders/${o.id}/invoice.pdf`, `order-${o.orderNumber}.pdf`))}><Download className="h-4 w-4" />Order summary</Button>
         {mine && ['PENDING', 'CONFIRMED'].includes(o.status) && <Button variant="danger" onClick={() => change('CANCELLED', 'Cancel this order?', false)}>Cancel order</Button>}
         {mine && ['SHIPPED', 'OUT_FOR_DELIVERY'].includes(o.status) && <Button onClick={async () => { if (await confirm({ title: 'Confirm you received this order?', body: 'Only confirm once the parcel is in your hands.' })) { const ok = await act.run(() => api.post(`/orders/${o.id}/confirm-delivery`)); if (ok) { toast('Thanks for confirming'); reload(); } } }}><PackageCheck className="h-4 w-4" />I received it</Button>}
         {mine && o.status === 'DELIVERED' && data.canReturn && <Button variant="secondary" onClick={() => change('RETURN_REQUESTED', 'Request a return?', true, `Returns are accepted within ${data.returnWindowDays} days of delivery. Tell the seller what is wrong.`)}>Request return</Button>}

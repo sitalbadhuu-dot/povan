@@ -67,7 +67,7 @@ export interface OrderTotals {
   tax: number;
   shipping: number;
   total: number;
-  lines: { gross: number; discount: number; tax: number; lineTotal: number }[];
+  lines: { gross: number; discount: number; tax: number; lineTotal: number; productDiscount: number; couponShare: number; taxPercent: number }[];
 }
 
 export function calcOrderTotals(
@@ -95,7 +95,7 @@ export function calcOrderTotals(
     const share = afterProduct > 0 ? (net / afterProduct) * couponDiscount : 0;
     const taxable = net - share;
     const tax = round2((taxable * l.taxPercent) / 100);
-    return { gross: l.gross, discount: round2(l.discount + share), tax, lineTotal: round2(taxable + tax) };
+    return { gross: l.gross, discount: round2(l.discount + share), tax, lineTotal: round2(taxable + tax), productDiscount: l.discount, couponShare: round2(share), taxPercent: l.taxPercent };
   });
   const tax = round2(out.reduce((s, l) => s + l.tax, 0));
   const shipping = round2(opts.shippingFee);

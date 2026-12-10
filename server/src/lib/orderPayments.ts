@@ -11,6 +11,7 @@ import { db, type Tx } from '../db';
 import { newId, now, nowIso, stamp } from './core';
 import { audit, getSettings, notify, usersWithRole } from './services';
 import { gatewayStatus } from './payments';
+import { bookPayment } from './finance';
 import type { Order, OrderItem, Payment, Product, Refund, Vendor } from '../../../shared/types';
 
 /** Puts the quantities of these order lines back into stock. Lines for the same product are combined first,
@@ -63,9 +64,10 @@ export async function markGatewayPayment(req: Request | null, payment: Payment, 
     for (const id of targetsOf(cur)) {
       const o = await tx.get<Order>('orders', id);
       if (!o) continue;
+      await bookPayment(tx, o, o.total, result.gatewayRef ?? cur.ref, 'system');
       if (o.status === 'CANCELLED') {
         // Paid after the order was released: the buyer must get the money back.
-        const refund: Refund = stamp({ id: newId('rf_'), orderId: o.id, userId: o.userId, amount: o.total, reason: `${cur.method} payment ${result.gatewayRef ?? cur.ref} arrived after the order was cancelled`, status: 'REQUESTED' as const });
+        const refund: Refund = stamp({ id: newId('rf_'), orderId: o.id, userId: o.userId, amount: o.total, reason: `${cur.method} payment ${result.gatewayRef ?? cur.ref} arrived after the order was cancelled`, status: 'REQUESTED' as const, lines: o.items.map((i, index) => ({ index, quantity: i.quantity })), shipping: o.shipping, codCharge: o.codCharge ?? 0, stage: 'BEFORE_DELIVERY' as const });
         tx.set('refunds', refund);
         refunds.push(refund);
         tx.update('orders', id, { paymentStatus: 'REFUND_PENDING', updatedAt: nowIso() });

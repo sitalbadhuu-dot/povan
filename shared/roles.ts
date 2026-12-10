@@ -59,6 +59,10 @@ export const PERMISSIONS = [
   'product:approve',
   // marketing
   'campaign:manage',
+  // marketplace finance
+  'commission:manage',
+  'finance:payout',
+  'vendor:finance_own',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -73,9 +77,9 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   PROCUREMENT_OFFICER: ['shop:buy', 'requirement:create', 'requirement:publish', 'bid:open', 'award:recommend', 'po:manage', 'grn:record', 'report:view'],
   APPROVING_AUTHORITY: ['requirement:approve', 'award:approve', 'bid:open', 'report:view'],
   EVALUATION_COMMITTEE: ['evaluation:score', 'bid:open'],
-  VENDOR: ['shop:buy', 'vendor:register', 'vendor:bid', 'product:manage_own', 'order:fulfil_own', 'po:acknowledge', 'invoice:submit', 'delivery:update'],
+  VENDOR: ['shop:buy', 'vendor:register', 'vendor:bid', 'product:manage_own', 'order:fulfil_own', 'po:acknowledge', 'invoice:submit', 'delivery:update', 'vendor:finance_own'],
   VENDOR_STAFF: ['vendor:bid', 'product:manage_own', 'order:fulfil_own', 'delivery:update'],
-  FINANCE_OFFICER: ['finance:manage', 'report:view'],
+  FINANCE_OFFICER: ['finance:manage', 'finance:payout', 'report:view'],
   DELIVERY_STAFF: ['delivery:update'],
   SUPPORT_STAFF: ['ticket:handle', 'order:view_any', 'report:view'],
 };

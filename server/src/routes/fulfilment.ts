@@ -6,6 +6,7 @@ import { can, isAdmin, requireAuth, requirePerm } from '../auth/auth';
 import { ah, badRequest, conflict, forbidden, newId, nextRef, notFound, nowIso, paginate, parse, stamp } from '../lib/core';
 import { audit, getSettings, notify, usersWithRole } from '../lib/services';
 import { orderInvoicePdf, purchaseOrderPdf } from '../lib/pdf';
+import { bookPayment, bookRefund, refundedSoFar } from '../lib/finance';
 import { round2 } from '../../../shared/calc';
 import type { GoodsReceipt, Invoice, Order, Organization, Payment, POStatus, PurchaseOrder, Refund, Requirement, User, Vendor } from '../../../shared/types';
 import { canManageRequirement, canViewRequirementAsBuyer } from './procurementAccess';
@@ -291,7 +292,11 @@ r.post('/payments/:id/confirm', requirePerm('finance:manage'), ah(async (req, re
     if (!p) throw notFound('Payment not found');
     if (p.status !== 'PENDING' || p.method !== 'BANK_TRANSFER') throw conflict('Only pending bank transfers can be confirmed manually.');
     tx.update('payments', p.id, { status: 'PAID', gatewayRef: reference, recordedBy: req.user!.id, updatedAt: nowIso() });
-    if (p.kind === 'ORDER') tx.update('orders', p.targetId, { paymentStatus: 'PAID', updatedAt: nowIso() });
+    if (p.kind === 'ORDER') {
+      tx.update('orders', p.targetId, { paymentStatus: 'PAID', updatedAt: nowIso() });
+      const order = await tx.get<Order>('orders', p.targetId);
+      if (order) await bookPayment(tx, order, p.amount, reference, req.user!.id);
+    }
     return p;
   });
   const order = await db().get<Order>('orders', out.targetId);
@@ -303,17 +308,26 @@ r.post('/payments/:id/confirm', requirePerm('finance:manage'), ah(async (req, re
 r.get('/refunds', requirePerm('finance:manage'), ah(async (_req, res) => res.json((await db().list<Refund>('refunds')).sort((a, b) => b.createdAt.localeCompare(a.createdAt)))));
 
 r.post('/refunds/:id/decide', requirePerm('finance:manage'), ah(async (req, res) => {
-  const { decision, note } = parse(z.object({ decision: z.enum(['APPROVED', 'REJECTED', 'PAID']), note: z.string().max(500).optional() }), req.body);
+  const { decision, note, reference } = parse(z.object({ decision: z.enum(['APPROVED', 'REJECTED', 'PAID']), note: z.string().max(500).optional(), reference: z.string().trim().max(80).optional() }), req.body);
+  const settings = await getSettings();
   const rf = await db().get<Refund>('refunds', req.params.id);
   if (!rf) throw notFound('Refund not found');
   const allowed: Record<string, string[]> = { REQUESTED: ['APPROVED', 'REJECTED'], APPROVED: ['PAID'] };
   if (!allowed[rf.status]?.includes(decision)) throw conflict(`Cannot move a ${rf.status.toLowerCase()} refund to ${decision.toLowerCase()}.`);
   await db().transaction(async (tx) => {
-    tx.update('refunds', rf.id, { status: decision, updatedAt: nowIso() });
+    const cur = (await tx.get<Refund>('refunds', rf.id))!;
+    if (cur.status !== rf.status) throw conflict('This refund was just updated by someone else. Refresh and try again.');
+    tx.update('refunds', rf.id, { status: decision, updatedAt: nowIso(), ...(reference ? { reference } : {}) });
     if (decision === 'PAID') {
-      const ord = await tx.get<Order>('orders', rf.orderId);
-      tx.update('orders', rf.orderId, { paymentStatus: 'REFUNDED', status: 'REFUNDED', updatedAt: nowIso(), history: [...(ord?.history ?? []), { status: 'REFUNDED', at: nowIso(), by: req.user!.id, note }] });
-      tx.set('payments', stamp({ id: newId('pay_'), ref: await nextRef(tx, 'payment', 'PAY'), kind: 'REFUND' as const, targetId: rf.orderId, method: 'BANK_TRANSFER' as const, amount: -rf.amount, status: 'REFUNDED' as const, recordedBy: req.user!.id, note }));
+      const ord = (await tx.get<Order>('orders', rf.orderId))!;
+      // Fully refunded only when every item and charge has been refunded; otherwise the order stays as it is.
+      const all = (await tx.list<Refund>('refunds', { where: [['orderId', '==', rf.orderId]] })).map((x) => (x.id === rf.id ? { ...x, status: 'PAID' as const } : x)).filter((x) => x.status === 'PAID');
+      const done = refundedSoFar(ord, all);
+      const full = done.qty.every((q, i) => q >= ord.items[i].quantity) && done.shipping >= ord.shipping && done.codCharge >= (ord.codCharge ?? 0);
+      const status = full && ['DELIVERED', 'RETURN_REQUESTED', 'RETURNED'].includes(ord.status) ? 'REFUNDED' as const : ord.status;
+      tx.update('orders', rf.orderId, { paymentStatus: full ? 'REFUNDED' : 'PARTIALLY_REFUNDED', status, updatedAt: nowIso(), history: [...ord.history, { status: full ? 'REFUNDED' : 'PARTIALLY_REFUNDED', at: nowIso(), by: req.user!.id, note: note ?? `Refund of ${rf.amount}` }] });
+      tx.set('payments', stamp({ id: newId('pay_'), ref: await nextRef(tx, 'payment', 'PAY'), kind: 'REFUND' as const, targetId: rf.orderId, method: 'BANK_TRANSFER' as const, amount: -rf.amount, status: 'REFUNDED' as const, recordedBy: req.user!.id, note, ...(reference ? { gatewayRef: reference } : {}) }));
+      await bookRefund(tx, { ...cur, status: 'PAID' }, ord, settings, req.user!.id);
     }
   });
   await notify([rf.userId], { event: `refund.${decision.toLowerCase()}`, title: `Refund ${decision.toLowerCase()}`, body: note ?? '', link: '/account/orders' });

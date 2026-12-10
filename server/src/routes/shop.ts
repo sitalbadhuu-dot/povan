@@ -7,7 +7,9 @@ import { ah, badRequest, conflict, forbidden, newId, notFound, nowIso, paginate,
 import { audit, getSettings, notify } from '../lib/services';
 import { initiatePayment, verifyEsewa, verifyKhalti } from '../lib/payments';
 import { markGatewayPayment, restoreStock } from '../lib/orderPayments';
-import { calcOrderTotals, feeOn, round2, tierUnitPrice } from '../../../shared/calc';
+import { calcOrderTotals, round2, tierUnitPrice } from '../../../shared/calc';
+import { bookOrderCreated, commissionRules, deliveryFor, issueCustomerInvoice, lineFinance, newDelivery, onOrderStatus } from '../lib/finance';
+import { resolveCommissionRule } from '../../../shared/finance';
 import { cartItemSchema, checkoutSchema } from '../../../shared/schemas';
 import type { Cart, Coupon, Order, OrderStatus, Payment, PlatformSettings, Product, PurchaseOrder, Refund, User, Vendor } from '../../../shared/types';
 
@@ -52,7 +54,7 @@ async function quote(cart: Cart, method: Order['deliveryMethod'], read: (id: str
   for (const g of groups.values()) g.shipping = shippingFor(method, g.calc.reduce((s, c) => s + c.gross - c.discount, 0), settings);
   const shipping = round2([...groups.values()].reduce((s, g) => s + g.shipping, 0));
   return {
-    lines, groups: [...groups.values()], couponApplied: Boolean(coupon && totals.couponDiscount > 0), couponDiscount: totals.couponDiscount,
+    lines, groups: [...groups.values()], couponApplied: Boolean(coupon && totals.couponDiscount > 0), couponDiscount: totals.couponDiscount, codCharge: settings.finance.codCharge,
     subtotal: totals.subtotal, discount: totals.discount, tax: totals.tax, shipping, total: round2(totals.total + shipping),
   };
 }
@@ -67,6 +69,8 @@ function cartView(q: Awaited<ReturnType<typeof quote>>, cart: Cart) {
     couponCode: cart.couponCode ?? null, couponApplied: q.couponApplied,
     items: q.lines.map((l) => ({ productId: l.product.id, variantId: l.variantId, name: l.product.name, slug: l.product.slug, image: l.product.images?.[0], vendorId: l.product.vendorId, unitPrice: l.unitPrice, quantity: l.quantity, discountPercent: l.product.discountPercent, stock: l.product.stock, minOrderQty: l.product.minOrderQty ?? 1, retailPrice: l.product.price, problem: l.problem })),
     subtotal: q.subtotal, discount: q.discount, tax: q.tax, shipping: q.shipping, total: q.total, vendorCount: q.groups.length,
+    /** Added to each seller order when paying cash on delivery. */
+    codCharge: q.codCharge,
   };
 }
 
@@ -128,24 +132,35 @@ r.post('/orders/checkout', requireAuth, requirePerm('shop:buy'), ah(async (req, 
 
     const orderIds: string[] = [];
     let grandTotal = 0;
+    // Commission is frozen on every line now: later rate changes never alter this order.
+    const rules = await commissionRules(tx);
+    const placedAt = nowIso();
+    const checkoutId = newId('chk_');
+    const codCharge = input.paymentMethod === 'COD' ? round2(settings.finance.codCharge) : 0;
     for (const g of q.groups) {
       const items = g.lines.map((l, i) => ({
         productId: l.product.id, variantId: l.variantId, vendorId: g.vendorId, name: l.product.name, sku: l.product.sku, unitPrice: l.unitPrice, quantity: l.quantity,
         discount: g.calc[i].discount, tax: g.calc[i].tax, lineTotal: g.calc[i].lineTotal,
+        ...lineFinance({ productId: l.product.id, vendorId: g.vendorId, quantity: l.quantity, weightKg: l.product.weightKg }, g.calc[i], resolveCommissionRule(rules, { vendorId: g.vendorId, productId: l.product.id, at: placedAt }), settings),
       }));
+      for (const it of items) if (it.weightKg === undefined) delete it.weightKg;
       const subtotal = round2(g.calc.reduce((s, c) => s + c.gross, 0));
       const discount = round2(g.calc.reduce((s, c) => s + c.discount, 0));
       const tax = round2(g.calc.reduce((s, c) => s + c.tax, 0));
-      const total = round2(subtotal - discount + tax + g.shipping);
+      const total = round2(subtotal - discount + tax + g.shipping + codCharge);
+      const commission = round2(items.reduce((s, it) => s + it.commission!.amount, 0));
+      const vendorEarning = round2(items.reduce((s, it) => s + it.commission!.vendorEarning, 0));
       const orderNumber = await nextRef(tx, 'order', 'ORD');
       const order: Order = stamp({
         id: newId('o_'), orderNumber, userId: user.id, items, vendorIds: [g.vendorId], deliveryMethod: input.deliveryMethod, paymentMethod: input.paymentMethod,
         couponCode: q.couponApplied ? (input.couponCode ?? cart.couponCode) : undefined, subtotal, discount, tax, shipping: g.shipping, total,
         status: 'PENDING' as OrderStatus, paymentStatus: 'PENDING' as const, history: [{ status: 'PENDING', at: nowIso(), by: user.id }], idempotencyKey: input.idempotencyKey,
         address: { ...address, instructions: input.deliveryInstructions ?? address.instructions }, contactEmail: user.email,
-        shipment: { managedBy: 'SELLER' as const }, commission: feeOn(subtotal - discount, settings.commissionPercent),
+        shipment: { managedBy: 'SELLER' as const }, commission, vendorEarning, checkoutId, codCharge, financeVersion: 1,
       }, user.id);
       tx.set('orders', order);
+      tx.set('deliveries', newDelivery(order));
+      await bookOrderCreated(tx, order, user.id);
       // Offline methods: one payment record per vendor order. Online gateways: one payment for the whole checkout (created below).
       if (!online) {
         const payRef = await nextRef(tx, 'payment', 'PAY');
@@ -304,7 +319,7 @@ r.patch('/orders/:id/status', requireAuth, ah(async (req, res) => {
   const { status, note, shipment } = parse(z.object({
     status: z.enum(['CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED', 'RETURN_REQUESTED', 'RETURNED']),
     note: z.string().max(500).optional(),
-    shipment: z.object({ managedBy: z.enum(['SELLER', 'PLATFORM']).default('SELLER'), courier: z.string().trim().max(80).optional(), trackingNumber: z.string().trim().max(80).optional(), trackingUrl: z.string().trim().url().max(300).optional().or(z.literal('')), estimatedDelivery: z.string().max(40).optional() }).optional(),
+    shipment: z.object({ managedBy: z.enum(['SELLER', 'PLATFORM']).optional(), courier: z.string().trim().max(80).optional(), trackingNumber: z.string().trim().max(80).optional(), trackingUrl: z.string().trim().url().max(300).optional().or(z.literal('')), estimatedDelivery: z.string().max(40).optional() }).optional(),
   }), req.body);
   const o = await loadOrderFor(req, req.params.id);
   const u = req.user!;
@@ -327,7 +342,12 @@ r.patch('/orders/:id/status', requireAuth, ah(async (req, res) => {
     const cur = (await tx.get<Order>('orders', o.id))!;
     if (cur.status !== o.status) throw conflict('This order was just updated by someone else. Refresh and try again.');
     const patch: Partial<Order> = { status, updatedAt: nowIso(), history: [...cur.history, { status, at: nowIso(), by: u.id, note }] };
-    if (shipment && !isBuyer) patch.shipment = { ...(cur.shipment ?? { managedBy: 'SELLER' }), ...shipment, trackingUrl: shipment.trackingUrl || undefined };
+    if (shipment && !isBuyer) {
+      // Once finance has handed the order to a platform delivery partner, the seller cannot switch it back.
+      const assigned = await tx.get<{ managedBy: string; partnerId?: string }>('deliveries', cur.id);
+      const managedBy = assigned?.managedBy === 'PLATFORM' && assigned.partnerId ? 'PLATFORM' as const : shipment.managedBy ?? cur.shipment?.managedBy ?? 'SELLER';
+      patch.shipment = { ...(cur.shipment ?? {}), ...shipment, managedBy, trackingUrl: shipment.trackingUrl || undefined };
+    }
     if (status === 'RETURN_REQUESTED') patch.returnReason = note;
     if (status === 'CANCELLED') {
       await restoreStock(tx, cur.items);
@@ -340,12 +360,15 @@ r.patch('/orders/:id/status', requireAuth, ah(async (req, res) => {
       if (pay) tx.update('payments', pay.id, { status: 'PAID', recordedBy: u.id, updatedAt: nowIso(), note: 'Collected on delivery' });
     }
     if (status === 'RETURN_REQUESTED') {
-      const refund: Refund = stamp({ id: newId('rf_'), orderId: cur.id, userId: cur.userId, amount: cur.total, reason: note ?? 'Return requested', status: 'REQUESTED' as const });
+      const refund: Refund = stamp({ id: newId('rf_'), orderId: cur.id, userId: cur.userId, amount: cur.total, reason: note ?? 'Return requested', status: 'REQUESTED' as const, lines: cur.items.map((i, index) => ({ index, quantity: i.quantity })), shipping: cur.shipping, codCharge: cur.codCharge ?? 0, stage: 'AFTER_DELIVERY' as const });
       tx.set('refunds', refund);
     }
     tx.update('orders', cur.id, patch);
+    // Ledger, delivery record and refunds for this change, in the same transaction.
+    await onOrderStatus(tx, cur, { ...cur, ...patch } as Order, u.id);
     return { ...cur, ...patch } as Order;
   });
+  await issueCustomerInvoice(updated);
   const tracking = updated.shipment?.trackingNumber ? ` Tracking: ${updated.shipment.courier ?? ''} ${updated.shipment.trackingNumber}.` : '';
   if (!isBuyer) await notify([o.userId], { event: `order.${status.toLowerCase()}`, title: `Order ${o.orderNumber} is ${STATUS_TEXT[status] ?? status.toLowerCase()}`, body: `${note ?? 'Your order status changed.'}${tracking}`, link: `/account/orders/${o.id}`, email: ['CONFIRMED', 'SHIPPED', 'DELIVERED', 'CANCELLED'].includes(status), sms: ['SHIPPED', 'OUT_FOR_DELIVERY'].includes(status) });
   else {
@@ -363,7 +386,15 @@ r.patch('/orders/:id/shipment', requireAuth, ah(async (req, res) => {
   const u = req.user!;
   if (!(u.vendorId && o.vendorIds.includes(u.vendorId)) && !isAdmin(u) && !can(u, 'delivery:update')) throw forbidden();
   if (['DELIVERED', 'CANCELLED', 'RETURNED', 'REFUNDED'].includes(o.status)) throw conflict('Tracking can no longer be changed for this order.');
-  const doc = await db().update<Order>('orders', o.id, { shipment: { ...input, trackingUrl: input.trackingUrl || undefined }, updatedAt: nowIso() });
+  const doc = await db().transaction(async (tx) => {
+    const cur = (await tx.get<Order>('orders', o.id))!;
+    const d = await deliveryFor(tx, cur);
+    if (d.managedBy === 'PLATFORM' && d.partnerId && input.managedBy !== 'PLATFORM') throw conflict('Finance has assigned this order to a platform delivery partner.');
+    const shipment = { ...input, trackingUrl: input.trackingUrl || undefined };
+    tx.update('orders', cur.id, { shipment, updatedAt: nowIso() });
+    tx.set('deliveries', { ...d, managedBy: input.managedBy, ...(input.trackingNumber ? { trackingNumber: input.trackingNumber } : {}), ...(!d.partnerId && input.courier ? { partnerName: input.courier } : {}), updatedAt: nowIso() });
+    return { ...cur, shipment } as Order;
+  });
   if (input.trackingNumber) await notify([o.userId], { event: 'order.tracking', title: `Tracking added for ${o.orderNumber}`, body: `${input.courier ?? 'Courier'}: ${input.trackingNumber}`, link: `/account/orders/${o.id}` });
   await audit(req, 'order.shipment', 'orders', o.id, input);
   res.json(doc);
@@ -388,8 +419,10 @@ r.post('/orders/:id/confirm-delivery', requireAuth, ah(async (req, res) => {
       }
     }
     tx.update('orders', cur.id, patch);
+    await onOrderStatus(tx, cur, { ...cur, ...patch } as Order, req.user!.id);
     return { ...cur, ...patch } as Order;
   });
+  await issueCustomerInvoice(doc);
   const vendor = await db().get<Vendor>('vendors', o.vendorIds[0]);
   if (vendor) await notify([vendor.ownerUserId], { event: 'order.delivery_confirmed', title: `${o.orderNumber}: delivery confirmed by customer`, body: 'The customer confirmed receipt.', link: '/vendor/orders' });
   await audit(req, 'order.confirm_delivery', 'orders', o.id);

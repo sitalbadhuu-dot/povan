@@ -3,6 +3,7 @@
 import { db } from '../db';
 import { nowIso } from './core';
 import { provinceOfDistrict } from '../../../shared/nepal';
+import { backfillOrderFinance, ensurePlatformCommissionRule } from './finance';
 import type { Address, Order, Organization, User } from '../../../shared/types';
 
 const STATUS_MAP: Record<string, Order['status']> = { PLACED: 'PENDING', DISPATCHED: 'SHIPPED' };
@@ -37,6 +38,9 @@ export async function migrate() {
   for (const org of await db().list<Organization>('organizations')) {
     if (!org.verificationStatus) { await db().update<Organization>('organizations', org.id, { verificationStatus: 'UNVERIFIED' }); changed++; }
   }
+  // Finance (0.0.2): initial platform commission rule, then ledger / delivery records for earlier orders.
+  if (await ensurePlatformCommissionRule()) changed++;
+  for (const o of await db().list<Order>('orders')) if (await backfillOrderFinance(o)) changed++;
   if (changed) console.log(`Migrated ${changed} record(s) to the current data model.`);
   return changed;
 }

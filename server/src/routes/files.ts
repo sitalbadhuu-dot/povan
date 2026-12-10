@@ -92,3 +92,19 @@ r.get('/files/:id', ah(async (req, res) => {
 }));
 
 export default r;
+
+/** Reads a stored file's bytes (e.g. the invoice logo). Null when missing. Callers must do their own access checks. */
+export async function readStoredFile(file: StoredFile): Promise<Buffer | null> {
+  try {
+    if (config.dataMode === 'firebase') {
+      const { getStorage } = await import('firebase-admin/storage');
+      const { getAdmin } = await import('../lib/firebaseAdmin');
+      const [buf] = await getStorage(getAdmin()).bucket().file(`uploads/${file.storagePath}`).download();
+      return buf;
+    }
+    const p = path.join(config.uploadDir, file.storagePath);
+    return fs.existsSync(p) ? fs.readFileSync(p) : null;
+  } catch {
+    return null;
+  }
+}

@@ -49,11 +49,16 @@ export const clock = {
 export const newId = (prefix = '') => prefix + crypto.randomUUID().replace(/-/g, '').slice(0, 20);
 
 /** Allocates a gap-free sequence number inside a transaction, e.g. REQ-2026-00012. */
+/** Numbers taken earlier in the same transaction: a transaction cannot read its own pending writes. */
+const pendingRefs = new WeakMap<Tx, Map<string, number>>();
 export async function nextRef(tx: Tx, key: string, prefix: string) {
   const year = now().getFullYear();
   const id = `${key}-${year}`;
-  const c = await tx.get<{ id: string; value: number }>('counters', id);
-  const value = (c?.value ?? 0) + 1;
+  const taken = pendingRefs.get(tx) ?? new Map<string, number>();
+  pendingRefs.set(tx, taken);
+  const stored = taken.has(id) ? taken.get(id)! : ((await tx.get<{ id: string; value: number }>('counters', id))?.value ?? 0);
+  const value = stored + 1;
+  taken.set(id, value);
   tx.set('counters', { id, value });
   return `${prefix}-${year}-${String(value).padStart(5, '0')}`;
 }

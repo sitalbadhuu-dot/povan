@@ -1,16 +1,16 @@
 // Notifications, administration (users, roles, settings, audit) and reports/exports.
 import { Router } from 'express';
 import { z } from 'zod';
-import ExcelJS from 'exceljs';
 import { db } from '../db';
 import { can, isAdmin, publicUser, requireAuth, requirePerm } from '../auth/auth';
 import { ah, badRequest, forbidden, notFound, nowIso, paginate, parse } from '../lib/core';
 import { audit, getSettings, notify, DEFAULT_SETTINGS } from '../lib/services';
 import { roleAssignSchema, weightsSchema } from '../../../shared/schemas';
-import { round2 } from '../../../shared/calc';
+import { feeOn, round2 } from '../../../shared/calc';
+import { addPlatformCommissionRule } from '../lib/finance';
 import type { AuditLog, Bid, Invoice, Notification, Order, Organization, PlatformSettings, Product, PurchaseOrder, Requirement, User, Vendor } from '../../../shared/types';
 import { canViewRequirementAsBuyer, refreshStatus } from './procurementAccess';
-import { reportPdf } from '../lib/pdf';
+import { sendRows } from '../lib/exporter';
 import { ORDER_STATUSES } from '../../../shared/types';
 
 const r = Router();
@@ -97,6 +97,8 @@ r.put('/admin/settings', requirePerm('settings:manage'), ah(async (req, res) => 
   }
   const next = { ...DEFAULT_SETTINGS, ...cur, ...input, paymentMethods };
   await db().set('settings', { id: 'platform', ...next });
+  // The platform commission is versioned: a change applies to orders placed from now on only.
+  if (input.commissionPercent !== cur.commissionPercent) await addPlatformCommissionRule(input.commissionPercent, req.user!.id, 'Changed in platform settings');
   await audit(req, 'settings.update', 'settings', 'platform', { changed: Object.keys(input) });
   res.json(next);
 }));
@@ -145,7 +147,7 @@ r.get('/reports/summary', requireAuth, ah(async (req, res) => {
     const settings = await getSettings();
     out.marketplace = {
       orders: orders.length, revenue: round2(live.reduce((s, o) => s + o.total, 0)), paid: round2(live.filter((o) => o.paymentStatus === 'PAID').reduce((s, o) => s + o.total, 0)),
-      commission: round2(live.filter((o) => o.status === 'DELIVERED').reduce((s, o) => s + (o.subtotal - o.discount), 0) * settings.commissionPercent / 100),
+      commission: round2(live.filter((o) => o.status === 'DELIVERED').reduce((s, o) => s + (o.commission ?? feeOn(o.subtotal - o.discount, settings.commissionPercent)), 0)),
       products: products.length, lowStock: products.filter((p) => p.stock > 0 && p.stock < 5).length, outOfStock: products.filter((p) => p.stock === 0).length,
       pendingProducts: products.filter((p) => p.status === 'PENDING_REVIEW').length, pendingPayments: (await db().list<{ status: string }>('payments')).filter((p) => p.status === 'PENDING').length, openTickets: (await db().list<{ status: string }>('tickets')).filter((t) => ['OPEN', 'IN_PROGRESS'].includes(t.status)).length, pendingOrgVerifications: (await db().list<Organization>('organizations')).filter((o) => o.verificationStatus === 'SUBMITTED').length,
       vendors: vendors.length, pendingVendors: vendors.filter((v) => ['SUBMITTED', 'UNDER_REVIEW'].includes(v.status)).length, users, organizations: orgs,
@@ -225,32 +227,7 @@ r.get('/reports/:type', requirePerm('report:view', 'requirement:create', 'vendor
   const format = String(req.query.format ?? 'json');
   const rows = await reportRows(req.params.type, req.user!);
   await audit(req, 'report.export', 'reports', req.params.type, { format, rows: rows.length });
-  if (format === 'csv') {
-    const cols = Object.keys(rows[0] ?? { empty: '' });
-    const esc = (v: unknown) => { const s = v === null || v === undefined ? '' : String(v); const safe = /^[=+\-@]/.test(s) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
-    res.setHeader('Content-Type', 'text/csv');
-    res.setHeader('Content-Disposition', `attachment; filename="${req.params.type}-report.csv"`);
-    return res.send([cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\n'));
-  }
-  if (format === 'pdf') {
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename="${req.params.type}-report.pdf"`);
-    return reportPdf(res, { settings: await getSettings(), title: `${req.params.type[0].toUpperCase()}${req.params.type.slice(1)} report`, rows });
-  }
-  if (format === 'xlsx') {
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet(req.params.type);
-    const cols = Object.keys(rows[0] ?? { empty: '' });
-    ws.columns = cols.map((c) => ({ header: c, key: c, width: Math.max(12, c.length + 4) }));
-    rows.forEach((r) => ws.addRow(r));
-    ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B1F3A' } };
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename="${req.params.type}-report.xlsx"`);
-    await wb.xlsx.write(res);
-    return res.end();
-  }
-  res.json(rows);
+  await sendRows(res, format, `${req.params.type}-report`, `${req.params.type[0].toUpperCase()}${req.params.type.slice(1)} report`, rows);
 }));
 
 export default r;

@@ -100,7 +100,8 @@ export default function Checkout() {
         </div>
         <div>
           <Summary cart={cart}>
-            <p className="mt-3 text-xs text-slate-500">Listed prices exclude VAT. VAT (normally {config?.vatPercent ?? 13}%) is added per item at the rate the seller set, as shown above. No extra platform fee is charged to shoppers.</p>
+            {payment === 'COD' && Boolean(cart.codCharge) && <div className="mt-2 flex justify-between text-sm"><span className="text-slate-500">Cash on delivery charge{cart.vendorCount > 1 ? ` (${cart.vendorCount} × ${money(cart.codCharge!)})` : ''}</span><span>{money(cart.codCharge! * cart.vendorCount)}</span></div>}
+            <p className="mt-3 text-xs text-slate-500">Listed prices exclude VAT. VAT (normally {config?.vatPercent ?? 13}%) is added per item at the rate the seller set, as shown above. No other platform fee is charged to shoppers.</p>
             <ErrorBox message={act.error} />
             <Button className="mt-4 w-full" size="lg" variant="red" busy={act.busy} disabled={!addressId} onClick={async () => {
               const r = await act.run(() => api.post<{ orders: Order[]; payment: PaymentInit }>('/orders/checkout', { addressId, deliveryMethod: delivery, paymentMethod: payment, deliveryInstructions: instructions || undefined, idempotencyKey: idem }));
@@ -108,7 +109,7 @@ export default function Checkout() {
               if (r.payment.form) return submitGatewayForm(r.payment.form);
               if (r.payment.redirectUrl) { window.location.assign(r.payment.redirectUrl); return; }
               setDone(r);
-            }}>{online ? 'Continue to payment' : 'Place order'} · {money(cart.total)}</Button>
+            }}>{online ? 'Continue to payment' : 'Place order'} · {money(cart.total + (payment === 'COD' ? (cart.codCharge ?? 0) * cart.vendorCount : 0))}</Button>
           </Summary>
         </div>
       </div>

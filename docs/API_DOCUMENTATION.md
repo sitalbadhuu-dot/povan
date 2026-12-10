@@ -256,6 +256,45 @@ Validation: `campaignSchema` in `shared/campaigns.ts`. The link must be an inter
 
 Visitors get 401 and customers/vendors 403 on every `/api/admin/campaigns` route. All changes are written to the audit log (`campaign.*`).
 
+## Marketplace finance (`routes/finance.ts`, since 0.0.2)
+
+See [FINANCE.md](FINANCE.md) for the rules. `VIEW` = perm finance:manage, `PAYOUT` = perm finance:payout, `COMMISSION` = perm commission:manage, `OWN` = perm vendor:finance_own (the signed-in seller's own vendor only).
+
+| Method | Route | Purpose | Access |
+|---|---|---|---|
+| GET | `/api/finance/vendors` | Vendor names for filters | VIEW or COMMISSION |
+| GET | `/api/finance/commission` | Platform rate, rate per vendor, rule history | VIEW or COMMISSION |
+| POST | `/api/finance/commission/rules` | New rule `{scope, vendorId?, productId?, type, value, effectiveFrom?, note?}`; 400 if back-dated or percent > 50 | COMMISSION |
+| DELETE | `/api/finance/commission/rules/:id` | Withdraw a rule that has not started; 409 if in effect | COMMISSION |
+| PUT | `/api/finance/settings` | `{finance, invoice}` settings | COMMISSION |
+| GET | `/api/finance/overview` | Dashboard; query `from, to (YYYY-MM-DD), vendorId, paymentMethod, managedBy, orderNumber` | VIEW |
+| GET | `/api/finance/ledger` | Ledger entries (same filters + `event`, paginated) | VIEW |
+| GET | `/api/finance/reports/:type` | `commission`, `ledger`, `settlements`, `deliveries`, `cod`; `format=json/csv/xlsx/pdf`; audited | VIEW |
+| GET | `/api/finance/orders/:id` | Order money detail: delivery, refunds, payments, ledger | VIEW |
+| POST | `/api/finance/orders/:id/refunds` | Partial refund request `{lines:[{index, quantity}], shipping, codCharge, reason}` | VIEW |
+| GET/POST/PUT | `/api/finance/partners`, `/api/finance/partners/:id` | Delivery partners and their fees | VIEW |
+| POST | `/api/finance/partners/:id/payments` | Record a payment to a partner `{amount, reference}`; 409 duplicate reference | PAYOUT |
+| GET/POST/DELETE | `/api/finance/delivery-rates`, `/:id` | Courier rate table | VIEW |
+| GET | `/api/finance/deliveries` | Delivery records (`codOutstanding=1` filter) | VIEW |
+| PUT | `/api/finance/deliveries/:orderId` | Who delivers, partner, charges, tracking; a reason is needed to change booked charges | VIEW |
+| POST | `/api/finance/deliveries/:orderId/failed` | Failed delivery `{note, failedDeliveryFee?, returnFee?}` | VIEW |
+| GET/POST | `/api/finance/cod-remittances` | COD received from a partner `{partnerId, reference, lines:[{orderId, amount}], deductions, netReceived}`; 400 if the sums do not match, 409 duplicate reference | VIEW |
+| POST | `/api/finance/adjustments` | `{vendorId, kind: CREDIT/DEDUCTION, amount, reason, orderId?}` | PAYOUT |
+| GET | `/api/finance/settlements` | List (`status, vendorId`) | VIEW |
+| GET | `/api/finance/settlements/preview` | Per vendor: available vs waiting (with reasons) | VIEW |
+| POST | `/api/finance/settlements` | Manual settlement `{vendorId, note?}`; 409 if nothing eligible | PAYOUT |
+| POST | `/api/finance/settlements/run` | Generate scheduled statements now (also hourly) | PAYOUT |
+| GET | `/api/finance/settlements/:id`, `/statement.pdf` | Detail / statement | VIEW, or the vendor's own (otherwise 404) |
+| POST | `/api/finance/settlements/:id/status` | `{status, note?, method?, reference?, verified?}`; PAID needs `verified: true` and a unique reference | PAYOUT (not on one's own settlement) |
+| GET/PUT | `/api/finance/vendors/:vendorId/profile` | Schedule, minimum, hold, verify payout account | VIEW / PAYOUT |
+| GET | `/api/vendor/finance` | Seller dashboard | OWN |
+| GET | `/api/vendor/finance/orders` | Seller orders with commission (`format=csv/xlsx`) | OWN |
+| PUT | `/api/vendor/finance/payout-account` | `{method: BANK_TRANSFER/ESEWA/KHALTI, account}`; resets verification | OWN |
+| GET | `/api/orders/:id/customer-invoice` | Invoice data, or `{invoice: null, reason}` if not issued yet | buyer, finance, admin (else 404) |
+| GET | `/api/orders/:id/customer-invoice.pdf` | Invoice PDF; 409 if not issued | buyer, finance, admin (else 404) |
+
+Changed: `POST /api/refunds/:id/decide` accepts `reference` and sets `PARTIALLY_REFUNDED` for partial refunds; `GET /api/cart` returns `codCharge`; `PATCH /api/orders/:id/status` `shipment.managedBy` is optional.
+
 ## Notifications, administration and reports (`routes/admin.ts`)
 
 | Method | Route | Purpose | Access | Request | Response / notable errors |

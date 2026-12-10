@@ -11,6 +11,8 @@ export interface CartView {
   couponCode: string | null; couponApplied: boolean; vendorCount: number;
   items: { productId: string; variantId?: string; name: string; slug: string; image?: string; vendorId: string; unitPrice: number; quantity: number; discountPercent: number; stock: number; minOrderQty?: number; retailPrice?: number; problem?: string }[];
   subtotal: number; discount: number; tax: number; shipping: number; total: number;
+  /** Added to each seller order when paying cash on delivery. */
+  codCharge?: number;
 }
 
 export function Summary({ cart, children }: { cart: CartView; children?: React.ReactNode }) {

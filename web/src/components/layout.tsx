@@ -53,6 +53,7 @@ export function dashboardsFor(user: PublicUser | null, can: (p: Permission) => b
       { to: '/vendor/bids', label: 'My bids & quotations', icon: <Gavel className={ic} /> },
       { to: '/vendor/purchase-orders', label: 'Purchase orders', icon: <FileText className={ic} /> },
       { to: '/vendor/invoices', label: 'Invoices & payments', icon: <Receipt className={ic} /> },
+      ...(can('vendor:finance_own') ? [{ to: '/vendor/finance', label: 'Earnings & payouts', icon: <Wallet className={ic} /> }] : []),
       { to: '/support', label: 'Support & disputes', icon: <LifeBuoy className={ic} /> },
       { to: '/reports', label: 'Reports', icon: <BarChart3 className={ic} /> },
     ],
@@ -69,6 +70,11 @@ export function dashboardsFor(user: PublicUser | null, can: (p: Permission) => b
   });
   if (can('finance:manage')) out.push({
     id: 'finance', label: 'Finance', to: '/finance', nav: [
+      { to: '/finance/marketplace', label: 'Marketplace finance', icon: <LayoutDashboard className={ic} /> },
+      { to: '/finance/settlements', label: 'Vendor settlements', icon: <Wallet className={ic} /> },
+      { to: '/finance/delivery', label: 'Delivery & COD', icon: <Truck className={ic} /> },
+      { to: '/finance/commission', label: 'Commission', icon: <Tags className={ic} /> },
+      { to: '/finance/ledger', label: 'Ledger', icon: <ScrollText className={ic} /> },
       { to: '/finance', label: 'Invoices', icon: <Receipt className={ic} />, end: true },
       { to: '/finance/payments', label: 'Payments', icon: <CreditCard className={ic} /> },
       { to: '/finance/refunds', label: 'Refunds & returns', icon: <Wallet className={ic} /> },
@@ -101,6 +107,7 @@ export function dashboardsFor(user: PublicUser | null, can: (p: Permission) => b
       { to: '/procurement/requirements', label: 'Requirements & bids', icon: <ClipboardList className={ic} /> },
       { to: '/procurement/approvals', label: 'Approvals', icon: <ClipboardCheck className={ic} /> },
       { to: '/procurement/purchase-orders', label: 'POs & goods receipts', icon: <FileText className={ic} /> },
+      { to: '/finance/marketplace', label: 'Marketplace finance', icon: <Wallet className={ic} /> },
       { to: '/finance/payments', label: 'Payments', icon: <CreditCard className={ic} /> },
       { to: '/finance', label: 'Invoices', icon: <Receipt className={ic} /> },
       { to: '/finance/refunds', label: 'Returns & refunds', icon: <Truck className={ic} /> },

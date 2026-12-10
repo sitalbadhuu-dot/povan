@@ -1,4 +1,5 @@
 import type { Role } from './roles';
+import type { CommissionSnapshot, FinanceSettings, InvoiceSettings, RefundLine } from './finance';
 
 /** Every stored document carries these fields. Timestamps are ISO-8601 strings set by the server. */
 export interface BaseDoc {
@@ -174,6 +175,8 @@ export interface Product extends BaseDoc {
   discountPercent: number;
   taxPercent: number;
   stock: number;
+  /** Shipping weight per unit, used to price delivery partner charges. */
+  weightKg?: number;
   warranty?: string;
   returnPolicy?: string;
   shippingInfo?: string;
@@ -225,7 +228,7 @@ export interface Coupon extends BaseDoc {
 }
 export const ORDER_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED', 'RETURN_REQUESTED', 'RETURNED', 'REFUNDED'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
-export type PaymentStatus = 'PENDING' | 'AUTHORIZED' | 'PAID' | 'FAILED' | 'REFUND_PENDING' | 'REFUNDED';
+export type PaymentStatus = 'PENDING' | 'AUTHORIZED' | 'PAID' | 'FAILED' | 'REFUND_PENDING' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
 export interface OrderItem {
   productId: string;
   variantId?: string;
@@ -234,9 +237,16 @@ export interface OrderItem {
   sku: string;
   unitPrice: number;
   quantity: number;
+  /** Seller discount plus this line's share of the coupon. */
   discount: number;
   tax: number;
   lineTotal: number;
+  /** Since 0.0.2: the parts of `discount`, the VAT rate, unit weight and the commission frozen at checkout. */
+  productDiscount?: number;
+  couponDiscount?: number;
+  taxPercent?: number;
+  weightKg?: number;
+  commission?: CommissionSnapshot;
 }
 export interface Order extends BaseDoc {
   orderNumber: string;
@@ -260,8 +270,16 @@ export interface Order extends BaseDoc {
   contactEmail?: string;
   shipment?: { managedBy: 'SELLER' | 'PLATFORM'; courier?: string; trackingNumber?: string; trackingUrl?: string; estimatedDelivery?: string };
   deliveryConfirmedAt?: string;
-  /** Platform commission on this order, snapshotted from settings at checkout. */
+  /** Platform commission on this order, snapshotted at checkout (sum of the line snapshots). */
   commission?: number;
+  /** All vendor orders from one checkout share this id (one customer invoice per checkout). */
+  checkoutId?: string;
+  /** Cash-on-delivery charge to the customer (included in total). */
+  codCharge?: number;
+  /** Seller earnings at checkout (lines + platform coupon subsidy − commission), before delivery/COD items. */
+  vendorEarning?: number;
+  /** 1 once the order's finance records (snapshot, delivery record, ledger) exist. */
+  financeVersion?: number;
 }
 export type PaymentMethodCode = 'COD' | 'BANK_TRANSFER' | 'CARD' | 'ESEWA' | 'KHALTI' | 'FONEPAY';
 export interface Payment extends BaseDoc {
@@ -554,6 +572,13 @@ export interface Refund extends BaseDoc {
   amount: number;
   reason: string;
   status: 'REQUESTED' | 'APPROVED' | 'REJECTED' | 'PAID';
+  /** What is refunded. Missing on old records = the whole order. */
+  lines?: RefundLine[];
+  shipping?: number;
+  codCharge?: number;
+  /** BEFORE_DELIVERY (cancelled / failed) or AFTER_DELIVERY (return, damaged or missing items). */
+  stage?: 'BEFORE_DELIVERY' | 'AFTER_DELIVERY';
+  reference?: string;
 }
 
 export interface Notification extends BaseDoc {
@@ -674,6 +699,10 @@ export interface PlatformSettings {
   bankTransferDetails: string;
   /** Unpaid eSewa / Khalti orders are cancelled (stock released) after this many minutes, once the gateway confirms they were not paid. */
   onlinePaymentExpiryMinutes: number;
+  /** Commission base, coupon funding, COD charge and settlement schedule (0.0.2). */
+  finance: FinanceSettings;
+  /** Customer invoice: title, stage and the company details printed on it (0.0.2). */
+  invoice: InvoiceSettings;
 }
 
 export interface Paginated<T> {

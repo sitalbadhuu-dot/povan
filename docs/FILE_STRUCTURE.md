@@ -64,7 +64,7 @@ po vendoero/
 
 | File | What it does |
 |---|---|
-| `index.ts` | **Entry point.** Opens the store, loads demo data if `AUTO_SEED` and the DB is empty (never in production), runs migrations, starts the HTTP server on port 4000, and starts two timers: the **deadline sweeper** (every 60 s, closes bidding and sends "closing soon") and the **email outbox** (every 30 s). |
+| `index.ts` | **Entry point.** Opens the store, loads demo data if `AUTO_SEED` and the DB is empty (never in production), runs migrations, starts the HTTP server on port 4000, and starts two timers: the **deadline sweeper** (every 60 s, closes bidding and sends "closing soon") the **email outbox** (every 30 s), the abandoned online-payment sweep (every 5 min) and **scheduled vendor settlement statements** (hourly; never pays anything). |
 | `app.ts` | Builds the Express app: security headers (helmet; CSP in production), CORS limited to `APP_URL` in production, 1 MB JSON body limit, rate limit (600/min), `authenticate`, mounts every router under `/api`, `/api/health`, serves the built web app in production, error handler. |
 | `config.ts` | Reads environment variables into one `config` object (mode, port, `APP_URL`, JWT secret, data file `data/db.json`, uploads `data/uploads`, max upload size, SMTP, gateways, Firebase). Refuses a weak `JWT_SECRET` in production. |
 
@@ -78,7 +78,7 @@ po vendoero/
 
 | File | What it does |
 |---|---|
-| `db/store.ts` | The **storage interface** every route uses: `get`, `list` (filter, sort, paginate), `create`, `update`, `delete`, `count`, `transaction`. Lists the 37 collection names (`COLLECTIONS`). |
+| `db/store.ts` | The **storage interface** every route uses: `get`, `list` (filter, sort, paginate), `create`, `update`, `delete`, `count`, `transaction`. Lists the 47 collection names (`COLLECTIONS`). |
 | `db/localStore.ts` | Implementation that saves everything in **`data/db.json`**. Single lock = atomic transactions; writes to a temp file then renames (no half-written file). Used in development, tests and single-server hosting. |
 | `db/firestoreStore.ts` | Same interface on **Cloud Firestore** (used when Firebase is configured). Not yet tested against a real project. |
 | `db/index.ts` | `initStore()` picks Local or Firestore from the config; `db()` returns it. |
@@ -92,7 +92,10 @@ po vendoero/
 | `lib/payments.ts` | Payment adapters: COD, bank transfer, **eSewa** (signed form + signature check + status API) and **Khalti** (initiate + lookup API). `gatewayConfigured` hides a gateway with no keys. Never trusts the browser. |
 | `lib/orderPayments.ts` | Applies gateway results to payments and orders (`markGatewayPayment`, incl. refunds for payments after cancellation), releases stock (`restoreStock`), and the **abandoned online-payment sweep** run every 5 minutes (since 0.0.2). |
 | `lib/mailer.ts` | Sends queued emails over SMTP (nodemailer) when `SMTP_*` is set; otherwise they stay QUEUED. SMS is an interface only (no provider). |
-| `lib/pdf.ts` | PDFs with PDFKit: comparative statement, purchase order, order invoice, reports. |
+| `lib/pdf.ts` | PDFs with PDFKit: comparative statement, purchase order, order summary, **customer invoice**, **settlement statement**, reports. |
+| `lib/finance.ts` | **Finance engine** (0.0.2): commission snapshots at checkout, delivery records, ledger bookings for payments / delivery / commission / refunds, settlement eligibility, building and status changes, scheduled statements, customer invoice issue, backfill of earlier orders. See `docs/FINANCE.md`. |
+| `lib/ledger.ts` | Writes one balanced, append-only ledger entry per business key (duplicates are ignored). |
+| `lib/exporter.ts` | Sends rows as JSON, CSV (formula-safe), Excel or PDF. Used by reports and finance exports. |
 | `lib/migrate.ts` | Safe start-up migration: fills in fields added by newer versions; never deletes. |
 | `lib/firebaseAdmin.ts` | Creates the Firebase Admin SDK client when configured. |
 
@@ -114,6 +117,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `evaluation.ts` | Evaluation and award | open bids, evaluation weights and committee scores, shortlist / reject / disqualify, clarifications, negotiation rounds, recommend award, comparative statement PDF, **approvals** (decide, delegate), PO created on award |
 | `fulfilment.ts` | After award + money | purchase orders (issue, acknowledge, dispatch, cancel, PDF), goods receipts, confirm, exceptions, vendor rating, invoices (submit, approve), payments (record, confirm bank transfer), refunds, order invoice PDF |
 | `tickets.ts` | Support | create ticket/complaint/dispute, list, detail, reply, update status (support staff), staff list |
+| `finance.ts` | Marketplace finance | commission rules, finance/invoice settings, dashboard, ledger, reports, partners and rates, deliveries, failed delivery, COD remittances, partial refunds, adjustments, settlements and statements, vendor finance area, customer invoice |
 | `campaigns.ts` | Advertisement popups | admin campaign CRUD, enable/disable, "run only this" (permission campaign:manage); public list of live campaigns |
 | `admin.ts` | Admin + reports | notifications, users and roles, suspend/activate, **platform settings**, email outbox, audit log, broadcast, reports summary and CSV/Excel/PDF exports |
 
@@ -126,7 +130,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `seed/seed.ts` | — | All **demo data**: users for every role, vendors, organizations, products, requirements, bids, orders. Every record flagged `sample: true`. Holds the shared demo password. |
 | `seed/run.ts` | `npm run seed` | Wipes the **local** `data/db.json` and reloads the demo data. Refused in production. |
 
-### 2.7 `test/`: automated tests (56)
+### 2.7 `test/`: automated tests (67)
 
 | File | Covers |
 |---|---|
@@ -134,6 +138,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `hardening.test.ts` (9) | v0.0.2: abandoned eSewa/Khalti payments (with simulated gateway replies), stock release, sign-in lockout. |
 | `calc.test.ts` (8) | Price, totals, weighted scoring and permissions table. |
 | `api.test.ts` (18) | Sign-in and accounts, permissions, vendor verification, products, cart/checkout/orders, full procurement lifecycle, organizations, payment verification, reports. |
+| `finance.test.ts` (11) | Finance: commission snapshots and precedence, multi-vendor numbering and the customer invoice, weekly/monthly settlements, approval and verified payouts, duplicate-payout prevention, partial refund, cancellation, return, platform COD remittance, failed delivery, permissions, migration backfill. |
 | `campaigns.test.ts` (8) | Campaign popups: admin-only access, validation (links, banner type/size), schedule and expiry, priority, every duration, frequency and device rule. |
 | `byapari.test.ts` (13) | Nepal validation, order rules, payments never trusting the browser, multi-line RFQ, demo-login exposure, bank transfer details, attachments, tickets, organization verification, seller staff. |
 
@@ -144,6 +149,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `types.ts` | The **data model**: TypeScript types for every stored document (User, Vendor, Organization, Product, Order, Payment, Requirement, Bid, Evaluation, Approval, PurchaseOrder, GoodsReceipt, Invoice, Refund, Ticket, StoredFile, Notification, AuditLog, PlatformSettings…) and status lists. Change a field here first. |
 | `schemas.ts` | **Input validation** (zod) for register, login, profile, address, product, cart, checkout, vendor, organization, requirement, bid, score, ticket, role assignment. The server enforces them; forms reuse them. |
 | `roles.ts` | The 12 **roles**, every **permission**, which role has which (`ROLE_PERMISSIONS`), `hasPermission`, role labels. The server is the authority; the web uses it only to show menus. |
+| `finance.ts` | **Finance types and pure calculations**: commission rules and snapshot, ledger accounts/events, delivery, settlement statuses and flow, settlement totals, period dates, customer invoice shape. |
 | `campaigns.ts` | **Campaign popup rules**: `campaignSchema` (validation), safe-link check, status (Active/Scheduled/Expired/Inactive), auto-close time, frequency memory, device match, which campaign to show. Used by the server and the storefront. |
 | `calc.ts` | Pure **maths**: bid pricing (incl. VAT and multi-line), bulk price tiers, order totals (VAT per item, shipping, fees), weighted bid scoring, money formatting. |
 | `nepal.ts` | Provinces, districts, municipalities; location checks; Nepal phone number rule; address formatting. |
@@ -221,6 +227,8 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `MyBids.tsx` | All my bids and their status |
 | **`finance/Finance.tsx`** | Invoices, payments (confirm bank transfers), refunds |
 | **`org/Org.tsx`** | Organization admin: profile, departments, budgets, members, verification |
+| `finance/Marketplace.tsx` | Finance: Marketplace finance dashboard, Commission (rates + finance/invoice settings), Vendor settlements, Delivery & COD (deliveries, partners & rates, remittances), Ledger (with vendor adjustments) |
+| `vendor/Finance.tsx` | Seller's Earnings & payouts: balances, commission, payout account, settlements and statement PDFs, orders with commission |
 | `admin/Campaigns.tsx` | Advertisement & Campaign Manager: campaign table, create/edit form with banner upload, preview, enable/disable, "run only this", delete |
 | **`admin/Admin.tsx`** | Admin overview, users and roles, organizations, vendor verification, catalog, products, orders, notifications/outbox, audit log, settings (fees, VAT, shipping, payment methods, bank transfer details) |
 | **`shared/`** | |

@@ -9,7 +9,7 @@ import { FeeNotice } from '../../components/fees';
 import { useAuth } from '../../lib/auth';
 import type { Brand, Category, Paginated, Product, Vendor } from '@shared/types';
 
-const blank = { name: '', sku: '', description: '', brandId: '', manufacturer: '', model: '', images: [] as string[], priceTiers: [] as { minQty: number; unitPrice: number }[], minOrderQty: 1, categoryId: '', unit: 'pcs', price: 0, discountPercent: 0, taxPercent: 13, stock: 0, warranty: '', returnPolicy: '', shippingInfo: '', status: 'ACTIVE', featured: false, specifications: [] as { key: string; value: string }[] };
+const blank = { name: '', sku: '', description: '', brandId: '', manufacturer: '', model: '', images: [] as string[], priceTiers: [] as { minQty: number; unitPrice: number }[], minOrderQty: 1, categoryId: '', unit: 'pcs', price: 0, discountPercent: 0, taxPercent: 13, stock: 0, weightKg: 0, warranty: '', returnPolicy: '', shippingInfo: '', status: 'ACTIVE', featured: false, specifications: [] as { key: string; value: string }[] };
 
 export function ProductEditor({ product, open, onClose, onSaved }: { product: Product | null; open: boolean; onClose: () => void; onSaved: () => void }) {
   const cats = useApi<Category[]>('/categories');
@@ -26,7 +26,7 @@ export function ProductEditor({ product, open, onClose, onSaved }: { product: Pr
     setSpecText(product ? product.specifications.map((s) => `${s.key}: ${s.value}`).join('\n') : '');
   }
   const fe = act.fieldErrors;
-  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: ['price', 'discountPercent', 'taxPercent', 'stock', 'minOrderQty'].includes(k) ? Number(e.target.value) : e.target.value });
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: ['price', 'discountPercent', 'taxPercent', 'stock', 'minOrderQty', 'weightKg'].includes(k) ? Number(e.target.value) : e.target.value });
   return (
     <Modal open={open} onClose={() => { setLoadedFor(null); onClose(); }} wide title={product ? `Edit ${product.name}` : 'Add product'} footer={<><Button variant="secondary" onClick={() => { setLoadedFor(null); onClose(); }}>Cancel</Button><Button busy={act.busy} onClick={async () => {
       const body = { ...f, brandId: f.brandId || undefined, model: f.model || undefined, manufacturer: f.manufacturer || undefined, priceTiers: f.priceTiers.filter((t) => t.minQty > 1 && t.unitPrice > 0), specifications: specText.split('\n').map((l) => l.split(':')).filter((p) => p[0]?.trim()).map(([k, ...v]) => ({ key: k.trim(), value: v.join(':').trim() })) };
@@ -46,6 +46,7 @@ export function ProductEditor({ product, open, onClose, onSaved }: { product: Pr
         <Field label="VAT %"><Input type="number" min={0} max={50} value={f.taxPercent} onChange={set('taxPercent')} /></Field>
         <Field label="Stock quantity" error={fe.stock}><Input type="number" min={0} value={f.stock} onChange={set('stock')} /></Field>
         <Field label="Unit"><Input value={f.unit} onChange={set('unit')} /></Field>
+        <Field label="Shipping weight (kg)" hint="Per unit, used for courier rates"><Input type="number" min={0} step="0.1" value={f.weightKg} onChange={set('weightKg')} /></Field>
         <Field label="Visibility" hint={product?.status === 'PENDING_REVIEW' ? 'Waiting for admin approval' : product?.status === 'REJECTED' ? `Rejected: ${product.reviewNote ?? ''}` : 'New and materially changed listings are reviewed before they go live.'}><Select value={f.status} onChange={set('status')}><option value="ACTIVE">Published</option><option value="INACTIVE">Unpublished (hidden)</option></Select></Field>
         <div className="md:col-span-2">
           <span className="label">Bulk / wholesale pricing (optional)</span>

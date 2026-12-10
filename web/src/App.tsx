@@ -32,6 +32,8 @@ import Opportunities from './pages/vendor/Opportunities';
 import OpportunityDetail from './pages/vendor/OpportunityDetail';
 import MyBids from './pages/vendor/MyBids';
 import { Invoices, Payments, Refunds } from './pages/finance/Finance';
+import { CommissionPage, DeliveryCodPage, FinanceOverview, LedgerPage, SettlementsPage } from './pages/finance/Marketplace';
+import VendorFinance from './pages/vendor/Finance';
 import OrgPage from './pages/org/Org';
 import { AdminAudit, AdminCatalog, AdminNotifications, AdminOrders, AdminOrgs, AdminOverview, AdminProducts, AdminSettings, AdminUsers, AdminVendors } from './pages/admin/Admin';
 import { AdminCampaigns, CampaignForm } from './pages/admin/Campaigns';
@@ -131,12 +133,18 @@ export default function App() {
         <Route path="bids" element={<MyBids />} />
         <Route path="purchase-orders" element={<PurchaseOrdersList scope="vendor" />} />
         <Route path="invoices" element={<Invoices vendorView />} />
+        <Route path="finance" element={<VendorFinance />} />
       </Route>
 
       <Route path="finance" element={dash('finance', 'finance:manage')}>
         <Route index element={<Invoices />} />
         <Route path="payments" element={<Payments />} />
         <Route path="refunds" element={<Refunds />} />
+        <Route path="marketplace" element={<FinanceOverview />} />
+        <Route path="commission" element={<CommissionPage />} />
+        <Route path="settlements" element={<SettlementsPage />} />
+        <Route path="delivery" element={<DeliveryCodPage />} />
+        <Route path="ledger" element={<LedgerPage />} />
       </Route>
 
       <Route path="org" element={dash('org')}>

@@ -57,6 +57,8 @@ export const productSchema = z.object({
   discountPercent: z.coerce.number().min(0).max(90).default(0),
   taxPercent: z.coerce.number().min(0).max(50).default(13),
   stock: z.coerce.number().int().min(0).max(1e7),
+  /** Shipping weight, used to match delivery partner rates. */
+  weightKg: z.coerce.number().min(0).max(1000).optional(),
   warranty: text(200).optional(),
   returnPolicy: text(500).optional(),
   shippingInfo: text(500).optional(),

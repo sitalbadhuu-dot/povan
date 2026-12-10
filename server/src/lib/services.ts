@@ -86,6 +86,8 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   returnWindowDays: 7,
   bankTransferDetails: '',
   onlinePaymentExpiryMinutes: 30,
+  finance: { commissionBase: 'NET_EXCL_TAX', couponFundedBy: 'PLATFORM', refundCommissionOnReturn: true, codCharge: 0, settlementSchedule: 'WEEKLY', weekStartsOn: 1, minimumPayout: 1000 },
+  invoice: { title: 'Invoice', stage: 'CONFIRMED', legalName: 'Byapari', address: '', panVat: '', phone: '', email: '', footer: 'Thank you for shopping on Byapari. Goods are sold by the sellers named above.' },
 };
 
 export async function getSettings(): Promise<PlatformSettings> {
@@ -98,6 +100,8 @@ export async function getSettings(): Promise<PlatformSettings> {
     support: { ...DEFAULT_SETTINGS.support, ...(rest.support ?? {}) },
     policies: { ...DEFAULT_SETTINGS.policies, ...(rest.policies ?? {}) },
     paymentMethods: { ...DEFAULT_SETTINGS.paymentMethods, ...(rest.paymentMethods ?? {}) },
+    finance: { ...DEFAULT_SETTINGS.finance, ...(rest.finance ?? {}) },
+    invoice: { ...DEFAULT_SETTINGS.invoice, ...(rest.invoice ?? {}) },
   };
   // "configured" always reflects the server environment, never stored data.
   const { gatewayConfigured } = await import('./payments');

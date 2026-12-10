@@ -52,6 +52,13 @@ Do not open a public GitHub issue for a security problem. Report it privately to
 - **Manual confirmation.** Bank transfers can only be confirmed by finance staff. Gateways cannot be enabled until their server credentials are present.
 - **No secrets in the browser.** Gateway secrets are read from server environment variables only and are never sent to the browser.
 
+### Marketplace finance (0.0.2)
+- Finance routes are checked on the server: `finance:manage`, `finance:payout`, `commission:manage`; sellers reach only their own data through `vendor:finance_own` (another seller's settlement returns 404); customers can open only their own invoices.
+- The ledger is append-only with one entry per business key, so commission, payments, refunds and payouts cannot be booked twice. Each sale belongs to one settlement only.
+- A payout is recorded only after an authorised finance user confirms it was checked in the bank / wallet statement, with a transaction reference that cannot be reused. A seller cannot approve or pay their own settlement. A changed payout account must be verified again. The system never initiates a money transfer.
+- Expected COD is never counted as cash until a remittance is recorded.
+- Commission rates cannot be back-dated; every finance change and export is written to the audit log.
+
 ### Files
 - **Campaign banners and links.** Campaign management is server-checked (`campaign:manage`). Banners must be PUBLIC PNG/JPEG/WEBP files ≤ 5 MB that passed the upload's magic-byte check; links must be internal paths or http(s) URLs, so a campaign cannot run `javascript:` or send visitors to `//other-host` look-alikes.
 - **Allowed types.** Uploads must be PDF, PNG, JPEG, WEBP, XLSX or DOCX, and the file's **magic bytes** must match its declared type. The size limit is set by `MAX_UPLOAD_MB`.

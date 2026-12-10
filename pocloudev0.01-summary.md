@@ -32,12 +32,16 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
 10. `docs/RELEASE_PLAN_v0.0.2.md` written. **v0.0.2 work started (10 Dec):** abandoned eSewa/Khalti payment sweep (`server/src/lib/orderPayments.ts`, Admin → Settings → Online payment time limit), per-account sign-in lockout (5 wrong passwords → 15-minute pause), stock-release fix for orders with several lines of one product. 48 tests pass. Version number still 0.0.1 until release. Next: compiled server build, safe dependency upgrades, code splitting.
 11. **Feature request (10 Dec), done, not yet committed:** (a) **Advertisement & Campaign Manager**: `campaigns` collection, `campaign:manage` permission (Admin, Super Admin), `server/src/routes/campaigns.ts`, rules in `shared/campaigns.ts`, admin page `web/src/pages/admin/Campaigns.tsx`, popup `web/src/components/campaignPopup.tsx` mounted in the public layout. (b) **Post Requirement number fields** fixed ("01235" bug) with the new `NumberInput` in `ui.tsx`. 56 tests pass; every duration, frequency, device, link mode, upload and the budget field were also checked in a browser against a scratch database.
 
+12. **Campaign task committed** locally as `7d38320` (not pushed).
+13. **Finance task (10 Dec), done, not yet committed:** "Advanced e-commerce invoice, commission & vendor settlement system". Owner's choices: delivery per order by seller *or* platform partner; one customer invoice per checkout; money payable after the return window. Built: `shared/finance.ts`, `server/src/lib/finance.ts`, `lib/ledger.ts`, `lib/exporter.ts`, `routes/finance.ts`, invoice and statement PDFs, finance pages (`web/src/pages/finance/Marketplace.tsx`), vendor page (`web/src/pages/vendor/Finance.tsx`), 9 new collections, 3 new permissions, start-up backfill of earlier orders. Fixed a duplicate order-number bug in multi-seller checkouts. 67 tests pass; pages and PDFs checked in a browser on scratch data. Rules in `docs/FINANCE.md`.
+
 ## 3. Current status (honest)
 
 | Area | Status |
 |---|---|
 | Typecheck | Passes |
-| Automated tests | 56 / 56 pass (`server/test/`: api 18, byapari 13, hardening 9, calc 8, campaigns 8) |
+| Automated tests | 67 / 67 pass (`server/test/`: api 18, byapari 13, finance 11, hardening 9, calc 8, campaigns 8) |
+| Marketplace finance (invoice, commission, ledger, delivery/COD, settlements, dashboards) | Complete and tested automatically and in a browser on scratch data. **Needs an accountant's review** of invoice wording, VAT on commission/delivery and the account mapping before real trading. Payouts are recorded manually; no automated bank/eSewa/Khalti transfer |
 | Production build | Passes (web bundle ~551 kB, Vite chunk-size warning) |
 | Campaign popups (admin manager + storefront popup) | Complete; tested automatically and in a browser |
 | Shopping, COD, bank transfer, vendors, procurement, orgs, admin, finance, reports | Complete and tested |

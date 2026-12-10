@@ -8,6 +8,7 @@ export const COLLECTIONS = [
   'evaluations', 'evaluationScores', 'approvals', 'purchaseOrders', 'goodsReceipts', 'invoices',
   'notifications', 'outbox', 'auditLogs', 'settings', 'files', 'counters', 'idempotency', 'authTokens',
   'productQuestions', 'clarifications', 'tickets', 'campaigns',
+  'commissionRules', 'ledgerEntries', 'deliveries', 'deliveryPartners', 'deliveryRates', 'codRemittances', 'settlements', 'vendorFinance', 'customerInvoices',
 ] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 

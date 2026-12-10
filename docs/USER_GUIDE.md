@@ -41,9 +41,9 @@ To buy, ask a seller a question, or post a requirement, you need an account. Gue
    - **Cash on Delivery**: pay the courier. The order is marked paid when it is delivered.
    - **Bank transfer**: the platform's account details are shown after you place the order, and again on the order page until it is paid. Use your order number as the reference. The platform's finance team confirms the payment once it arrives.
    - **eSewa / Khalti**: only appear once the operator has connected the gateway. You are sent to the gateway, and the order is marked paid only after Byapari's server has confirmed the payment with the gateway itself. Finish paying within the time shown at checkout (30 minutes by default); otherwise the order is cancelled and the items are released.
-4. If your cart holds items from several sellers, you get one order per seller.
+4. If your cart holds items from several sellers, you get one order per seller, and **one invoice** for the whole purchase with a section per seller. If the platform charges a cash-on-delivery fee, it is shown at checkout before you place the order.
 
-**Track an order.** **Account → Orders** shows each order's status, from Pending through Confirmed, Processing, Packed, Shipped and Out for delivery to Delivered. It also shows the courier and tracking number once the seller has entered them, and a downloadable invoice.
+**Track an order.** **Account → Orders** shows each order's status, from Pending through Confirmed, Processing, Packed, Shipped and Out for delivery to Delivered. It also shows the courier and tracking number once the seller has entered them, the **Invoice** (PDF, available once every seller has confirmed their part) and an order summary.
 
 - **Cancel** while the order is Pending or Confirmed. Reserved stock is returned.
 - **Confirm delivery** once it arrives.
@@ -118,6 +118,8 @@ Any customer can request quotations:
 - Only the owner can edit the business profile, submit it for verification, manage the team, acknowledge POs and submit invoices.
 - Removing a staff member signs them out immediately.
 
+**Earnings & payouts** (Vendor → Earnings & payouts, since 0.0.2): your sales, commission rate and total, refunds, pending and available balance, money already paid and the next statement date. Add your bank account or eSewa / Khalti ID; finance verifies it before the first payout (and again after any change). Download each settlement statement as PDF and your orders with commission as CSV or Excel. Money becomes payable once an order is delivered, its return window has closed, it has no open return or dispute, and, if a platform courier collected cash on delivery, the courier has handed the cash over. If you deliver a cash-on-delivery order yourself you keep the cash, so the commission is deducted from your next settlement.
+
 ## 6. Platform administrators
 
 **Admin** (`/admin`):
@@ -137,7 +139,15 @@ Any customer can request quotations:
 
 Admins **cannot** create, edit or delete vendors' bids, or change evaluation scores. Those actions have no admin API.
 
-**Finance** (`/finance`): confirm bank transfers once the money has arrived, and approve, reject or mark refunds as paid. A paid refund marks the order as refunded.
+**Finance** (`/finance`): confirm bank transfers once the money has arrived, and approve, reject or mark refunds as paid (a refund of part of an order marks it *partially refunded*). Since 0.0.2 (details in [FINANCE.md](FINANCE.md)):
+
+| Page | What you do |
+|---|---|
+| Marketplace finance | Sales, platform revenue and expenses, cash, vendor payable and pending COD, by date / vendor / payment / delivery; download reports (CSV, Excel, PDF) |
+| Vendor settlements | Review statements created each week or month (or create one now), see each vendor's available and waiting balance and why, set schedule / minimum / hold, verify payout accounts, approve, record as paid with the bank or wallet reference after checking the transfer, hold or reject with a reason, download statements. **Nothing is paid by the system: make the transfer yourself, then record it** |
+| Delivery & COD | Hand an order to a platform delivery partner, set charges and tracking, mark a failed delivery; manage partners and courier rates; record COD money received from a partner (with its reference); record payments to partners |
+| Commission | See the rate each vendor pays and the history. Admins add platform, vendor or product rates (they apply to new orders only) and set the commission base, coupon funding, COD charge, settlement schedule, minimum payout and the customer invoice details and logo |
+| Ledger | Every money movement, debit and credit; book a credit or deduction for a vendor |
 
 **Reports** (`/reports`): export sales and orders, inventory, vendors, procurement and invoices as CSV, Excel or PDF. What you see depends on your role.
 
