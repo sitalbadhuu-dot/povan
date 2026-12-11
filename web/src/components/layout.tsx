@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   BarChart3, Bell, Boxes, Briefcase, Building2, ClipboardCheck, ClipboardList, CreditCard, FileText, Gavel, Heart, Home, LayoutDashboard, LogOut, MapPin, Menu, Package,
   Megaphone, Receipt, ScrollText, Search, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Tags, Truck, User, Users, Wallet, X, History, Star, LifeBuoy, MessageCircleQuestion,
-  ToggleRight,
+  ToggleRight, HardHat,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
@@ -34,6 +34,7 @@ export function dashboardsFor(user: PublicUser | null, can: (p: Permission) => b
       { to: '/account', label: 'Overview', icon: <LayoutDashboard className={ic} />, end: true },
       { to: '/account/orders', label: 'My orders', icon: <ShoppingBag className={ic} /> },
       { to: '/procurement/requirements', label: 'My requirements', icon: <ClipboardList className={ic} /> },
+      { to: '/account/construction', label: 'My construction requirements', icon: <HardHat className={ic} /> },
       { to: '/account/wishlist', label: 'Wishlist', icon: <Heart className={ic} /> },
       { to: '/account/recent', label: 'Recently viewed', icon: <History className={ic} /> },
       { to: '/account/reviews', label: 'My reviews', icon: <Star className={ic} /> },
@@ -52,6 +53,7 @@ export function dashboardsFor(user: PublicUser | null, can: (p: Permission) => b
       { to: '/vendor/questions', label: 'Customer questions', icon: <MessageCircleQuestion className={ic} /> },
       { to: '/vendor/opportunities', label: 'Opportunities', icon: <Briefcase className={ic} /> },
       { to: '/vendor/bids', label: 'My bids & quotations', icon: <Gavel className={ic} /> },
+      { to: '/vendor/construction', label: 'Construction Requirements', icon: <HardHat className={ic} /> },
       { to: '/vendor/purchase-orders', label: 'Purchase orders', icon: <FileText className={ic} /> },
       { to: '/vendor/invoices', label: 'Invoices & payments', icon: <Receipt className={ic} /> },
       ...(can('vendor:finance_own') ? [{ to: '/vendor/finance', label: 'Earnings & payouts', icon: <Wallet className={ic} /> }] : []),
@@ -117,6 +119,7 @@ export function dashboardsFor(user: PublicUser | null, can: (p: Permission) => b
       ...(can('campaign:manage') ? [{ to: '/admin/campaigns', label: 'Advertisement & Campaign Manager', icon: <Megaphone className={ic} /> }] : []),
       { to: '/reports', label: 'Reports', icon: <BarChart3 className={ic} /> },
       { to: '/admin/audit', label: 'Audit logs', icon: <ScrollText className={ic} /> },
+      ...(can('construction:manage') ? [{ to: '/admin/construction', label: 'Construction management', icon: <HardHat className={ic} /> }] : []),
       { to: '/admin/features', label: 'Marketplace Feature Management', icon: <ToggleRight className={ic} /> },
       { to: '/admin/settings', label: 'System settings', icon: <Settings className={ic} /> },
     ],
@@ -204,6 +207,16 @@ const MAIN_NAV: { to: string; label: string }[] = [
   { to: '/help', label: 'Help & Support' },
 ];
 
+/** Main navigation with the admin-managed Construction tab (hidden while the module is off for this visitor). */
+function useMainNav() {
+  const { user } = useAuth();
+  const { data } = useApi<{ show: boolean; label: string; position: number }>(`/construction/nav?u=${user?.id ?? 'anon'}`);
+  if (!data?.show) return MAIN_NAV;
+  const list = [...MAIN_NAV];
+  list.splice(Math.min(data.position, list.length), 0, { to: '/construction', label: data.label });
+  return list;
+}
+
 type Suggest = { products: { id: string; name: string; slug: string }[]; categories: { id: string; name: string }[]; brands: { id: string; name: string }[] };
 
 function SearchBox({ className, onDone }: { className?: string; onDone?: () => void }) {
@@ -242,6 +255,7 @@ function Header({ onMenu }: { onMenu?: () => void }) {
     return () => window.removeEventListener('ph:cart', onCart);
   }, [cart.reload]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = cart.data?.items.reduce((s, i) => s + i.quantity, 0) ?? 0;
+  const mainNav = useMainNav();
   const iconBtn = 'relative rounded-lg p-2 text-slate-200 hover:bg-white/10';
   return (
     <header className="sticky top-0 z-30 bg-navy-900 shadow-md">
@@ -266,7 +280,7 @@ function Header({ onMenu }: { onMenu?: () => void }) {
       </div>
       <div className="hidden border-t border-white/10 xl:block">
         <nav className="mx-auto flex max-w-[1400px] items-center gap-1 px-4" aria-label="Main">
-          {MAIN_NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => cx('px-3 py-2 text-sm font-medium', isActive ? 'text-white shadow-[inset_0_-2px_0_var(--color-accent-600)]' : 'text-slate-300 hover:text-white')}>{n.label}</NavLink>)}
+          {mainNav.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => cx('px-3 py-2 text-sm font-medium', isActive ? 'text-white shadow-[inset_0_-2px_0_var(--color-accent-600)]' : 'text-slate-300 hover:text-white')}>{n.label}</NavLink>)}
         </nav>
       </div>
       <div className="px-4 pb-3 md:hidden"><SearchBox /></div>
@@ -275,7 +289,7 @@ function Header({ onMenu }: { onMenu?: () => void }) {
           <div className="h-full w-72 overflow-y-auto bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between"><Logo /><button aria-label="Close menu" onClick={() => setDrawer(false)} className="rounded p-1.5 hover:bg-slate-100"><X className="h-5 w-5" /></button></div>
             <nav className="space-y-0.5" aria-label="Main">
-              {MAIN_NAV.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => cx('block rounded-lg px-3 py-2 text-sm font-medium', isActive ? 'bg-navy-900 text-white' : 'text-slate-700 hover:bg-slate-100')}>{n.label}</NavLink>)}
+              {mainNav.map((n) => <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => cx('block rounded-lg px-3 py-2 text-sm font-medium', isActive ? 'bg-navy-900 text-white' : 'text-slate-700 hover:bg-slate-100')}>{n.label}</NavLink>)}
             </nav>
             <div className="mt-4 border-t pt-4 text-sm">
               {user ? <Link to="/dashboard" className="block rounded-lg px-3 py-2 font-medium text-brand-700 hover:bg-slate-100">My account</Link> : <><Link to="/login" className="block rounded-lg px-3 py-2 hover:bg-slate-100">Login</Link><Link to="/register" className="block rounded-lg px-3 py-2 hover:bg-slate-100">Register</Link></>}

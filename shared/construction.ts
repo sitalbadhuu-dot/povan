@@ -10,6 +10,7 @@
 //   before the contact reveal (see `PrivateSite` and `Engagement`).
 import type { BaseDoc } from './types';
 import type { ConstructionKind } from './features';
+import type { ServiceGroup } from './constructionMarket';
 
 export type { ConstructionKind } from './features';
 
@@ -26,12 +27,14 @@ export const CONTRACTOR_CATEGORIES = [
 ] as const;
 export type ContractorCategory = (typeof CONTRACTOR_CATEGORIES)[number];
 
-export type VerificationState = 'NOT_SUBMITTED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
+export type VerificationState = 'NOT_SUBMITTED' | 'PENDING' | 'VERIFIED' | 'REJECTED' | 'SUSPENDED';
 
 /** One per vendor: the construction side of an existing Vendor record. A business may hold several kinds. */
 export interface ConstructionProfile extends BaseDoc {
   vendorId: string;
   kinds: ConstructionKind[];
+  /** Services offered in the simple requirement marketplace (kinds are derived from these). */
+  services?: ServiceGroup[];
   /** Individual professional or company / team. */
   entity: 'INDIVIDUAL' | 'COMPANY';
   headline: string;

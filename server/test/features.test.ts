@@ -39,9 +39,9 @@ describe('feature catalogue and pure rules', () => {
     const s = computeStatuses(flagsOn(ROOT_FEATURE, 'construction.vendorBidding', 'construction.requirementPosting'), new Date());
     expect(s['construction.requirementPosting'].active).toBe(true);
     expect(s['construction.vendorBidding']).toMatchObject({ active: false, block: 'DEPENDENCY', blockedBy: 'construction.anonymousBidding' });
-    // Contact reveal needs bidding and project contracts (which need agreements and projects).
-    const all = computeStatuses(flagsOn(ROOT_FEATURE, 'construction.requirementPosting', 'construction.anonymousBidding', 'construction.vendorBidding', 'construction.contactReveal'), new Date());
-    expect(all['construction.contactReveal']).toMatchObject({ active: false, blockedBy: 'construction.projectContracts' });
+    // Contact reveal needs vendor bidding (which needs posting and anonymous bidding).
+    const all = computeStatuses(flagsOn(ROOT_FEATURE, 'construction.requirementPosting', 'construction.vendorBidding', 'construction.contactReveal'), new Date());
+    expect(all['construction.contactReveal']).toMatchObject({ active: false, blockedBy: 'construction.vendorBidding' });
   });
 
   it('applies activation and deactivation dates and the emergency stop', () => {

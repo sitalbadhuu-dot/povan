@@ -9,6 +9,7 @@ import { db } from '../db';
 import { isAdmin, requireAuth } from '../auth/auth';
 import { ah, badRequest, newId, notFound, now, stamp } from '../lib/core';
 import type { Bid, Requirement, StoredFile, Vendor } from '../../../shared/types';
+import { canDownloadConstructionFile } from '../lib/constructionMarket';
 import { canViewRequirementAsBuyer, OPEN_STATUSES, vendorEligibility } from './procurementAccess';
 
 const r = Router();
@@ -54,6 +55,7 @@ async function canDownload(req: Request, file: StoredFile) {
   // Sealed bids: administrators follow the same opening rule as the buyer (checked below).
   if (isAdmin(u) && file.scope.kind !== 'BID') return true;
   if (file.scope.kind === 'VENDOR') return u.vendorId === file.scope.vendorId;
+  if (file.scope.kind === 'CONSTRUCTION' || file.scope.kind === 'CONSTRUCTION_QUOTE') return canDownloadConstructionFile(u, file.scope);
   if (file.scope.kind === 'REQUIREMENT' || file.scope.kind === 'BID') {
     const reqmt = await db().get<Requirement>('requirements', file.scope.requirementId);
     if (!reqmt) return false;

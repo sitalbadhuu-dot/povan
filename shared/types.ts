@@ -643,7 +643,8 @@ export interface StoredFile extends BaseDoc {
   size: number;
   storagePath: string;
   /** Who may download: the owner, plus these scopes. */
-  scope: { kind: 'PUBLIC' } | { kind: 'VENDOR'; vendorId: string } | { kind: 'REQUIREMENT'; requirementId: string } | { kind: 'BID'; requirementId: string } | { kind: 'PRIVATE' };
+  scope: { kind: 'PUBLIC' } | { kind: 'VENDOR'; vendorId: string } | { kind: 'REQUIREMENT'; requirementId: string } | { kind: 'BID'; requirementId: string } | { kind: 'PRIVATE' }
+    | { kind: 'CONSTRUCTION'; requirementId: string } | { kind: 'CONSTRUCTION_QUOTE'; requirementId: string; vendorId: string };
 }
 
 // ───────────────────────── Advertisement / campaign popups ─────────────────────────

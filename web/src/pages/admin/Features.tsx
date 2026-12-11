@@ -14,8 +14,8 @@ import {
 } from '@shared/features';
 import type { AuditLog } from '@shared/types';
 
-interface Row extends FeatureDef { requires: string[]; dependents: string[]; flag: FeatureFlag; stored: boolean; status: FeatureStatus }
-interface Overview { canManage: boolean; emergency: { active: boolean; flag: FeatureFlag }; features: Row[] }
+export interface Row extends FeatureDef { requires: string[]; dependents: string[]; flag: FeatureFlag; stored: boolean; status: FeatureStatus }
+export interface Overview { canManage: boolean; emergency: { active: boolean; flag: FeatureFlag }; features: Row[] }
 interface Preview {
   critical: boolean; turningOff: boolean; needsConfirmation: boolean; needsReason: boolean;
   dependentsAffected: { key: string; label: string }[]; waitingFor: { key: string; label: string }[]; impact: { label: string; count: number }[];
@@ -34,31 +34,21 @@ function StatusPill({ row, labelOf }: { row: Row; labelOf: (k: string) => string
   return <span className="inline-flex flex-col gap-0.5"><Badge color={color}>{text}</Badge>{s.block === 'DEPENDENCY' && s.blockedBy && <span className="text-[11px] text-slate-500">needs {labelOf(s.blockedBy)}</span>}</span>;
 }
 
-const toDraft = (f: FeatureFlag): Draft => ({
+export const toDraft = (f: FeatureFlag): Draft => ({
   enabled: f.enabled, visibility: f.visibility, roles: f.roles, activateAt: toLocalInput(f.activateAt ?? undefined), deactivateAt: toLocalInput(f.deactivateAt ?? undefined),
   config: Object.entries(f.config ?? {}).map(([k, v]) => ({ k, v: String(v) })),
 });
 const configValue = (v: string): string | number | boolean => (v === 'true' ? true : v === 'false' ? false : v.trim() !== '' && !Number.isNaN(Number(v)) ? Number(v) : v);
-const toBody = (d: Draft) => ({
+export const toBody = (d: Draft) => ({
   enabled: d.enabled, visibility: d.visibility, roles: d.roles,
   activateAt: d.activateAt ? fromLocalInput(d.activateAt) : null, deactivateAt: d.deactivateAt ? fromLocalInput(d.deactivateAt) : null,
   config: Object.fromEntries(d.config.filter((c) => c.k.trim()).map((c) => [c.k.trim(), configValue(c.v)])),
 });
 
-export function AdminFeatures() {
-  const { user } = useAuth();
-  const data = useApi<Overview>('/admin/features');
-  const [tab, setTab] = useState<'MODULE' | 'FEATURE' | 'HISTORY' | 'MANAGERS'>('MODULE');
-  const [editing, setEditing] = useState<Row | null>(null);
+/** Preview → warn → save, shared with the Construction Management quick switches. */
+export function useFeatureSave(onSaved: () => void, confirm: ReturnType<typeof useConfirm>['confirm'], act: ReturnType<typeof useAction>) {
   const toast = useToast();
-  const { confirm, dialog } = useConfirm();
-  const act = useAction();
-  const labels = useMemo(() => new Map((data.data?.features ?? []).map((f) => [f.key, f.label])), [data.data]);
-  const labelOf = (k: string) => labels.get(k) ?? k;
-  const isSuper = Boolean(user?.roles.includes('SUPER_ADMIN'));
-
-  /** Preview → warn → save. Nothing changes until the admin confirms what will be affected. */
-  const save = async (row: Row, body: ReturnType<typeof toBody>) => {
+  const save = async (row: { key: string; label: string }, body: ReturnType<typeof toBody>) => {
     const p = await act.run(() => api.post<Preview>(`/admin/features/${row.key}/preview`, body));
     if (!p) return false;
     let extra: { confirm?: boolean; reason?: string } = {};
@@ -84,9 +74,26 @@ export function AdminFeatures() {
     if (!done) return false;
     if (done.preview.waitingFor.length) toast(`Saved. “${row.label}” stays inactive until ${done.preview.waitingFor.map((w) => w.label).join(', ')} ${done.preview.waitingFor.length > 1 ? 'are' : 'is'} switched on.`);
     else toast('Feature settings saved');
-    data.reload();
+    onSaved();
     return true;
   };
+
+  return { save };
+}
+
+export function AdminFeatures() {
+  const { user } = useAuth();
+  const data = useApi<Overview>('/admin/features');
+  const [tab, setTab] = useState<'MODULE' | 'FEATURE' | 'HISTORY' | 'MANAGERS'>('MODULE');
+  const [editing, setEditing] = useState<Row | null>(null);
+  const toast = useToast();
+  const { confirm, dialog } = useConfirm();
+  const act = useAction();
+  const labels = useMemo(() => new Map((data.data?.features ?? []).map((f) => [f.key, f.label])), [data.data]);
+  const labelOf = (k: string) => labels.get(k) ?? k;
+  const isSuper = Boolean(user?.roles.includes('SUPER_ADMIN'));
+
+  const { save } = useFeatureSave(data.reload, confirm, act);
 
   const toggle = (row: Row) => save(row, toBody({ ...toDraft(row.flag), enabled: !row.flag.enabled }));
 

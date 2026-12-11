@@ -6,6 +6,7 @@ import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, dateTime, label, money } from '../../lib/format';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, SampleTag, Select, Spinner, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { ConstructionSettingsEditor } from '../construction/Admin';
 import { ProductsTable } from '../vendor/Products';
 import { OrdersTable } from '../account/Orders';
 import { ROLES, ROLE_LABELS, type Role } from '@shared/roles';
@@ -400,6 +401,13 @@ export function AdminSettings() {
         <ErrorBox message={act.error} />
         {editable && <Button busy={act.busy} disabled={total !== 100} onClick={async () => { const ok = await act.run(() => api.put('/admin/settings', { ...s, paymentMethods: Object.fromEntries(Object.entries(s.paymentMethods).map(([k, m]) => [k, { enabled: m.enabled }])) })); if (ok) toast('Settings saved'); }}>Save settings</Button>}
       </fieldset>
+      {can('construction:manage') && (
+        <section className="mt-10 space-y-3">
+          <h2 className="text-lg font-bold text-navy-900">Construction marketplace: banner and navigation tab</h2>
+          <p className="text-sm text-slate-500">Upload the construction banner, set its text and button, and manage the Construction tab. Changes are saved in the database and published immediately. Service categories and featured vendors are under <Link className="text-brand-700 underline" to="/admin/construction?tab=landing">Construction management</Link>.</p>
+          <ConstructionSettingsEditor compact />
+        </section>
+      )}
     </div>
   );
 }

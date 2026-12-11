@@ -79,6 +79,14 @@ const AdminVendors = lazyNamed(() => import('./pages/admin/Admin'), 'AdminVendor
 const AdminCampaigns = lazyNamed(() => import('./pages/admin/Campaigns'), 'AdminCampaigns');
 const CampaignForm = lazyNamed(() => import('./pages/admin/Campaigns'), 'CampaignForm');
 const AdminFeatures = lazyNamed(() => import('./pages/admin/Features'), 'AdminFeatures');
+const ConstructionHome = lazyNamed(() => import('./pages/construction/Public'), 'ConstructionHome');
+const ConstructionVendors = lazyNamed(() => import('./pages/construction/Public'), 'ConstructionVendors');
+const PostRequirement = lazyNamed(() => import('./pages/construction/Public'), 'PostRequirement');
+const MyConstructionRequirements = lazyNamed(() => import('./pages/construction/Customer'), 'MyConstructionRequirements');
+const CustomerRequirementDetail = lazyNamed(() => import('./pages/construction/Customer'), 'CustomerRequirementDetail');
+const VendorConstruction = lazyNamed(() => import('./pages/construction/Vendor'), 'VendorConstruction');
+const VendorRequirementDetail = lazyNamed(() => import('./pages/construction/Vendor'), 'VendorRequirementDetail');
+const AdminConstruction = lazyNamed(() => import('./pages/construction/Admin'), 'AdminConstruction');
 const Notifications = lazy(() => import('./pages/shared/Notifications'));
 const Reports = lazy(() => import('./pages/shared/Reports'));
 
@@ -114,6 +122,9 @@ export default function App() {
         <Route path="product/:slug" element={<ProductDetail />} />
         <Route path="store/:slug" element={<StorePage />} />
         <Route path="compare" element={<Compare />} />
+        <Route path="construction" element={<ConstructionHome />} />
+        <Route path="construction/post" element={<PostRequirement />} />
+        <Route path="construction/vendors" element={<ConstructionVendors />} />
         <Route path="categories" element={<Categories />} />
         <Route path="bulk-procurement" element={<BulkProcurement />} />
         <Route path="suppliers" element={<FindSuppliers />} />
@@ -145,6 +156,8 @@ export default function App() {
         <Route path="reviews" element={<MyReviews />} />
         <Route path="addresses" element={<Addresses />} />
         <Route path="profile" element={<Profile />} />
+        <Route path="construction" element={<MyConstructionRequirements />} />
+        <Route path="construction/:id" element={<CustomerRequirementDetail />} />
       </Route>
       <Route element={dash('account')}>
         <Route path="notifications" element={<Notifications />} />
@@ -177,6 +190,8 @@ export default function App() {
         <Route path="purchase-orders" element={<PurchaseOrdersList scope="vendor" />} />
         <Route path="invoices" element={<Invoices vendorView />} />
         <Route path="finance" element={<VendorFinance />} />
+        <Route path="construction" element={<VendorConstruction />} />
+        <Route path="construction/:id" element={<VendorRequirementDetail />} />
       </Route>
 
       <Route path="finance" element={dash('finance', 'finance:manage')}>
@@ -214,6 +229,8 @@ export default function App() {
         <Route path="campaigns/new" element={<CampaignForm />} />
         <Route path="campaigns/:id" element={<CampaignForm />} />
         <Route path="features" element={<AdminFeatures />} />
+        <Route path="construction" element={<RequireAuth perm="construction:manage"><AdminConstruction /></RequireAuth>} />
+        <Route path="construction/requirements/:id" element={<RequireAuth perm="construction:manage"><CustomerRequirementDetail /></RequireAuth>} />
       </Route>
 
       <Route element={<PublicLayout />}>

@@ -26,6 +26,41 @@ Plan: [RELEASE_PLAN_v0.0.2.md](RELEASE_PLAN_v0.0.2.md).
   - New permissions `commission:manage` (Admin, Super Admin), `finance:payout` (Finance officer, Admin, Super Admin), `vendor:finance_own` (Vendor). New settings `finance` and `invoice`; optional COD charge to customers (default 0); product shipping weight.
   - Start-up migration seeds the platform commission rule and backfills earlier orders (historical commission, delivery records, ledger). Nothing is deleted.
 
+### Added (Construction Marketplace: simple requirement-and-quotation flow)
+- **System settings → Construction marketplace** (also under Admin → Construction management → Landing page; new permission `construction:manage`, held by Admin and Super Admin):
+  - desktop and mobile banner images uploaded from the computer (PNG/JPEG/WEBP up to 5 MB, through the existing secure upload), with preview, replace and remove;
+  - heading, description, two buttons with destinations (site path or https only), show/hide;
+  - Construction tab: show/hide, name and position;
+  - days vendors have to quote.
+  - Saved in the database (`settings/construction`) and live immediately.
+- **Construction tab** in the main navigation (desktop and mobile). Hidden when the tab is switched off or the construction module is off for the visitor.
+- **Landing page** `/construction`: admin banner, three admin-managed service categories (name, image, description, visibility, order), how it works, featured vendors. **Vendor directory** `/construction/vendors`.
+- **Post a Requirement** `/construction/post`: four plain-language steps (what you need → describe it → contact → review). Contact details are pre-filled for signed-in customers, optional fields stay optional, the draft survives signing in midway, and each requirement gets an ID `CR-YYYY-NNNNN`. Customers can edit until the first quotation, and cancel or close.
+- **Vendor → Construction Requirements**:
+  - vendors fill in a construction profile (services, districts) and an admin approves it after the business is verified;
+  - requirement list with 11 filters and search;
+  - details page, quotation form with an automatic total and optional PDF;
+  - vendors can edit a quotation (earlier versions are kept) or withdraw it.
+- **Customer → My construction requirements**:
+  - quotations with vendor name, verification, rating and time;
+  - side-by-side comparison and a link to the vendor profile;
+  - questions through the platform;
+  - accept or reject a quotation, close the requirement, mark it completed.
+  - The lowest price is never selected automatically.
+- **Privacy and contact reveal** (enforced in the API):
+  - vendors never receive the customer's name, phone, email, exact address or account id;
+  - phone numbers and emails typed into a requirement or into messages are refused;
+  - contact details and addresses are shared only after the customer accepts and the vendor confirms. A SHA-256 fingerprint of the accepted terms is stored, and every reveal and contact view is audit-logged.
+- **Admin → Construction management**:
+  - overview counts and quick feature switches (master, posting, quotations, privacy, revisions, contact sharing);
+  - all requirements, active and completed projects, all quotations;
+  - construction vendor approve, reject or suspend, and featured vendors;
+  - reported requirements (suspend, restore, mark handled);
+  - landing page editor and activity log.
+- Notifications for new matching requirements, new or revised quotations, selection, confirmation, decline and messages.
+- Contact reveal now depends only on vendor quotations (no longer on project contracts), so the simple flow can run on its own.
+- 8 new tests (102 in total).
+
 ### Added (Construction Marketplace, Phases 2–3)
 - **Printable documents** (`docs/print/`):
   - *Byapari Technical Documentation* (24 pages).

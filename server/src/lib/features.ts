@@ -9,8 +9,9 @@ import {
   ANONYMOUS_VIEWER, BLOCK_MESSAGES, CONSTRUCTION_KINDS, EMERGENCY_FEATURE, FEATURE_KEYS, ROOT_FEATURE,
   accessFor, computeStatuses, dependentsOf, type FeatureAccess, type FeatureAudience, type FeatureFlag, type FeatureViewer, type FlagMap,
 } from '../../../shared/features';
-import type { ConstructionProfile, ConstructionInvoice, ConstructionProject, Engagement } from '../../../shared/construction';
-import type { Requirement, User, Vendor } from '../../../shared/types';
+import type { ConstructionProfile, ConstructionInvoice, ConstructionProject } from '../../../shared/construction';
+import type { ConstructionAward, ConstructionRequirement } from '../../../shared/constructionMarket';
+import type { User, Vendor } from '../../../shared/types';
 import type { Settlement } from '../../../shared/finance';
 import { now } from './core';
 
@@ -96,19 +97,17 @@ export async function canManageFeatures(user: User | undefined) {
 
 export interface ImpactItem { label: string; count: number }
 
-const OPEN_REQUIREMENT = ['PUBLISHED', 'OPEN_FOR_BIDDING', 'CLOSING_SOON', 'CLOSED', 'UNDER_EVALUATION', 'NEGOTIATION', 'AWARD_PENDING_APPROVAL'];
-
-/** Live construction records, measured once. Construction requirements carry `vertical: 'CONSTRUCTION'`. */
+/** Live construction records, measured once. */
 async function liveCounts() {
-  const reqs = (await db().list<Requirement & { vertical?: string }>('requirements')).filter((r) => r.vertical === 'CONSTRUCTION');
-  const engagements = await db().list<Engagement>('engagements');
+  const reqs = await db().list<ConstructionRequirement>('constructionRequirements');
+  const awards = await db().list<ConstructionAward>('constructionAwards');
   const projects = await db().list<ConstructionProject>('constructionProjects');
   const invoices = await db().list<ConstructionInvoice>('constructionInvoices');
   const settlements = (await db().list<Settlement & { stream?: string }>('settlements')).filter((s) => s.stream === 'CONSTRUCTION');
   return {
-    openRequirements: { label: 'Open construction requirements', count: reqs.filter((r) => OPEN_REQUIREMENT.includes(r.status)).length },
-    engagements: { label: 'Accepted bids awaiting confirmation or agreement', count: engagements.filter((e) => ['SELECTED', 'VENDOR_CONFIRMED', 'AGREEMENT_ISSUED'].includes(e.status)).length },
-    projects: { label: 'Active construction projects', count: projects.filter((p) => ['ACTIVE', 'ON_HOLD', 'DISPUTED'].includes(p.status)).length },
+    openRequirements: { label: 'Open construction requirements', count: reqs.filter((r) => r.status === 'OPEN').length },
+    engagements: { label: 'Selected quotations awaiting vendor confirmation', count: awards.filter((e) => e.status === 'SELECTED').length },
+    projects: { label: 'Active construction projects', count: projects.filter((p) => ['ACTIVE', 'ON_HOLD', 'DISPUTED'].includes(p.status)).length + reqs.filter((r) => r.status === 'AWARDED').length },
     invoices: { label: 'Unpaid construction invoices', count: invoices.filter((i) => ['ISSUED', 'PARTIALLY_PAID'].includes(i.status)).length },
     settlements: { label: 'Construction settlements not yet paid', count: settlements.filter((s) => !['PAID', 'REJECTED'].includes(s.status)).length },
   };

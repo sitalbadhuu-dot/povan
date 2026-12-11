@@ -47,7 +47,7 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
 16. **Printable documents (11 Dec)** in `docs/print/`, each with its HTML source:
     - `Byapari-Technical-Documentation.pdf` (24 A4 pages);
     - `Construction-Marketplace-Handbook.pdf` (BYP-CM-HB-001 v1.0, 19 pages).
-17. **Construction Marketplace started (11 Dec), not yet committed.**
+17. **Construction Marketplace started (11 Dec)**, committed in `2db76d0`.
     - **Plan:** `docs/construction/PHASE1_ARCHITECTURE_AND_PLAN.md` has 13 phases. The owner approved the recommended defaults:
       - construction businesses are Vendors with a construction profile, not new global roles;
       - construction bidding reuses the procurement engine;
@@ -61,16 +61,26 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
       - 13 tests;
       - docs in `docs/construction/SCHEMA.md`.
     - **Next:** Phase 4 (construction landing page and admin landing-page builder).
+18. **Simplified construction marketplace (11 Dec), not yet committed.** Done on the owner's "simplify and improve" prompt.
+    - **Flow:** customers post a requirement in 4 easy steps; approved construction vendors quote; the customer accepts one; the vendor confirms; then both sides receive each other's contact details.
+    - **Decision:** it uses its own light collections (`constructionRequirements`, `constructionPrivate`, `constructionQuotes`, `constructionMessages`, `constructionAwards`), not the organisation procurement engine. Procurement needs a buyer organisation and approval chains, which ordinary customers do not have.
+    - **Code:**
+      - server: `shared/constructionMarket.ts`, `server/src/lib/constructionMarket.ts`, `server/src/routes/construction.ts`;
+      - web: `web/src/pages/construction/*` (Public, Customer, Vendor, Admin, common);
+      - tests: 8 in `server/test/construction.test.ts`.
+    - **Settings:** the banner and tab section is in System settings; the full editor is in Admin → Construction management.
+    - **Feature switches:** only a Super Admin or a feature manager can change them (Phase 3 rule). Ordinary Admins see them read-only.
+    - **Checked in a browser on scratch data:** post → vendor list → quotation → accept → confirm → contacts shown; banner upload and publish; tab on desktop and mobile.
 
 ## 3. Current status (honest)
 
 | Area | Status |
 |---|---|
 | Typecheck | Passes |
-| Automated tests | 94 / 94 pass (`server/test/`: api 18, qa 14, byapari 13, features 13, finance 11, hardening 9, calc 8, campaigns 8) |
-| Construction Marketplace | Phases 2–3 of 13 done: data model and Feature Management Center (all features off by default). No customer-facing construction pages yet |
+| Automated tests | 102 / 102 pass (`server/test/`: api 18, qa 14, byapari 13, features 13, finance 11, hardening 9, calc 8, campaigns 8, construction 8) |
+| Construction Marketplace | Simple requirement → quotation → selection → confirmation → contact-reveal flow complete and tested (automatically and in a browser on scratch data), with admin banner/tab/category settings and Construction management. All construction features are **off by default**: a Super Admin switches them on. Not built yet: project management after award, construction invoices/commission/settlements, legal agreement templates, reviews for construction work |
 | Marketplace finance (invoice, commission, ledger, delivery/COD, settlements, dashboards) | Complete and tested automatically and in a browser on scratch data. **Needs an accountant's review** of invoice wording, VAT on commission/delivery and the account mapping before real trading. Payouts are recorded manually; no automated bank/eSewa/Khalti transfer |
-| Production build | Passes (routes code-split; main chunk 364 kB) |
+| Production build | Passes (routes code-split; main chunk 367 kB) |
 | Campaign popups (admin manager + storefront popup) | Complete; tested automatically and in a browser |
 | Shopping, COD, bank transfer, vendors, procurement, orgs, admin, finance, reports | Complete and tested |
 | eSewa, Khalti | Code written, **never tested against the real services**: BLOCKED until merchant/sandbox keys are added |

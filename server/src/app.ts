@@ -22,6 +22,7 @@ import tickets from './routes/tickets';
 import campaigns from './routes/campaigns';
 import finance from './routes/finance';
 import features from './routes/features';
+import construction from './routes/construction';
 
 const APP_VERSION: string = (() => {
   try { return JSON.parse(fs.readFileSync(path.join(config.root, 'package.json'), 'utf8')).version; } catch { return 'unknown'; }
@@ -39,7 +40,7 @@ export function createApp() {
 
   app.get('/api/health', (_req, res) => res.json({ ok: true, version: APP_VERSION, dataMode: config.dataMode, authMode: config.authMode }));
   app.use('/api/auth', auth);
-  for (const router of [catalog, shop, vendors, orgs, files, requirements, bids, evaluation, fulfilment, tickets, campaigns, finance, features, admin]) app.use('/api', router);
+  for (const router of [catalog, shop, vendors, orgs, files, requirements, bids, evaluation, fulfilment, tickets, campaigns, finance, features, construction, admin]) app.use('/api', router);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 
   // Serve the built web app in production.

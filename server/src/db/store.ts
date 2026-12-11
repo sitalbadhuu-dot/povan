@@ -13,6 +13,8 @@ export const COLLECTIONS = [
   'featureFlags', 'constructionProfiles', 'teamMembers', 'qualifications', 'portfolioProjects', 'privateSites', 'engagements',
   'constructionProjects', 'projectMembers', 'milestones', 'progressReports', 'siteInspections', 'materialDeliveries', 'changeOrders', 'defectReports',
   'constructionInvoices', 'constructionPayments', 'constructionCommissionRules', 'agreementTemplates', 'agreementAcceptances', 'cmsBanners', 'cmsSections',
+  // Simple construction requirement-and-quotation marketplace.
+  'constructionRequirements', 'constructionPrivate', 'constructionQuotes', 'constructionMessages', 'constructionAwards',
 ] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 

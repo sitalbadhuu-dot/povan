@@ -65,6 +65,8 @@ export const PERMISSIONS = [
   'vendor:finance_own',
   // construction marketplace: change feature switches (Super Admin; other admins only when added as feature managers)
   'feature:manage',
+  // construction marketplace: banner, categories, requirements, quotations, construction vendors
+  'construction:manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

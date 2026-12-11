@@ -80,7 +80,7 @@ export const FEATURES: FeatureDef[] = [
   F('vendorBidding', 'Vendor bidding', 'Vendors submit quotations on construction requirements.', ['requirementPosting', 'anonymousBidding']),
   F('bidComparison', 'Bid comparison', 'Customers compare quotations side by side.', ['vendorBidding']),
   F('bidRevisions', 'Bid revisions', 'Vendors revise a quotation before the deadline.', ['vendorBidding']),
-  F('contactReveal', 'Contact reveal', 'Contact details are exchanged after bid acceptance and agreement confirmation by both parties.', ['vendorBidding', 'projectContracts'], true),
+  F('contactReveal', 'Contact reveal', 'Contact details are shared after the customer selects a quotation and the vendor confirms it.', ['vendorBidding'], true),
   F('directHiring', 'Direct professional hiring', 'Customers hire a professional directly without bidding.', ['engineers']),
   F('engineeringTeamRegistration', 'Engineering team registration', 'Engineering companies register team members.', ['engineeringTeams']),
   F('contractorRegistration', 'Contractor registration', '"Register as Contractor" sign-up.', ['contractors']),
