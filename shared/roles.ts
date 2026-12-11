@@ -63,6 +63,8 @@ export const PERMISSIONS = [
   'commission:manage',
   'finance:payout',
   'vendor:finance_own',
+  // construction marketplace: change feature switches (Super Admin; other admins only when added as feature managers)
+  'feature:manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -70,7 +72,7 @@ const BUYER: Permission[] = ['shop:buy', 'requirement:create', 'vendor:register'
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   SUPER_ADMIN: [...PERMISSIONS],
-  ADMIN: PERMISSIONS.filter((p) => p !== 'settings:manage'),
+  ADMIN: PERMISSIONS.filter((p) => p !== 'settings:manage' && p !== 'feature:manage'),
   // An individual customer acts as the buyer and approver of their own requirements.
   CUSTOMER: [...BUYER, 'award:approve', 'requirement:publish'],
   ORGANIZATION_ADMIN: [...BUYER, 'org:manage', 'requirement:publish', 'report:view'],

@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Construction Marketplace Handbook – BYP-CM-HB-001 v1.0</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm;
+    @bottom-left { content: "BYP-CM-HB-001 · Construction Marketplace Handbook v1.0"; font: 8pt "Segoe UI", Arial, sans-serif; color: #718096; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt "Segoe UI", Arial, sans-serif; color: #718096; }
+  }
+  @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+  :root { --navy: #173B65; --blue: #2878B5; --red: #DC4545; --ink: #263445; --muted: #718096; --line: #D5DCE6; --soft: #F2F5F9; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 9.6pt/1.45 "Segoe UI", Arial, sans-serif; color: var(--ink); }
+  h1, h2, h3, h4 { color: var(--navy); line-height: 1.2; break-after: avoid; }
+  h1 { font-size: 21pt; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 2.5pt solid var(--red); }
+  h2 { font-size: 13.5pt; margin: 7mm 0 2.5mm; }
+  h3 { font-size: 11pt; margin: 5mm 0 2mm; color: var(--blue); }
+  h4 { font-size: 9.8pt; margin: 3.5mm 0 1.5mm; }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 2.6mm; padding-left: 5.5mm; }
+  li { margin-bottom: 0.8mm; }
+  code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.6pt; }
+  code { background: var(--soft); padding: 0 1mm; border-radius: 1mm; }
+  .chapter { break-before: page; }
+  .lead { font-size: 10.6pt; color: #3c4b5e; }
+  .muted { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 8.7pt; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th { background: var(--navy); color: #fff; text-align: left; font-weight: 600; padding: 1.6mm 2mm; }
+  td { border-bottom: 0.6pt solid var(--line); padding: 1.4mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #F8FAFC; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  table.wrap td.path { white-space: normal; }
+  td.path { font-family: Consolas, monospace; font-size: 8.2pt; white-space: nowrap; color: var(--navy); }
+  .figure { break-inside: avoid; margin: 3mm 0 5mm; border: 0.6pt solid var(--line); border-radius: 2mm; padding: 3mm; }
+  .figure svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 8.3pt; color: var(--muted); margin-top: 2mm; text-align: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; }
+  .card { border: 0.6pt solid var(--line); border-radius: 2mm; padding: 3mm; break-inside: avoid; background: #fff; }
+  .card h4 { margin-top: 0; }
+  .kpi { border-left: 2.5pt solid var(--blue); background: var(--soft); padding: 2.4mm 3mm; border-radius: 0 2mm 2mm 0; }
+  .kpi b { display: block; font-size: 15pt; color: var(--navy); }
+  .kpi span { font-size: 8.3pt; color: var(--muted); }
+  .note { border-left: 2.5pt solid #E9A23B; background: #FFF8EC; padding: 2.4mm 3mm; margin: 2mm 0 4mm; break-inside: avoid; }
+  .tag { display: inline-block; font-size: 7.6pt; font-weight: 600; padding: 0.3mm 1.6mm; border-radius: 3mm; margin-right: 1mm; }
+  .t-done { background: #E3F4EA; color: #1C7A45; } .t-block { background: #FDECEC; color: #B42318; } .t-part { background: #FFF3DF; color: #9A5B00; }
+  /* cover */
+  .cover { page: cover; height: 297mm; position: relative; background: var(--navy); color: #fff; overflow: hidden; }
+  .cover .band { position: absolute; left: 0; right: 0; bottom: 0; height: 92mm; background: #fff; }
+  .cover .inner { position: absolute; left: 22mm; right: 22mm; top: 40mm; }
+  .cover .logo { display: inline-flex; align-items: center; gap: 4mm; font-size: 20pt; font-weight: 700; }
+  .cover .logo i { display: inline-grid; place-items: center; width: 13mm; height: 13mm; background: var(--red); border-radius: 3mm; font-style: normal; font-size: 18pt; }
+  .cover h1 { color: #fff; border: 0; font-size: 31pt; margin: 22mm 0 4mm; padding: 0; }
+  .cover .sub { font-size: 13pt; color: #C9D6E6; max-width: 150mm; }
+  .cover .meta { position: absolute; left: 22mm; right: 22mm; bottom: 22mm; color: var(--ink); font-size: 9.5pt; }
+  .cover .meta table { font-size: 9.5pt; }
+  .cover .meta td { border: 0; background: none !important; padding: 1mm 0; }
+  .cover .meta td:first-child { color: var(--muted); width: 45mm; }
+  .cover .stripe { position: absolute; left: 22mm; bottom: 100mm; width: 40mm; height: 2.5mm; background: var(--red); }
+  /* contents */
+  .toc { columns: 1; }
+  .toc a { color: var(--ink); text-decoration: none; }
+  .toc ol { list-style: none; padding: 0; margin: 0; }
+  .toc > ol > li { margin: 2.2mm 0; font-weight: 600; color: var(--navy); font-size: 10.5pt; }
+  .toc ol ol { margin: 1mm 0 0 7mm; font-weight: 400; font-size: 9.2pt; color: var(--ink); }
+  .toc ol ol li { margin: 0.6mm 0; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5mm; margin-bottom: 4mm; }
+  .fcard { position: relative; border: 0.6pt solid var(--line); border-top: 2.5pt solid var(--blue); border-radius: 2mm; padding: 2.4mm 2.6mm; break-inside: avoid; background: #fff; min-height: 19mm; }
+  .fcard.root { border-top-color: var(--navy); background: var(--soft); }
+  .fcard b { display: block; color: var(--navy); font-size: 8.8pt; line-height: 1.25; margin-bottom: 1mm; }
+  .fcard span { font-size: 7.9pt; color: #4a596c; line-height: 1.3; display: block; }
+  .fcard em.crit { display: inline-block; margin-top: 1mm; font-style: normal; font-size: 6.8pt; font-weight: 700; color: #B42318; background: #FDECEC; padding: 0.2mm 1.4mm; border-radius: 2mm; }
+  .aud { border-radius: 2mm; padding: 2.2mm; text-align: center; font-weight: 600; font-size: 8.8pt; break-inside: avoid; }
+  .a1 { background: #173B65; color: #fff; } .a2 { background: #E3F4EA; color: #1C7A45; } .a3 { background: #FFF3DF; color: #9A5B00; }
+  .dot { display: inline-block; width: 3mm; height: 3mm; border-radius: 50%; margin-right: 1.5mm; vertical-align: -0.3mm; }
+  .rule { border: 0.6pt solid var(--line); border-radius: 2mm; padding: 3mm; break-inside: avoid; position: relative; padding-left: 13mm; min-height: 22mm; }
+  .rule b { position: absolute; left: 3mm; top: 3mm; width: 7mm; height: 7mm; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: 10pt; }
+  .rule h4 { margin: 0 0 1mm; }
+  td.c, th.c { text-align: center; } td.y { color: #1C7A45; font-weight: 600; } td.n { color: #B42318; }
+  table.sign td { height: 11mm; }
+  table.check td:first-child { font-size: 12pt; text-align: center; }
+</style>
+
+</head>
+<body>
+<!-- ═════════════ COVER ═════════════ -->
+<section class="cover">
+  <div class="inner">
+    <div class="logo"><i>B</i>Byapari</div>
+    <h1>Construction Marketplace Handbook</h1>
+    <div class="sub">How the construction marketplace is planned, what has been built, and how the Marketplace Feature Management center works. Phases 1–3 of 13.</div>
+  </div>
+  <div class="band"></div>
+  <div class="stripe"></div>
+  <div class="meta">
+    <table>
+      <tr><td>Document number</td><td><b>BYP-CM-HB-001</b></td></tr>
+      <tr><td>Version</td><td>1.0 (first issue)</td></tr>
+      <tr><td>Date of issue</td><td>11 December 2026</td></tr>
+      <tr><td>Scope</td><td>Phase 1 plan · Phase 2 data model · Phase 3 Feature Management center</td></tr>
+      <tr><td>Classification</td><td>Internal – project file</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ═════════════ DOCUMENT CONTROL ═════════════ -->
+<section class="chapter">
+  <h1>Document control</h1>
+  <table>
+    <thead><tr><th style="width:30%">Item</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td>Title</td><td>Construction Marketplace Handbook – Feature Management and Foundation</td></tr>
+      <tr><td>Document number</td><td>BYP-CM-HB-001</td></tr>
+      <tr><td>Project</td><td>Byapari marketplace – Construction Marketplace extension</td></tr>
+      <tr><td>Repository</td><td>github.com/sitalbadhuu-dot/povan (branch <span class="mono">main</span>)</td></tr>
+      <tr><td>Source files described</td><td><span class="mono">shared/features.ts</span>, <span class="mono">shared/construction.ts</span>, <span class="mono">server/src/lib/features.ts</span>, <span class="mono">server/src/routes/features.ts</span>, <span class="mono">web/src/pages/admin/Features.tsx</span>, <span class="mono">server/test/features.test.ts</span></td></tr>
+      <tr><td>Related documents</td><td><span class="mono">docs/construction/PHASE1_ARCHITECTURE_AND_PLAN.md</span>, <span class="mono">docs/construction/SCHEMA.md</span>, <span class="mono">docs/print/Byapari-Technical-Documentation.pdf</span></td></tr>
+      <tr><td>Retention</td><td>Keep with the project records; replace when a new version is issued.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Revision history</h2>
+  <table>
+    <thead><tr><th style="width:12%">Version</th><th style="width:20%">Date</th><th>Change</th></tr></thead>
+    <tbody>
+      <tr><td>1.0</td><td>11 Dec 2026</td><td>First issue: plan (Phase 1), data model (Phase 2), Feature Management center (Phase 3).</td></tr>
+      <tr><td>&nbsp;</td><td></td><td></td></tr>
+      <tr><td>&nbsp;</td><td></td><td></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Review and approval</h2>
+  <table class="sign">
+    <thead><tr><th style="width:24%">Role</th><th style="width:28%">Name</th><th style="width:28%">Signature</th><th>Date</th></tr></thead>
+    <tbody>
+      <tr><td>Prepared by</td><td></td><td></td><td></td></tr>
+      <tr><td>Reviewed by</td><td></td><td></td><td></td></tr>
+      <tr><td>Approved by (owner)</td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+
+</section>
+
+<section class="chapter">
+  <h1>Contents</h1>
+  <div class="toc">
+    <ol>
+      <li>1. Overview and progress</li>
+      <li>2. How the construction marketplace fits into Byapari</li>
+      <li>3. Features included</li>
+      <li>4. Feature dependency map</li>
+      <li>5. How the system decides whether a feature is on</li>
+      <li>6. Visibility and roles</li>
+      <li>7. Administrator guide</li>
+      <li>8. What happens when a feature is switched off</li>
+      <li>9. Customer privacy and contact reveal (planned design)</li>
+      <li>10. Data model</li>
+      <li>11. Security, permissions and audit</li>
+      <li>12. Testing and verification</li>
+      <li>13. Roadmap and decisions</li>
+      <li>Appendix: glossary and filing checklist</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ═════════════ 1 ═════════════ -->
+<section class="chapter">
+  <h1>1. Overview and progress</h1>
+  <p class="lead">The Construction Marketplace adds construction materials, material bidding, engineers, architects, contractors, labour teams, complete project bidding, project management, construction billing, commission, settlements and legal agreements to the existing Byapari website. It is built <b>inside</b> the current site, reusing its accounts, vendors, bidding engine, files, finance and audit systems.</p>
+  <p>Work is delivered in 13 phases. Each phase is tested on its own before the next starts, and every phase must leave the existing shop and procurement working.</p>
+
+  <div class="figure">
+    <svg viewBox="0 0 720 170" xmlns="http://www.w3.org/2000/svg">
+      <g font-size="9.6" text-anchor="middle">
+        <!-- 13 phase chips -->
+        <g id="p">
+          <rect x="5" y="20" width="50" height="44" rx="6" fill="#219653"/><text x="30" y="40" fill="#fff" font-weight="700">1</text><text x="30" y="54" fill="#fff">Plan</text>
+          <rect x="60" y="20" width="50" height="44" rx="6" fill="#219653"/><text x="85" y="40" fill="#fff" font-weight="700">2</text><text x="85" y="54" fill="#fff">Schema</text>
+          <rect x="115" y="20" width="50" height="44" rx="6" fill="#219653"/><text x="140" y="40" fill="#fff" font-weight="700">3</text><text x="140" y="54" fill="#fff">Features</text>
+          <rect x="170" y="20" width="50" height="44" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="195" y="40" fill="#173B65" font-weight="700">4</text><text x="195" y="54" fill="#173B65">Landing</text>
+          <rect x="225" y="20" width="50" height="44" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="250" y="40" fill="#173B65" font-weight="700">5</text><text x="250" y="54" fill="#173B65">Materials</text>
+          <rect x="280" y="20" width="50" height="44" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="305" y="40" fill="#173B65" font-weight="700">6</text><text x="305" y="54" fill="#173B65">Engineers</text>
+          <rect x="335" y="20" width="50" height="44" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="360" y="40" fill="#173B65" font-weight="700">7</text><text x="360" y="54" fill="#173B65">Contractors</text>
+          <rect x="390" y="20" width="50" height="44" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="415" y="40" fill="#173B65" font-weight="700">8</text><text x="415" y="54" fill="#173B65">Privacy</text>
+          <rect x="445" y="20" width="50" height="44" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="470" y="40" fill="#173B65" font-weight="700">9</text><text x="470" y="54" fill="#173B65">Projects</text>
+          <rect x="500" y="20" width="50" height="44" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="525" y="40" fill="#173B65" font-weight="700">10</text><text x="525" y="54" fill="#173B65">Contracts</text>
+          <rect x="555" y="20" width="50" height="44" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="580" y="40" fill="#173B65" font-weight="700">11</text><text x="580" y="54" fill="#173B65">Payouts</text>
+          <rect x="610" y="20" width="50" height="44" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="635" y="40" fill="#173B65" font-weight="700">12</text><text x="635" y="54" fill="#173B65">Security</text>
+          <rect x="665" y="20" width="50" height="44" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="690" y="40" fill="#173B65" font-weight="700">13</text><text x="690" y="54" fill="#173B65">Deploy</text>
+        </g>
+      </g>
+      <rect x="5" y="84" width="710" height="12" rx="6" fill="#E6EBF2"/>
+      <rect x="5" y="84" width="160" height="12" rx="6" fill="#219653"/>
+      <text x="5" y="116" font-size="11" fill="#263445"><tspan font-weight="700">3 of 13 phases complete.</tspan> Foundation in place: plan, data model and the Feature Management center.</text>
+      <rect x="5" y="132" width="14" height="14" rx="3" fill="#219653"/><text x="25" y="143" font-size="10" fill="#263445">Done and tested</text>
+      <rect x="130" y="132" width="14" height="14" rx="3" fill="#EEF4FB" stroke="#2878B5"/><text x="150" y="143" font-size="10" fill="#263445">Planned</text>
+    </svg>
+    <div class="caption">Figure 1 – Phase progress</div>
+  </div>
+
+  <h2>Status at a glance</h2>
+  <div class="grid3" style="grid-template-columns: repeat(4, 1fr);">
+    <div class="kpi"><b>41</b><span>switchable modules and features</span></div>
+    <div class="kpi"><b>22</b><span>new data collections (69 total)</span></div>
+    <div class="kpi"><b>94 / 94</b><span>automated tests passing</span></div>
+    <div class="kpi"><b>Off</b><span>every construction feature by default</span></div>
+  </div>
+  <div class="note"><b>Important:</b> customers cannot see anything of the construction marketplace yet. The pages they will use are built from Phase 4 onwards. What exists now is the foundation: the data model and the control center that decides which construction features are switched on, for whom, and when.</div>
+
+  <h2>What this handbook covers</h2>
+  <ul>
+    <li>The plan and how the construction marketplace reuses the existing website.</li>
+    <li>Every feature that can be switched on or off, and how features depend on each other.</li>
+    <li>Step-by-step instructions for administrators.</li>
+    <li>The planned customer-privacy workflow, the data model, security, tests and the roadmap.</li>
+  </ul>
+</section>
+
+<!-- ═════════════ 2 ═════════════ -->
+<section class="chapter">
+  <h1>2. How the construction marketplace fits into Byapari</h1>
+  <p>Byapari already has most of the engines a construction marketplace needs. The construction marketplace is a new layer on top of them, not a separate application. This keeps one sign-in, one vendor verification, one ledger and one audit log.</p>
+  <div class="figure">
+    <svg viewBox="0 0 720 330" xmlns="http://www.w3.org/2000/svg">
+      <rect x="10" y="10" width="700" height="110" rx="10" fill="#FFF3DF" stroke="#E9A23B"/>
+      <text x="26" y="34" font-size="13" font-weight="700" fill="#173B65">New: Construction Marketplace layer</text>
+      <g font-size="10.5" text-anchor="middle" fill="#263445">
+        <rect x="26" y="46" width="128" height="30" rx="6" fill="#fff" stroke="#E9A23B"/><text x="90" y="65">Feature control center ✓</text>
+        <rect x="164" y="46" width="128" height="30" rx="6" fill="#fff" stroke="#E9A23B"/><text x="228" y="65">Landing page &amp; CMS</text>
+        <rect x="302" y="46" width="128" height="30" rx="6" fill="#fff" stroke="#E9A23B"/><text x="366" y="65">Construction profiles</text>
+        <rect x="440" y="46" width="128" height="30" rx="6" fill="#fff" stroke="#E9A23B"/><text x="504" y="65">Contact reveal</text>
+        <rect x="578" y="46" width="118" height="30" rx="6" fill="#fff" stroke="#E9A23B"/><text x="637" y="65">Projects</text>
+        <rect x="26" y="82" width="128" height="30" rx="6" fill="#fff" stroke="#E9A23B"/><text x="90" y="101">Construction quotes</text>
+        <rect x="164" y="82" width="128" height="30" rx="6" fill="#fff" stroke="#E9A23B"/><text x="228" y="101">Construction invoices</text>
+        <rect x="302" y="82" width="128" height="30" rx="6" fill="#fff" stroke="#E9A23B"/><text x="366" y="101">Construction commission</text>
+        <rect x="440" y="82" width="128" height="30" rx="6" fill="#fff" stroke="#E9A23B"/><text x="504" y="101">Agreements</text>
+        <rect x="578" y="82" width="118" height="30" rx="6" fill="#fff" stroke="#E9A23B"/><text x="637" y="101">Admin dashboard</text>
+      </g>
+      <g stroke="#5B6B80" stroke-width="1.4"><line x1="180" y1="122" x2="180" y2="150"/><line x1="360" y1="122" x2="360" y2="150"/><line x1="540" y1="122" x2="540" y2="150"/></g>
+      <text x="370" y="142" font-size="10" fill="#5B6B80">reuses</text>
+      <rect x="10" y="152" width="700" height="120" rx="10" fill="#EEF4FB" stroke="#2878B5"/>
+      <text x="26" y="176" font-size="13" font-weight="700" fill="#173B65">Existing Byapari engines (unchanged behaviour)</text>
+      <g font-size="10.5" text-anchor="middle" fill="#263445">
+        <rect x="26" y="188" width="128" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="90" y="207">Accounts &amp; sign-in</text>
+        <rect x="164" y="188" width="128" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="228" y="207">Vendors &amp; verification</text>
+        <rect x="302" y="188" width="128" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="366" y="207">Catalog &amp; checkout</text>
+        <rect x="440" y="188" width="128" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="504" y="207">Sealed bidding engine</text>
+        <rect x="578" y="188" width="118" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="637" y="207">Secure files</text>
+        <rect x="26" y="226" width="128" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="90" y="245">Ledger &amp; settlements</text>
+        <rect x="164" y="226" width="128" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="228" y="245">PDFs &amp; exports</text>
+        <rect x="302" y="226" width="128" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="366" y="245">Banner scheduling</text>
+        <rect x="440" y="226" width="128" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="504" y="245">Notifications &amp; email</text>
+        <rect x="578" y="226" width="118" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="637" y="245">Audit &amp; tickets</text>
+      </g>
+      <rect x="10" y="284" width="700" height="38" rx="10" fill="#E3F4EA" stroke="#219653"/>
+      <text x="360" y="308" font-size="11.5" text-anchor="middle" fill="#173B65" font-weight="700">One storage layer · 69 collections · local file or Cloud Firestore</text>
+    </svg>
+    <div class="caption">Figure 2 – The construction layer reuses the existing engines (✓ = built)</div>
+  </div>
+
+  <h2>Key design decisions (approved by the owner)</h2>
+  <table>
+    <thead><tr><th style="width:30%">Decision</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td>Construction businesses are Vendors</td><td>Suppliers, engineers, firms, contractors and labour teams register as vendors and add a <i>construction profile</i> (kind, disciplines, team, qualifications). No new global user roles; existing permissions stay as they are.</td></tr>
+      <tr><td>Reuse the bidding engine</td><td>Construction requirements and quotations use the existing sealed-bid engine, so deadlines on the server clock, sealed bids, revision history and "admins cannot change bids" apply automatically.</td></tr>
+      <tr><td>Money flow</td><td>First release records project payments and invoices the platform commission. Collecting customer money and paying contractors later (escrow-style) waits for legal advice.</td></tr>
+      <tr><td>Agreements</td><td>Click-to-accept with a typed full name, storing a fingerprint (SHA-256) of the exact text, time, IP address and device. Templates are marked as drafts until reviewed by a Nepal legal professional.</td></tr>
+      <tr><td>Professional registration</td><td>Nepal Engineering Council registration numbers are collected and checked manually by an admin; badges appear only after that check.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═════════════ 3 ═════════════ -->
+<section class="chapter">
+  <h1>3. Features included</h1>
+  <p>The Feature Management center controls <b>41 items</b>: 20 main modules and 21 individual features, plus a global emergency stop. Items marked <span class="tag t-block">Critical</span> are financial or contractual: switching them off needs a confirmation and a written reason.</p>
+
+  <h2>3.1 Main modules (20)</h2>
+  <div class="grid4">
+    <div class="fcard root"><b>Construction Marketplace</b><span>The whole construction section. Everything else depends on it.</span><em class="crit">Critical</em></div>
+    <div class="fcard"><b>Construction Material Marketplace</b><span>Material categories and listings.</span></div>
+    <div class="fcard"><b>Material Bidding</b><span>Customers post material needs; suppliers bid.</span></div>
+    <div class="fcard"><b>Engineering Professionals</b><span>Individual engineers and professionals.</span></div>
+    <div class="fcard"><b>Engineering Companies</b><span>Engineering firms with several members.</span></div>
+    <div class="fcard"><b>Engineering Teams</b><span>Members under an engineering company.</span></div>
+    <div class="fcard"><b>Architects and Designers</b><span>Architects, interior and landscape designers.</span></div>
+    <div class="fcard"><b>Contractor Marketplace</b><span>Contractor profiles, directory, dashboards.</span></div>
+    <div class="fcard"><b>General Contractors</b><span>General and turnkey contractors.</span></div>
+    <div class="fcard"><b>Construction Companies</b><span>Construction companies.</span></div>
+    <div class="fcard"><b>Subcontractors</b><span>Specialist subcontractors.</span></div>
+    <div class="fcard"><b>Skilled Labour Teams</b><span>Labour contractors and teams.</span></div>
+    <div class="fcard"><b>Project Team Builder</b><span>Customers assemble a professional team.</span></div>
+    <div class="fcard"><b>Project Management</b><span>Project dashboards after a contract.</span></div>
+    <div class="fcard"><b>Construction Invoicing</b><span>Material, labour, milestone, project invoices.</span><em class="crit">Critical</em></div>
+    <div class="fcard"><b>Construction Commission</b><span>Separate from shop commission.</span><em class="crit">Critical</em></div>
+    <div class="fcard"><b>Vendor Settlements</b><span>Construction statements and payouts.</span><em class="crit">Critical</em></div>
+    <div class="fcard"><b>Legal Agreements</b><span>Templates, versions, acceptances.</span><em class="crit">Critical</em></div>
+    <div class="fcard"><b>Reviews and Ratings</b><span>Vendor and professional reviews.</span></div>
+    <div class="fcard"><b>Banner Management</b><span>Hero slides and landing sections.</span></div>
+  </div>
+
+  <h2>3.2 Individual features (21)</h2>
+  <table>
+    <thead><tr><th style="width:32%">Feature</th><th>What it controls</th></tr></thead>
+    <tbody>
+      <tr><td>Customer requirement posting</td><td>Customers post construction requirements.</td></tr>
+      <tr><td>Anonymous bidding <span class="tag t-block">Critical</span></td><td>Customer identity and exact site hidden from vendors. Bidding cannot run without it.</td></tr>
+      <tr><td>Vendor bidding</td><td>Vendors submit quotations.</td></tr>
+      <tr><td>Bid comparison</td><td>Customers compare quotations side by side.</td></tr>
+      <tr><td>Bid revisions</td><td>Vendors revise a quotation before the deadline.</td></tr>
+      <tr><td>Contact reveal <span class="tag t-block">Critical</span></td><td>Contact details exchanged after acceptance and agreement by both parties.</td></tr>
+      <tr><td>Direct professional hiring</td><td>Hire a professional without bidding.</td></tr>
+      <tr><td>Engineering team registration</td><td>Companies register team members.</td></tr>
+      <tr><td>Contractor registration</td><td>"Register as Contractor" sign-up.</td></tr>
+      <tr><td>Contractor bidding</td><td>Contractors quote for projects and specialist work.</td></tr>
+      <tr><td>BOQ upload</td><td>Bill of quantities on requirements and quotations.</td></tr>
+      <tr><td>Project file upload</td><td>Drawings and documents inside a project.</td></tr>
+      <tr><td>Site inspection requests</td><td>Inspection requests and records.</td></tr>
+      <tr><td>Project milestone tracking</td><td>Stages and custom milestones.</td></tr>
+      <tr><td>Progress photographs</td><td>Photos on progress reports.</td></tr>
+      <tr><td>Payment milestones <span class="tag t-block">Critical</span></td><td>Payment requests and confirmations per milestone.</td></tr>
+      <tr><td>Project contracts <span class="tag t-block">Critical</span></td><td>Project agreements accepted by customer and vendor.</td></tr>
+      <tr><td>PDF generation</td><td>Downloadable construction PDFs.</td></tr>
+      <tr><td>Commission calculation <span class="tag t-block">Critical</span></td><td>Commission snapshots on construction invoices.</td></tr>
+      <tr><td>Automated settlement statements</td><td>Scheduled statements (never pays anything).</td></tr>
+      <tr><td>Submitting reviews and ratings</td><td>Customers write reviews after a project.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3.3 Settings available on every item</h2>
+  <div class="grid3">
+    <div class="card"><h4>On / off switch</h4>Stored on the server; off by default.</div>
+    <div class="card"><h4>Status</h4>Active, Off, Waiting (for a dependency), Scheduled, Ended, Unavailable or Emergency stop.</div>
+    <div class="card"><h4>Visibility</h4>Everyone, signed-in users, approved vendors, selected roles, hidden from navigation, temporarily unavailable.</div>
+    <div class="card"><h4>Roles allowed</h4>Any of 11 audiences (section 6).</div>
+    <div class="card"><h4>Schedule</h4>Optional activation and deactivation date and time.</div>
+    <div class="card"><h4>Configuration</h4>Up to 30 named settings per module (text, number, yes/no).</div>
+  </div>
+</section>
+
+<!-- ═════════════ 4 ═════════════ -->
+<section class="chapter">
+  <h1>4. Feature dependency map</h1>
+  <p>Some features only make sense when another one is working. If a feature it depends on is off, a feature stays inactive and shows <b>Waiting – needs …</b>. Every feature also depends on the main <b>Construction Marketplace</b> switch.</p>
+  <div class="figure">
+    <svg viewBox="0 0 720 500" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="dm" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="#5B6B80"/></marker></defs>
+      <rect x="250" y="8" width="220" height="34" rx="8" fill="#173B65"/><text x="360" y="30" font-size="12" text-anchor="middle" fill="#fff" font-weight="700">Construction Marketplace (root)</text>
+      <text x="360" y="58" font-size="9.5" text-anchor="middle" fill="#5B6B80">every item below also requires the root · "needs …" = depends on an item in another column</text>
+      <g font-size="9.6" text-anchor="middle" fill="#263445">
+        <text x="95" y="84" font-size="10.5" font-weight="700" fill="#173B65">Bidding</text>
+        <rect x="20" y="94" width="72" height="34" rx="5" fill="#EEF4FB" stroke="#2878B5"/><text x="56" y="108">Requirement</text><text x="56" y="121">posting</text>
+        <rect x="98" y="94" width="72" height="34" rx="5" fill="#FDECEC" stroke="#DC4545"/><text x="134" y="108">Anonymous</text><text x="134" y="121">bidding</text>
+        <rect x="20" y="150" width="150" height="26" rx="5" fill="#EEF4FB" stroke="#2878B5"/><text x="95" y="167">Vendor bidding</text>
+        <rect x="20" y="198" width="72" height="26" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="56" y="215">Comparison</text>
+        <rect x="98" y="198" width="72" height="26" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="134" y="215">Revisions</text>
+        <rect x="20" y="246" width="150" height="34" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="95" y="260">BOQ upload</text><text x="95" y="273" font-size="8.6" fill="#5B6B80">needs Requirement posting</text>
+        <rect x="20" y="290" width="150" height="34" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="95" y="304">Material Bidding</text><text x="95" y="317" font-size="8.6" fill="#5B6B80">needs Vendor bidding + Materials</text>
+        <rect x="20" y="334" width="150" height="34" rx="5" fill="#FDECEC" stroke="#DC4545"/><text x="95" y="348">Contact reveal</text><text x="95" y="361" font-size="8.6" fill="#5B6B80">needs Vendor bidding + Contracts</text>
+
+        <text x="275" y="84" font-size="10.5" font-weight="700" fill="#173B65">Professionals &amp; contractors</text>
+        <rect x="200" y="94" width="150" height="26" rx="5" fill="#EEF4FB" stroke="#2878B5"/><text x="275" y="111">Engineering Professionals</text>
+        <rect x="200" y="132" width="150" height="26" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="275" y="149">Direct hiring</text>
+        <rect x="200" y="176" width="150" height="26" rx="5" fill="#EEF4FB" stroke="#2878B5"/><text x="275" y="193">Engineering Companies</text>
+        <rect x="200" y="214" width="150" height="26" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="275" y="231">Engineering Teams</text>
+        <rect x="200" y="252" width="150" height="26" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="275" y="269">Team registration</text>
+        <rect x="200" y="296" width="150" height="26" rx="5" fill="#EEF4FB" stroke="#2878B5"/><text x="275" y="313">Contractor Marketplace</text>
+        <rect x="200" y="334" width="72" height="40" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="236" y="349" font-size="8.8">General, Cos,</text><text x="236" y="362" font-size="8.8">Sub, Labour</text>
+        <rect x="278" y="334" width="72" height="40" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="314" y="349" font-size="8.8">Contractor</text><text x="314" y="362" font-size="8.8">registration</text>
+        <rect x="200" y="394" width="150" height="34" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="275" y="408">Contractor bidding</text><text x="275" y="421" font-size="8.6" fill="#5B6B80">needs Vendor bidding</text>
+
+        <text x="455" y="84" font-size="10.5" font-weight="700" fill="#173B65">Projects &amp; contracts</text>
+        <rect x="380" y="94" width="150" height="26" rx="5" fill="#EEF4FB" stroke="#2878B5"/><text x="455" y="111">Project Management</text>
+        <rect x="380" y="132" width="72" height="34" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="416" y="146" font-size="8.8">Milestone</text><text x="416" y="159" font-size="8.8">tracking</text>
+        <rect x="458" y="132" width="72" height="34" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="494" y="146" font-size="8.8">File upload,</text><text x="494" y="159" font-size="8.8">Inspections</text>
+        <rect x="380" y="186" width="72" height="34" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="416" y="200" font-size="8.8">Progress</text><text x="416" y="213" font-size="8.8">photos</text>
+        <rect x="458" y="186" width="72" height="34" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="494" y="200" font-size="8.8">Team</text><text x="494" y="213" font-size="8.8">Builder</text>
+        <text x="494" y="232" font-size="8.4" fill="#5B6B80">needs Engineers</text>
+        <rect x="380" y="252" width="150" height="26" rx="5" fill="#FDECEC" stroke="#DC4545"/><text x="455" y="269">Legal Agreements</text>
+        <rect x="380" y="296" width="150" height="34" rx="5" fill="#FDECEC" stroke="#DC4545"/><text x="455" y="310">Project contracts</text><text x="455" y="323" font-size="8.6" fill="#5B6B80">needs Project Management</text>
+
+        <text x="632" y="84" font-size="10.5" font-weight="700" fill="#173B65">Money &amp; other</text>
+        <rect x="560" y="94" width="145" height="26" rx="5" fill="#FDECEC" stroke="#DC4545"/><text x="632" y="111">Invoicing</text>
+        <rect x="560" y="132" width="145" height="26" rx="5" fill="#FDECEC" stroke="#DC4545"/><text x="632" y="149">Commission</text>
+        <rect x="560" y="170" width="70" height="40" rx="5" fill="#FDECEC" stroke="#DC4545"/><text x="595" y="186" font-size="8.8">Commission</text><text x="595" y="199" font-size="8.8">calculation</text>
+        <rect x="635" y="170" width="70" height="40" rx="5" fill="#FDECEC" stroke="#DC4545"/><text x="670" y="186" font-size="8.8">Vendor</text><text x="670" y="199" font-size="8.8">Settlements</text>
+        <rect x="635" y="230" width="70" height="40" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="670" y="246" font-size="8.8">Auto</text><text x="670" y="259" font-size="8.8">statements</text>
+        <rect x="560" y="290" width="145" height="34" rx="5" fill="#FDECEC" stroke="#DC4545"/><text x="632" y="304">Payment milestones</text><text x="632" y="317" font-size="8.6" fill="#5B6B80">needs Invoicing + Milestones</text>
+        <rect x="560" y="340" width="145" height="26" rx="5" fill="#EEF4FB" stroke="#2878B5"/><text x="632" y="357">Reviews and Ratings</text>
+        <rect x="560" y="378" width="145" height="26" rx="5" fill="#fff" stroke="#9FB6CF"/><text x="632" y="395">Submitting reviews</text>
+        <rect x="560" y="418" width="145" height="34" rx="5" fill="#EEF4FB" stroke="#2878B5"/><text x="632" y="432">Materials · Banners · PDFs</text><text x="632" y="445" font-size="8.6" fill="#5B6B80">root only</text>
+      </g>
+      <g stroke="#5B6B80" stroke-width="1.2" fill="none" marker-end="url(#dm)">
+        <line x1="56" y1="128" x2="56" y2="148"/><line x1="134" y1="128" x2="134" y2="148"/><line x1="56" y1="176" x2="56" y2="196"/><line x1="134" y1="176" x2="134" y2="196"/>
+        <line x1="275" y1="120" x2="275" y2="130"/><line x1="275" y1="202" x2="275" y2="212"/><line x1="275" y1="240" x2="275" y2="250"/><line x1="236" y1="322" x2="236" y2="332"/><line x1="314" y1="322" x2="314" y2="332"/><line x1="314" y1="374" x2="314" y2="392"/>
+        <line x1="416" y1="120" x2="416" y2="130"/><line x1="494" y1="120" x2="494" y2="130"/><line x1="416" y1="166" x2="416" y2="184"/><path d="M530 107 L540 107 L540 203 L532 203"/><line x1="455" y1="278" x2="455" y2="294"/>
+        <line x1="632" y1="120" x2="632" y2="130"/><line x1="595" y1="158" x2="595" y2="168"/><line x1="670" y1="158" x2="670" y2="168"/><line x1="670" y1="210" x2="670" y2="228"/><line x1="632" y1="366" x2="632" y2="376"/>
+      </g>
+      <g font-size="10" fill="#263445">
+        <rect x="20" y="468" width="14" height="14" rx="3" fill="#EEF4FB" stroke="#2878B5"/><text x="40" y="479">Parent feature</text>
+        <rect x="150" y="468" width="14" height="14" rx="3" fill="#fff" stroke="#9FB6CF"/><text x="170" y="479">Dependent feature</text>
+        <rect x="300" y="468" width="14" height="14" rx="3" fill="#FDECEC" stroke="#DC4545"/><text x="320" y="479">Critical (reason needed to switch off)</text>
+        <line x1="530" y1="475" x2="560" y2="475" stroke="#5B6B80" stroke-width="1.2" marker-end="url(#dm)"/><text x="566" y="479">"is needed by"</text>
+      </g>
+    </svg>
+    <div class="caption">Figure 3 – Which features need which</div>
+  </div>
+  <table>
+    <thead><tr><th style="width:34%">Feature</th><th>Works only while these are active</th></tr></thead>
+    <tbody>
+      <tr><td>Vendor bidding</td><td>Requirement posting, Anonymous bidding</td></tr>
+      <tr><td>Material Bidding</td><td>Material Marketplace, Vendor bidding</td></tr>
+      <tr><td>Contractor bidding</td><td>Contractor registration, Vendor bidding</td></tr>
+      <tr><td>Contact reveal</td><td>Vendor bidding, Project contracts</td></tr>
+      <tr><td>Project contracts</td><td>Legal Agreements, Project Management</td></tr>
+      <tr><td>Team Builder</td><td>Engineering Professionals, Project Management</td></tr>
+      <tr><td>Vendor Settlements</td><td>Commission, Invoicing</td></tr>
+      <tr><td>Payment milestones</td><td>Milestone tracking, Invoicing</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═════════════ 5 ═════════════ -->
+<section class="chapter">
+  <h1>5. How the system decides whether a feature is on</h1>
+  <p>Every time someone opens a construction page or sends a construction request, the <b>server</b> runs these checks in order. The first "no" stops the request with a plain-English message. Hiding a menu link in the browser is never the protection; the server check is.</p>
+  <div class="figure">
+    <svg viewBox="0 0 720 420" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="fa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5B6B80"/></marker></defs>
+      <g font-size="10.5" text-anchor="middle" fill="#263445">
+        <rect x="230" y="6" width="260" height="30" rx="15" fill="#173B65"/><text x="360" y="26" fill="#fff" font-weight="600">Request for a construction feature</text>
+        <g>
+          <rect x="230" y="50" width="260" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="360" y="70">1. Emergency stop off?</text>
+          <rect x="230" y="92" width="260" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="360" y="112">2. Feature switched on?</text>
+          <rect x="230" y="134" width="260" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="360" y="154">3. Inside its start / end dates (server clock)?</text>
+          <rect x="230" y="176" width="260" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="360" y="196">4. Not "temporarily unavailable"?</text>
+          <rect x="230" y="218" width="260" height="30" rx="6" fill="#fff" stroke="#2878B5"/><text x="360" y="238">5. Every dependency active?</text>
+          <rect x="230" y="260" width="260" height="30" rx="6" fill="#fff" stroke="#E9A23B"/><text x="360" y="280">6. Visibility allows this person?</text>
+          <rect x="230" y="302" width="260" height="30" rx="6" fill="#fff" stroke="#E9A23B"/><text x="360" y="322">7. Person holds an allowed role?</text>
+          <rect x="230" y="350" width="260" height="34" rx="17" fill="#219653"/><text x="360" y="372" fill="#fff" font-weight="700">Allowed: the request continues</text>
+        </g>
+        <g font-size="10">
+          <rect x="530" y="50" width="180" height="30" rx="6" fill="#FDECEC" stroke="#DC4545"/><text x="620" y="70">"Temporarily unavailable"</text>
+          <rect x="530" y="92" width="180" height="30" rx="6" fill="#FDECEC" stroke="#DC4545"/><text x="620" y="112">"Currently switched off"</text>
+          <rect x="530" y="134" width="180" height="30" rx="6" fill="#FDECEC" stroke="#DC4545"/><text x="620" y="154">"Not available yet / any more"</text>
+          <rect x="530" y="176" width="180" height="30" rx="6" fill="#FDECEC" stroke="#DC4545"/><text x="620" y="196">"Temporarily unavailable"</text>
+          <rect x="530" y="218" width="180" height="30" rx="6" fill="#FDECEC" stroke="#DC4545"/><text x="620" y="238">"Depends on a feature that is off"</text>
+          <rect x="530" y="260" width="180" height="30" rx="6" fill="#FFF3DF" stroke="#E9A23B"/><text x="620" y="280">"Please sign in" / "Not for you"</text>
+          <rect x="530" y="302" width="180" height="30" rx="6" fill="#FFF3DF" stroke="#E9A23B"/><text x="620" y="322">"Not available for your account"</text>
+        </g>
+        <text x="110" y="70" font-size="10" fill="#5B6B80">Same for everyone</text>
+        <text x="110" y="84" font-size="10" fill="#5B6B80">(steps 1–5)</text>
+        <text x="110" y="280" font-size="10" fill="#5B6B80">Depends on who asks</text>
+        <text x="110" y="294" font-size="10" fill="#5B6B80">(steps 6–7; admins pass)</text>
+      </g>
+      <g stroke="#5B6B80" stroke-width="1.4" fill="none" marker-end="url(#fa)">
+        <line x1="360" y1="36" x2="360" y2="48"/><line x1="360" y1="80" x2="360" y2="90"/><line x1="360" y1="122" x2="360" y2="132"/><line x1="360" y1="164" x2="360" y2="174"/><line x1="360" y1="206" x2="360" y2="216"/><line x1="360" y1="248" x2="360" y2="258"/><line x1="360" y1="290" x2="360" y2="300"/><line x1="360" y1="332" x2="360" y2="348"/>
+        <line x1="490" y1="65" x2="528" y2="65"/><line x1="490" y1="107" x2="528" y2="107"/><line x1="490" y1="149" x2="528" y2="149"/><line x1="490" y1="191" x2="528" y2="191"/><line x1="490" y1="233" x2="528" y2="233"/><line x1="490" y1="275" x2="528" y2="275"/><line x1="490" y1="317" x2="528" y2="317"/>
+      </g>
+      <text x="505" y="60" font-size="9" fill="#B42318">no</text>
+      <text x="360" y="408" font-size="9.8" text-anchor="middle" fill="#5B6B80">Steps 6–7 are also applied to the parent features. Blocked writes return HTTP 409 (off), 401 (sign in) or 403 (not allowed).</text>
+    </svg>
+    <div class="caption">Figure 4 – The seven checks behind every construction request</div>
+  </div>
+  <h3>Reading history while a feature is off</h3>
+  <p>Routes that only <i>read</i> records can be marked "read". Then admins can still open history (old bids, projects, invoices, agreements) while the feature is switched off. Everyone else gets the unavailable message. New submissions are always blocked while a feature is off.</p>
+</section>
+
+<!-- ═════════════ 6 ═════════════ -->
+<section class="chapter">
+  <h1>6. Visibility and roles</h1>
+  <h2>6.1 Visibility options</h2>
+  <table>
+    <thead><tr><th style="width:28%">Option</th><th style="width:15%" class="c">Visitor</th><th style="width:15%" class="c">Signed in</th><th style="width:15%" class="c">Approved vendor</th><th class="c">In navigation</th></tr></thead>
+    <tbody>
+      <tr><td>Visible to everyone</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c y">Yes</td></tr>
+      <tr><td>Visible to signed-in users</td><td class="c n">Sign in</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c y">Yes</td></tr>
+      <tr><td>Visible to approved vendors only</td><td class="c n">Sign in</td><td class="c n">No</td><td class="c y">Yes</td><td class="c y">Yes</td></tr>
+      <tr><td>Visible to selected roles</td><td class="c n">Sign in</td><td class="c">If role ticked</td><td class="c">If role ticked</td><td class="c y">Yes</td></tr>
+      <tr><td>Hidden from public navigation</td><td class="c y">Yes (direct link)</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c n">No</td></tr>
+      <tr><td>Temporarily unavailable</td><td class="c n">No</td><td class="c n">No</td><td class="c n">No</td><td class="c n">No</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Super Admins and Admins pass visibility and role checks so they can test and support features. They are still subject to the on/off switch, dates, dependencies and emergency stop.</p>
+
+  <h2>6.2 The 11 audiences for role controls</h2>
+  <div class="grid4">
+    <div class="aud a1">Super Admin</div><div class="aud a1">Admin</div><div class="aud a2">Customer</div><div class="aud a3">Material Supplier</div>
+    <div class="aud a3">Engineering Professional</div><div class="aud a3">Engineering Company</div><div class="aud a3">Architect</div><div class="aud a3">General Contractor</div>
+    <div class="aud a3">Construction Company</div><div class="aud a3">Subcontractor</div><div class="aud a3">Labour Team</div>
+  </div>
+  <div class="grid3" style="margin-top:3mm">
+    <div class="card"><h4><span class="dot a1"></span>Platform roles</h4>Taken from the user's account roles.</div>
+    <div class="card"><h4><span class="dot a2"></span>Customer</h4>Any shopper or buyer account.</div>
+    <div class="card"><h4><span class="dot a3"></span>Construction kinds</h4>Taken from the vendor's construction profile, and counted <b>only after an admin verifies</b> the vendor and its construction profile.</div>
+  </div>
+  <p>If no role is ticked, everyone admitted by the visibility setting may use the feature. "Visible to selected roles" requires at least one role.</p>
+</section>
+
+<!-- ═════════════ 7 ═════════════ -->
+<section class="chapter">
+  <h1>7. Administrator guide</h1>
+  <p>Open <b>Admin → Marketplace Feature Management</b> (<span class="mono">/admin/features</span>). All admins can view the page. Only a Super Admin, or an Admin whom a Super Admin has made a <i>feature manager</i>, can change anything.</p>
+  <div class="figure">
+    <svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg">
+      <rect x="5" y="5" width="710" height="290" rx="10" fill="#F7F9FC" stroke="#D5DCE6"/>
+      <text x="22" y="32" font-size="15" font-weight="700" fill="#173B65">Marketplace Feature Management</text>
+      <g font-size="10" fill="#263445">
+        <rect x="22" y="46" width="215" height="58" rx="8" fill="#fff" stroke="#D5DCE6"/><text x="34" y="64" fill="#718096">CONSTRUCTION MARKETPLACE</text><text x="34" y="86" font-size="15" font-weight="700" fill="#173B65">Active</text>
+        <rect x="250" y="46" width="215" height="58" rx="8" fill="#fff" stroke="#D5DCE6"/><text x="262" y="64" fill="#718096">ACTIVE FEATURES</text><text x="262" y="86" font-size="15" font-weight="700" fill="#173B65">2 / 41</text>
+        <rect x="478" y="46" width="222" height="58" rx="8" fill="#fff" stroke="#D5DCE6"/><text x="490" y="68" font-weight="700" fill="#173B65">Emergency stop</text><text x="490" y="86" fill="#718096">Not active</text>
+        <rect x="628" y="58" width="60" height="30" rx="6" fill="#DC4545"/><text x="658" y="77" text-anchor="middle" fill="#fff" font-weight="700">Stop all</text>
+        <text x="30" y="128" font-weight="700" fill="#173B65">Main modules</text><text x="128" y="128">Individual features</text><text x="245" y="128">Change history</text><text x="345" y="128">Feature managers</text>
+        <line x1="22" y1="136" x2="700" y2="136" stroke="#D5DCE6"/><line x1="22" y1="136" x2="110" y2="136" stroke="#2878B5" stroke-width="2.5"/>
+        <rect x="22" y="146" width="678" height="24" fill="#173B65"/><text x="32" y="162" fill="#fff">FEATURE</text><text x="250" y="162" fill="#fff">STATUS</text><text x="330" y="162" fill="#fff">VISIBILITY</text><text x="450" y="162" fill="#fff">DEPENDS ON</text><text x="640" y="162" fill="#fff">SWITCH</text>
+        <rect x="22" y="170" width="678" height="36" fill="#fff"/><text x="32" y="192" font-weight="600" fill="#173B65">Construction Marketplace</text>
+        <rect x="250" y="180" width="46" height="16" rx="8" fill="#E3F4EA"/><text x="273" y="192" text-anchor="middle" fill="#1C7A45" font-size="9">Active</text><text x="330" y="192">Everyone</text><text x="450" y="192">—</text>
+        <rect x="560" y="178" width="64" height="20" rx="5" fill="#fff" stroke="#D5DCE6"/><text x="592" y="192" text-anchor="middle" font-size="9">Configure</text>
+        <rect x="640" y="180" width="34" height="16" rx="8" fill="#219653"/><circle cx="666" cy="188" r="6" fill="#fff"/>
+        <rect x="22" y="206" width="678" height="36" fill="#F8FAFC"/><text x="32" y="228" font-weight="600" fill="#173B65">Vendor bidding</text>
+        <rect x="250" y="216" width="50" height="16" rx="8" fill="#FFF3DF"/><text x="275" y="228" text-anchor="middle" fill="#9A5B00" font-size="9">Waiting</text><text x="330" y="228">Everyone</text><text x="450" y="228">Req. posting, Anonymous…</text>
+        <rect x="560" y="214" width="64" height="20" rx="5" fill="#fff" stroke="#D5DCE6"/><text x="592" y="228" text-anchor="middle" font-size="9">Configure</text>
+        <rect x="640" y="216" width="34" height="16" rx="8" fill="#219653"/><circle cx="666" cy="224" r="6" fill="#fff"/>
+        <rect x="22" y="242" width="678" height="36" fill="#fff"/><text x="32" y="264" font-weight="600" fill="#173B65">Bid comparison</text>
+        <rect x="250" y="252" width="30" height="16" rx="8" fill="#EEF1F5"/><text x="265" y="264" text-anchor="middle" fill="#5B6B80" font-size="9">Off</text><text x="330" y="264">Everyone</text><text x="450" y="264">Vendor bidding</text>
+        <rect x="560" y="250" width="64" height="20" rx="5" fill="#fff" stroke="#D5DCE6"/><text x="592" y="264" text-anchor="middle" font-size="9">Configure</text>
+        <rect x="640" y="252" width="34" height="16" rx="8" fill="#C8D1DC"/><circle cx="648" cy="260" r="6" fill="#fff"/>
+      </g>
+      <g font-size="10" font-weight="700" fill="#fff">
+        <circle cx="222" cy="60" r="10" fill="#DC4545"/><text x="222" y="64" text-anchor="middle">A</text>
+        <circle cx="705" cy="46" r="10" fill="#DC4545"/><text x="705" y="50" text-anchor="middle">B</text>
+        <circle cx="440" cy="124" r="10" fill="#DC4545"/><text x="440" y="128" text-anchor="middle">C</text>
+        <circle cx="304" cy="224" r="10" fill="#DC4545"/><text x="304" y="228" text-anchor="middle">D</text>
+        <circle cx="555" cy="244" r="10" fill="#DC4545"/><text x="555" y="248" text-anchor="middle">E</text>
+        <circle cx="690" cy="244" r="10" fill="#DC4545"/><text x="690" y="248" text-anchor="middle">F</text>
+      </g>
+    </svg>
+    <div class="caption">Figure 5 – The Feature Management screen (simplified)</div>
+  </div>
+  <table>
+    <thead><tr><th style="width:6%">#</th><th style="width:26%">Element</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>A</td><td>Summary cards</td><td>Whether the marketplace is on and how many items are active.</td></tr>
+      <tr><td>B</td><td>Emergency stop</td><td>Stops the whole construction marketplace at once (section 7.4).</td></tr>
+      <tr><td>C</td><td>Tabs</td><td>Main modules, individual features, change history, feature managers (Super Admin only).</td></tr>
+      <tr><td>D</td><td>Status</td><td>Active, Off, Waiting (with the missing feature named), Scheduled, Ended, Unavailable, Emergency stop.</td></tr>
+      <tr><td>E</td><td>Configure</td><td>Visibility, roles, dates and settings for one item.</td></tr>
+      <tr><td>F</td><td>Switch</td><td>Turns the item on or off. A warning appears first when something else is affected.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>7.1 Switch the construction marketplace on</h2>
+  <ol>
+    <li>On <b>Main modules</b>, switch on <b>Construction Marketplace</b>.</li>
+    <li>Switch on the modules you want, for example <b>Construction Material Marketplace</b>.</li>
+    <li>On <b>Individual features</b>, switch on what they need. For bidding: Requirement posting, Anonymous bidding, then Vendor bidding.</li>
+    <li>If you switch something on before what it depends on, the system saves it and tells you it is <b>waiting</b>. It never switches the dependency on for you.</li>
+  </ol>
+  <h2>7.2 Configure visibility, roles and dates</h2>
+  <ol>
+    <li>Click <b>Configure</b> on the item.</li>
+    <li>Choose a <b>Visibility</b> option, tick <b>Roles allowed</b> if needed, and optionally set <b>activation</b> and <b>deactivation</b> dates (for example a launch date).</li>
+    <li>Add module settings under <b>Configuration</b> if a later phase needs them (name and value).</li>
+    <li>Click <b>Save</b>. The change is checked again on the server and logged.</li>
+  </ol>
+  <h2>7.3 Switch something off safely</h2>
+  <ol>
+    <li>Click the switch. If other features depend on it, live records exist, or it is critical, a <b>warning</b> lists the features that will stop and the number of live records.</li>
+    <li>For critical items, write a <b>reason</b> (at least 5 characters), then click <b>Confirm change</b>.</li>
+    <li>Dependent features keep their own setting and show <b>Waiting</b>. They resume automatically when the item is switched back on.</li>
+  </ol>
+  <h2>7.4 Emergency stop</h2>
+  <ol>
+    <li>Click <b>Stop all</b>, write a reason and confirm. Every construction feature stops immediately; the shop and procurement keep working.</li>
+    <li>Click <b>Resume</b> to return every feature to its saved setting.</li>
+  </ol>
+  <h2>7.5 Feature managers (Super Admin)</h2>
+  <p>On the <b>Feature managers</b> tab, tick the Admin users who may change switches, then <b>Save</b>. Super Admins can always change switches.</p>
+  <h2>7.6 Change history</h2>
+  <p>The <b>Change history</b> tab lists every change: when, which feature, what changed, who did it, the reason, and which features also stopped.</p>
+</section>
+
+<!-- ═════════════ 8 ═════════════ -->
+<section class="chapter">
+  <h1>8. What happens when a feature is switched off</h1>
+  <div class="grid3">
+    <div class="rule"><b>1</b><h4>Hidden from navigation</h4>Menus built from the feature state stop showing it.</div>
+    <div class="rule"><b>2</b><h4>New submissions stop</h4>The server refuses new requests, bids, projects or invoices for that feature.</div>
+    <div class="rule"><b>3</b><h4>Clear message</h4>Users see why: switched off, scheduled, unavailable, or waiting for another feature.</div>
+    <div class="rule"><b>4</b><h4>Records are kept</h4>No bid, project, invoice, agreement or setting is deleted.</div>
+    <div class="rule"><b>5</b><h4>History stays readable</h4>Admins can still open historical records.</div>
+    <div class="rule"><b>6</b><h4>Nothing else breaks</h4>Other features keep working. Only dependents pause, and the admin is told beforehand.</div>
+  </div>
+  <div class="note"><b>Warnings before switching off.</b> The system counts open construction requirements, accepted bids awaiting agreement, active projects, unpaid construction invoices and unpaid construction settlements, and shows the counts in the warning.</div>
+  <h2>Safety rules</h2>
+  <ul>
+    <li>Switching off <b>Anonymous bidding</b> stops construction bidding. It never makes customer identities visible.</li>
+    <li>Turning a feature on never silently turns on what it depends on, and turning one off never silently changes the others.</li>
+    <li>The emergency stop keeps every stored setting, so resuming restores the exact previous state.</li>
+    <li>Switch settings are kept in the database (<span class="mono">featureFlags</span>), never hard-coded in the website.</li>
+  </ul>
+</section>
+
+<!-- ═════════════ 9 ═════════════ -->
+<section class="chapter">
+  <h1>9. Customer privacy and contact reveal (planned design)</h1>
+  <p>This is built in Phase 8. It is recorded here because the data model (Phase 2) and the feature switches (Phase 3) are already designed around it.</p>
+  <div class="figure">
+    <svg viewBox="0 0 720 230" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="cr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5B6B80"/></marker></defs>
+      <g font-size="9.8" text-anchor="middle" fill="#263445">
+        <rect x="5" y="20" width="128" height="46" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="69" y="40">1. Customer posts</text><text x="69" y="54">requirement</text>
+        <rect x="148" y="20" width="128" height="46" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="212" y="40">2. Verified vendors</text><text x="212" y="54">notified</text>
+        <rect x="291" y="20" width="128" height="46" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="355" y="40">3. Vendors bid</text><text x="355" y="54">(customer anonymous)</text>
+        <rect x="434" y="20" width="128" height="46" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="498" y="40">4. Customer</text><text x="498" y="54">compares bids</text>
+        <rect x="577" y="20" width="138" height="46" rx="6" fill="#EEF4FB" stroke="#2878B5"/><text x="646" y="40">5. Customer</text><text x="646" y="54">selects a bid</text>
+        <rect x="577" y="100" width="138" height="46" rx="6" fill="#FFF3DF" stroke="#E9A23B"/><text x="646" y="120">6. Vendor gets an</text><text x="646" y="134">acceptance request</text>
+        <rect x="434" y="100" width="128" height="46" rx="6" fill="#FFF3DF" stroke="#E9A23B"/><text x="498" y="120">7. Vendor confirms</text><text x="498" y="134">price &amp; availability</text>
+        <rect x="291" y="100" width="128" height="46" rx="6" fill="#FFF3DF" stroke="#E9A23B"/><text x="355" y="120">8. Both accept</text><text x="355" y="134">the agreement</text>
+        <rect x="148" y="100" width="128" height="46" rx="6" fill="#E3F4EA" stroke="#219653"/><text x="212" y="120">9. Contact details</text><text x="212" y="134">revealed</text>
+        <rect x="5" y="100" width="128" height="46" rx="6" fill="#219653"/><text x="69" y="120" fill="#fff">10. Project</text><text x="69" y="134" fill="#fff">becomes active</text>
+      </g>
+      <g stroke="#5B6B80" stroke-width="1.4" fill="none" marker-end="url(#cr)">
+        <line x1="133" y1="43" x2="146" y2="43"/><line x1="276" y1="43" x2="289" y2="43"/><line x1="419" y1="43" x2="432" y2="43"/><line x1="562" y1="43" x2="575" y2="43"/><line x1="646" y1="66" x2="646" y2="98"/>
+        <line x1="577" y1="123" x2="564" y2="123"/><line x1="434" y1="123" x2="421" y2="123"/><line x1="291" y1="123" x2="278" y2="123"/><line x1="148" y1="123" x2="135" y2="123"/>
+      </g>
+      <rect x="5" y="166" width="350" height="56" rx="8" fill="#FDECEC" stroke="#DC4545"/>
+      <text x="16" y="184" font-size="10.5" font-weight="700" fill="#B42318">Vendors never see before step 9</text>
+      <text x="16" y="200" font-size="10" fill="#263445">Customer name, phone, email, exact address.</text>
+      <text x="16" y="214" font-size="10" fill="#263445">They see project details and the approximate location only.</text>
+      <rect x="365" y="166" width="350" height="56" rx="8" fill="#E3F4EA" stroke="#219653"/>
+      <text x="376" y="184" font-size="10.5" font-weight="700" fill="#1C7A45">Customers see</text>
+      <text x="376" y="200" font-size="10" fill="#263445">Business name, verified badge, portfolio, rating, quote,</text>
+      <text x="376" y="214" font-size="10" fill="#263445">timeline, technical proposal, terms. Contacts after step 9.</text>
+    </svg>
+    <div class="caption">Figure 6 – The ten-step workflow; privacy enforced by the server, not the browser</div>
+  </div>
+  <ul>
+    <li><b>Approximate location</b> (province, district, municipality, optional ward) is stored on the requirement. The <b>exact site</b> lives in a separate <span class="mono">privateSites</span> record.</li>
+    <li>The <span class="mono">engagements</span> record tracks steps 5–10. Contact details are served by one endpoint that checks the state on the server and logs every read.</li>
+    <li>Construction awards will not create a purchase order showing the buyer's name until the reveal.</li>
+    <li>Phase 8 tests will prove that no screen, notification, PDF or file download leaks contact details early.</li>
+  </ul>
+</section>
+
+<!-- ═════════════ 10 ═════════════ -->
+<section class="chapter">
+  <h1>10. Data model</h1>
+  <p>Phase 2 defined the record types (<span class="mono">shared/construction.ts</span>) and registered <b>22 new collections</b>, giving 69 in total. Existing records need no change: every new field is optional, and a missing field means today's behaviour.</p>
+  <div class="figure">
+    <svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg">
+      <g font-size="10" fill="#263445">
+        <rect x="10" y="10" width="225" height="88" rx="8" fill="#173B65"/><text x="22" y="30" font-size="11.5" font-weight="700" fill="#fff">Control ✓</text><text x="22" y="50" fill="#fff">featureFlags</text><text x="22" y="66" fill="#C9D6E6">settings/featureManagers</text><text x="22" y="86" fill="#C9D6E6" font-size="9">in use now</text>
+        <rect x="248" y="10" width="225" height="88" rx="8" fill="#EEF4FB" stroke="#2878B5"/><text x="260" y="30" font-size="11.5" font-weight="700" fill="#173B65">Profiles (Phases 6–7)</text><text x="260" y="50">constructionProfiles · teamMembers</text><text x="260" y="66">qualifications · portfolioProjects</text>
+        <rect x="486" y="10" width="225" height="88" rx="8" fill="#FDECEC" stroke="#DC4545"/><text x="498" y="30" font-size="11.5" font-weight="700" fill="#173B65">Privacy (Phases 5, 8)</text><text x="498" y="50">privateSites</text><text x="498" y="66">engagements</text>
+        <rect x="10" y="110" width="345" height="88" rx="8" fill="#E3F4EA" stroke="#219653"/><text x="22" y="130" font-size="11.5" font-weight="700" fill="#173B65">Projects (Phase 9)</text><text x="22" y="150">constructionProjects · projectMembers · milestones</text><text x="22" y="166">progressReports · siteInspections · materialDeliveries</text><text x="22" y="182">changeOrders · defectReports</text>
+        <rect x="366" y="110" width="345" height="88" rx="8" fill="#FFF3DF" stroke="#E9A23B"/><text x="378" y="130" font-size="11.5" font-weight="700" fill="#173B65">Money and contracts (Phase 10)</text><text x="378" y="150">constructionInvoices · constructionPayments</text><text x="378" y="166">constructionCommissionRules</text><text x="378" y="182">agreementTemplates · agreementAcceptances</text>
+        <rect x="10" y="210" width="345" height="80" rx="8" fill="#F2F5F9" stroke="#9FB6CF"/><text x="22" y="230" font-size="11.5" font-weight="700" fill="#173B65">Landing page (Phase 4)</text><text x="22" y="250">cmsBanners · cmsSections</text><text x="22" y="266">draft → preview → publish</text>
+        <rect x="366" y="210" width="345" height="80" rx="8" fill="#fff" stroke="#9FB6CF"/><text x="378" y="230" font-size="11.5" font-weight="700" fill="#173B65">Existing, extended (optional fields)</text><text x="378" y="250">categories: active, vertical, image</text><text x="378" y="266">requirements, bids: construction details</text><text x="378" y="282">settlements, ledger: stream</text>
+      </g>
+    </svg>
+    <div class="caption">Figure 7 – The 22 new collections grouped by purpose and phase</div>
+  </div>
+  <h2>Integrity rules</h2>
+  <ul>
+    <li>References between records (vendor, requirement, project) are checked inside a transaction when written.</li>
+    <li>Financial records, commission snapshots, published agreement versions and acceptances are <b>never overwritten</b>. Corrections are new records (adjustments, replacement invoices, new versions).</li>
+    <li>Commission snapshots are frozen on each construction invoice line. Material already included in a contractor's price is not charged commission twice unless the agreement says so.</li>
+    <li>Agreement acceptance stores who accepted, which version, a SHA-256 fingerprint of the exact text, the time, IP address and device.</li>
+  </ul>
+  <p>Full field-by-field description: <span class="mono">docs/construction/SCHEMA.md</span>.</p>
+</section>
+
+<!-- ═════════════ 11 ═════════════ -->
+<section class="chapter">
+  <h1>11. Security, permissions and audit</h1>
+  <h2>11.1 Who can do what</h2>
+  <table>
+    <thead><tr><th style="width:36%">Action</th><th class="c">Visitor / customer / vendor</th><th class="c">Admin</th><th class="c">Feature manager</th><th class="c">Super Admin</th></tr></thead>
+    <tbody>
+      <tr><td>See own feature state (navigation)</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c y">Yes</td></tr>
+      <tr><td>View the Feature Management screen</td><td class="c n">No</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c y">Yes</td></tr>
+      <tr><td>Preview the effect of a change</td><td class="c n">No</td><td class="c y">Yes</td><td class="c y">Yes</td><td class="c y">Yes</td></tr>
+      <tr><td>Change switches, visibility, roles, dates</td><td class="c n">No</td><td class="c n">No</td><td class="c y">Yes</td><td class="c y">Yes</td></tr>
+      <tr><td>Emergency stop / resume</td><td class="c n">No</td><td class="c n">No</td><td class="c y">Yes</td><td class="c y">Yes</td></tr>
+      <tr><td>Choose feature managers</td><td class="c n">No</td><td class="c n">No</td><td class="c n">No</td><td class="c y">Yes</td></tr>
+    </tbody>
+  </table>
+  <p>The new permission <span class="mono">feature:manage</span> belongs to Super Admin only. Admins gain the right to change switches only when listed as feature managers.</p>
+
+  <h2>11.2 Audit trail</h2>
+  <p>Every change writes an audit-log entry: action (switched on, switched off, settings changed, emergency stop, emergency lifted, managers changed), who, when, IP address, before and after values, the features that also stopped, the live-record counts and the reason.</p>
+
+  <h2>11.3 API reference</h2>
+  <table>
+    <thead><tr><th style="width:42%">Endpoint</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">GET /api/features</td><td>Effective feature state for the current visitor (navigation only).</td></tr>
+      <tr><td class="mono">GET /api/admin/features</td><td>Catalogue, settings, status, dependencies, whether the viewer can manage.</td></tr>
+      <tr><td class="mono">POST /api/admin/features/:key/preview</td><td>What a change would affect. Saves nothing.</td></tr>
+      <tr><td class="mono">PUT /api/admin/features/:key</td><td>Save a change. Returns 409 until confirmed when something is affected, and 422 without a reason for critical switch-offs.</td></tr>
+      <tr><td class="mono">POST /api/admin/features/emergency</td><td>Emergency stop on (confirmation and reason) or off.</td></tr>
+      <tr><td class="mono">GET /api/admin/features/history</td><td>Change history from the audit log.</td></tr>
+      <tr><td class="mono">GET / PUT /api/admin/features/managers</td><td>Super Admin chooses feature managers.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═════════════ 12 ═════════════ -->
+<section class="chapter">
+  <h1>12. Testing and verification</h1>
+  <div class="grid3" style="grid-template-columns: repeat(4, 1fr);">
+    <div class="kpi"><b>13</b><span>new feature tests</span></div>
+    <div class="kpi"><b>81</b><span>existing tests, still passing</span></div>
+    <div class="kpi"><b>Pass</b><span>typecheck (server and web)</span></div>
+    <div class="kpi"><b>Pass</b><span>production build</span></div>
+  </div>
+  <h2>12.1 What the automated tests prove</h2>
+  <table>
+    <thead><tr><th style="width:40%">Test area</th><th>Result checked</th></tr></thead>
+    <tbody>
+      <tr><td>Catalogue consistency</td><td>Unique keys, known dependencies, no loops, everything off by default.</td></tr>
+      <tr><td>Dependencies</td><td>A feature waits while a dependency is off and names it.</td></tr>
+      <tr><td>Dates and emergency stop</td><td>Scheduled, ended, unavailable and emergency states.</td></tr>
+      <tr><td>Visibility and roles</td><td>Visitors, customers, contractors and admins get the right answer.</td></tr>
+      <tr><td>Permissions</td><td>Visitor 401; customer and vendor 403; admin view-only; feature manager and Super Admin can change.</td></tr>
+      <tr><td>Validation</td><td>Bad keys, roles, dates, settings and "selected roles" without roles are refused.</td></tr>
+      <tr><td>Saving and audit</td><td>Settings stored in the database; before/after logged.</td></tr>
+      <tr><td>Waiting dependencies</td><td>Dependencies are never switched on automatically.</td></tr>
+      <tr><td>Critical switch-off</td><td>409 without confirmation, 422 without reason, then saved; dependents keep their setting.</td></tr>
+      <tr><td>Live records</td><td>Active project counted in the warning; record kept after switching off.</td></tr>
+      <tr><td>Server clock</td><td>A scheduled feature turns on at its activation time.</td></tr>
+      <tr><td>Emergency stop</td><td>Needs a reason, stops everything, shop and cart still work, resume restores settings.</td></tr>
+      <tr><td>Route guard</td><td>Writes blocked when off, admins can read history, sign-in and role rules enforced.</td></tr>
+    </tbody>
+  </table>
+  <h2>12.2 Browser check (11 Dec 2026, scratch data)</h2>
+  <ul>
+    <li>The screen loaded with all 41 items off. The marketplace was switched on, and Vendor bidding was switched on before its dependencies, which showed the "waiting" message.</li>
+    <li>Switching off Anonymous bidding showed the warning naming Vendor bidding and asked for a reason. The change history recorded the reason and the dependent feature.</li>
+    <li>The Configure dialog showed visibility, dates, roles and settings. The shop page still loaded; no browser errors.</li>
+    <li>The real database file was not touched (a separate scratch database was used).</li>
+  </ul>
+</section>
+
+<!-- ═════════════ 13 ═════════════ -->
+<section class="chapter">
+  <h1>13. Roadmap and decisions</h1>
+  <table>
+    <thead><tr><th style="width:8%">Phase</th><th style="width:30%">Deliverable</th><th style="width:14%">Status</th><th>Main content</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Architecture analysis and plan</td><td><span class="tag t-done">Done</span></td><td>Reuse map, gaps, affected files, decisions.</td></tr>
+      <tr><td>2</td><td>Data model</td><td><span class="tag t-done">Done</span></td><td>Types and 22 collections.</td></tr>
+      <tr><td>3</td><td>Feature Management center</td><td><span class="tag t-done">Done</span></td><td>Switches, dependencies, emergency stop, audit, admin screen.</td></tr>
+      <tr><td>4</td><td>Landing page and CMS</td><td><span class="tag t-part">Next</span></td><td>Hero slides, sections, draft and preview, construction categories, navigation item.</td></tr>
+      <tr><td>5</td><td>Materials and material bidding</td><td>Planned</td><td>Construction categories and listings, material requirements with private site.</td></tr>
+      <tr><td>6</td><td>Engineers and engineering teams</td><td>Planned</td><td>Profiles, team members, qualifications, verification badges, "Hire an Engineer".</td></tr>
+      <tr><td>7</td><td>Contractors</td><td>Planned</td><td>"Register as Contractor", dashboards, detailed quotations, revisions.</td></tr>
+      <tr><td>8</td><td>Anonymous bidding and contact reveal</td><td>Planned</td><td>Ten-step workflow with leak tests.</td></tr>
+      <tr><td>9</td><td>Team builder and project management</td><td>Planned</td><td>Milestones, reports, photos, inspections, change orders, defects, completion.</td></tr>
+      <tr><td>10</td><td>Contracts, invoices, commission</td><td>Planned</td><td>Agreement templates and acceptance, construction invoices, separate commission.</td></tr>
+      <tr><td>11</td><td>Settlements and reports</td><td>Planned</td><td>Construction payouts through the existing approval workflow; admin dashboard.</td></tr>
+      <tr><td>12</td><td>Security and full testing</td><td>Planned</td><td>Privacy, permissions and upload tests; QA reports.</td></tr>
+      <tr><td>13</td><td>Deployment and verification</td><td>Planned</td><td>Staging deployment and checks.</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>Not claimed:</b> payments are not described as working until gateways are configured and tested; agreements are not described as legally binding until reviewed by a Nepal legal professional; verification badges are never automatic; nothing here is production-ready yet.</div>
+</section>
+
+<!-- ═════════════ APPENDIX ═════════════ -->
+<section class="chapter">
+  <h1>Appendix: glossary and filing checklist</h1>
+  <h2>Glossary</h2>
+  <table>
+    <thead><tr><th style="width:28%">Term</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Feature / module</td><td>A part of the construction marketplace that an admin can switch on or off.</td></tr>
+      <tr><td>Dependency</td><td>Another feature that must be active for this one to work.</td></tr>
+      <tr><td>Waiting</td><td>Switched on, but inactive because a dependency is off.</td></tr>
+      <tr><td>Critical feature</td><td>Financial or contractual; switching off needs a confirmation and reason.</td></tr>
+      <tr><td>Emergency stop</td><td>One switch that pauses the whole construction marketplace, keeping all settings and records.</td></tr>
+      <tr><td>Feature manager</td><td>An Admin allowed by a Super Admin to change feature switches.</td></tr>
+      <tr><td>Audience</td><td>A group that a feature can be offered to: platform role, customer, or verified construction business kind.</td></tr>
+      <tr><td>Construction profile</td><td>The construction details of a vendor (kind, disciplines, team, qualifications).</td></tr>
+      <tr><td>Engagement</td><td>The record that follows a selected bid until the contact reveal and project start.</td></tr>
+      <tr><td>BOQ</td><td>Bill of quantities: itemised list of materials and work with quantities.</td></tr>
+      <tr><td>Audit log</td><td>Permanent record of who changed what and when.</td></tr>
+    </tbody>
+  </table>
+  <h2>Filing checklist</h2>
+  <table class="check">
+    <thead><tr><th style="width:8%">✓</th><th>Item</th></tr></thead>
+    <tbody>
+      <tr><td>☐</td><td>Document number BYP-CM-HB-001, version 1.0 recorded in the project register.</td></tr>
+      <tr><td>☐</td><td>Review and approval table signed and dated.</td></tr>
+      <tr><td>☐</td><td>Filed with: Phase 1 plan, SCHEMA.md and the Byapari Technical Documentation.</td></tr>
+      <tr><td>☐</td><td>Git commit reference for this version noted on the file copy.</td></tr>
+      <tr><td>☐</td><td>Superseded versions marked "Superseded" and kept for reference.</td></tr>
+    </tbody>
+  </table>
+  <p class="muted" style="margin-top:8mm">Prepared from the source code and project documentation in the Byapari repository. Counts were measured from the code; browser checks were run on scratch data.</p>
+</section>
+
+</body>
+</html>

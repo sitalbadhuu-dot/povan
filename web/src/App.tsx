@@ -78,6 +78,7 @@ const AdminUsers = lazyNamed(() => import('./pages/admin/Admin'), 'AdminUsers');
 const AdminVendors = lazyNamed(() => import('./pages/admin/Admin'), 'AdminVendors');
 const AdminCampaigns = lazyNamed(() => import('./pages/admin/Campaigns'), 'AdminCampaigns');
 const CampaignForm = lazyNamed(() => import('./pages/admin/Campaigns'), 'CampaignForm');
+const AdminFeatures = lazyNamed(() => import('./pages/admin/Features'), 'AdminFeatures');
 const Notifications = lazy(() => import('./pages/shared/Notifications'));
 const Reports = lazy(() => import('./pages/shared/Reports'));
 
@@ -212,6 +213,7 @@ export default function App() {
         <Route path="campaigns" element={<AdminCampaigns />} />
         <Route path="campaigns/new" element={<CampaignForm />} />
         <Route path="campaigns/:id" element={<CampaignForm />} />
+        <Route path="features" element={<AdminFeatures />} />
       </Route>
 
       <Route element={<PublicLayout />}>

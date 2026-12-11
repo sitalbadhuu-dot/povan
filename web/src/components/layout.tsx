@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   BarChart3, Bell, Boxes, Briefcase, Building2, ClipboardCheck, ClipboardList, CreditCard, FileText, Gavel, Heart, Home, LayoutDashboard, LogOut, MapPin, Menu, Package,
   Megaphone, Receipt, ScrollText, Search, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Tags, Truck, User, Users, Wallet, X, History, Star, LifeBuoy, MessageCircleQuestion,
+  ToggleRight,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
@@ -116,6 +117,7 @@ export function dashboardsFor(user: PublicUser | null, can: (p: Permission) => b
       ...(can('campaign:manage') ? [{ to: '/admin/campaigns', label: 'Advertisement & Campaign Manager', icon: <Megaphone className={ic} /> }] : []),
       { to: '/reports', label: 'Reports', icon: <BarChart3 className={ic} /> },
       { to: '/admin/audit', label: 'Audit logs', icon: <ScrollText className={ic} /> },
+      { to: '/admin/features', label: 'Marketplace Feature Management', icon: <ToggleRight className={ic} /> },
       { to: '/admin/settings', label: 'System settings', icon: <Settings className={ic} /> },
     ],
   });

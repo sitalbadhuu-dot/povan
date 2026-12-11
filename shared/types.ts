@@ -141,6 +141,12 @@ export interface Category extends BaseDoc {
   icon?: string;
   description?: string;
   sortOrder?: number;
+  /** Hidden from shoppers when false (construction categories start inactive). Missing = active. */
+  active?: boolean;
+  /** Marketplace section the category belongs to. Missing = the ordinary shop. */
+  vertical?: 'SHOP' | 'CONSTRUCTION';
+  /** Category image (PUBLIC file id). */
+  imageFileId?: string;
 }
 export interface Brand extends BaseDoc {
   name: string;

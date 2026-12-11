@@ -9,6 +9,10 @@ export const COLLECTIONS = [
   'notifications', 'outbox', 'auditLogs', 'settings', 'files', 'counters', 'idempotency', 'authTokens',
   'productQuestions', 'clarifications', 'tickets', 'campaigns',
   'commissionRules', 'ledgerEntries', 'deliveries', 'deliveryPartners', 'deliveryRates', 'codRemittances', 'settlements', 'vendorFinance', 'customerInvoices',
+  // Construction marketplace (Phase 2+): feature control, profiles, engagements, projects, billing, agreements, landing-page content.
+  'featureFlags', 'constructionProfiles', 'teamMembers', 'qualifications', 'portfolioProjects', 'privateSites', 'engagements',
+  'constructionProjects', 'projectMembers', 'milestones', 'progressReports', 'siteInspections', 'materialDeliveries', 'changeOrders', 'defectReports',
+  'constructionInvoices', 'constructionPayments', 'constructionCommissionRules', 'agreementTemplates', 'agreementAcceptances', 'cmsBanners', 'cmsSections',
 ] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 

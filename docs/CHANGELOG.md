@@ -26,6 +26,26 @@ Plan: [RELEASE_PLAN_v0.0.2.md](RELEASE_PLAN_v0.0.2.md).
   - New permissions `commission:manage` (Admin, Super Admin), `finance:payout` (Finance officer, Admin, Super Admin), `vendor:finance_own` (Vendor). New settings `finance` and `invoice`; optional COD charge to customers (default 0); product shipping weight.
   - Start-up migration seeds the platform commission rule and backfills earlier orders (historical commission, delivery records, ledger). Nothing is deleted.
 
+### Added (Construction Marketplace, Phases 2–3)
+- **Printable documents** (`docs/print/`):
+  - *Byapari Technical Documentation* (24 pages).
+  - *Construction Marketplace Handbook* (BYP-CM-HB-001 v1.0, 19 pages, with diagrams, an administrator guide and a document-control page for filing).
+  - HTML sources are included, so both can be edited and printed again.
+- **Plan and data model.** [docs/construction/PHASE1_ARCHITECTURE_AND_PLAN.md](construction/PHASE1_ARCHITECTURE_AND_PLAN.md) and [SCHEMA.md](construction/SCHEMA.md).
+  - `shared/construction.ts` holds the types for profiles, team members, qualifications, private sites, engagements (contact reveal), projects, milestones, reports, invoices, commission rules, agreements and landing-page content.
+  - 22 new collections (69 in total).
+  - Optional `active`, `vertical` and `imageFileId` on categories.
+  - Nothing existing changes behaviour.
+- **Marketplace Feature Management** (Admin → Marketplace Feature Management).
+  - **Catalogue:** the emergency stop, 20 main modules and 21 individual features, each with an enable switch, status, visibility (everyone / signed in / approved vendors / selected roles / hidden from navigation / temporarily unavailable), allowed roles, optional activation and deactivation dates, and settings. Stored in `featureFlags`. **Everything is off by default.**
+  - **Dependencies:** a feature stays inactive while something it depends on is off. Admins are told which features will stop, and how many live records are affected, before they switch something off. Nothing is switched off silently and no record is deleted.
+  - **Critical features:** switching off a financial or contractual feature needs a confirmation and a reason.
+  - **Emergency stop:** switches off the whole construction marketplace without touching the shop or procurement, and resuming restores the previous settings.
+  - **Server enforcement:** the `requireFeature` route guard and `GET /api/features` (navigation only).
+  - **Permissions:** new permission `feature:manage` (Super Admin). A Super Admin can make chosen Admins "feature managers".
+  - **Audit:** every change is logged with before and after values, the reason and the features affected.
+  - **Tests:** 13 new tests (`server/test/features.test.ts`).
+
 ### Fixed
 - **Strict QA pass (10 Dec)**: 13 defects found and 12 fixed; full detail is in `QA_DEFECT_REGISTER.md`.
   - An unknown product variant could be bought without any stock deduction.

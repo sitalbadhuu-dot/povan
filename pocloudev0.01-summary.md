@@ -44,14 +44,33 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
     - **Decision:** APPROVED WITH DOCUMENTED LIMITATIONS.
     - **Owner's work in the same working tree:** during QA the owner was upgrading dependencies (zod 4, vitest 5, react-router 7, firebase-admin 14) and added lazy routes. The final runs include those changes.
 
+16. **Printable documents (11 Dec)** in `docs/print/`, each with its HTML source:
+    - `Byapari-Technical-Documentation.pdf` (24 A4 pages);
+    - `Construction-Marketplace-Handbook.pdf` (BYP-CM-HB-001 v1.0, 19 pages).
+17. **Construction Marketplace started (11 Dec), not yet committed.**
+    - **Plan:** `docs/construction/PHASE1_ARCHITECTURE_AND_PLAN.md` has 13 phases. The owner approved the recommended defaults:
+      - construction businesses are Vendors with a construction profile, not new global roles;
+      - construction bidding reuses the procurement engine;
+      - project money is recorded and commission invoiced first; escrow-style collection waits for legal advice;
+      - agreements use click-to-accept with a typed name and a text hash;
+      - council registration numbers are checked manually.
+    - **Phases 2–3 done:**
+      - data model types (`shared/construction.ts`) and 22 new collections;
+      - feature catalogue and rules (`shared/features.ts`), server guard and API (`server/src/lib/features.ts`, `server/src/routes/features.ts`);
+      - admin screen `/admin/features`;
+      - 13 tests;
+      - docs in `docs/construction/SCHEMA.md`.
+    - **Next:** Phase 4 (construction landing page and admin landing-page builder).
+
 ## 3. Current status (honest)
 
 | Area | Status |
 |---|---|
 | Typecheck | Passes |
-| Automated tests | 81 / 81 pass (`server/test/`: api 18, qa 14, byapari 13, finance 11, hardening 9, calc 8, campaigns 8) |
+| Automated tests | 94 / 94 pass (`server/test/`: api 18, qa 14, byapari 13, features 13, finance 11, hardening 9, calc 8, campaigns 8) |
+| Construction Marketplace | Phases 2–3 of 13 done: data model and Feature Management Center (all features off by default). No customer-facing construction pages yet |
 | Marketplace finance (invoice, commission, ledger, delivery/COD, settlements, dashboards) | Complete and tested automatically and in a browser on scratch data. **Needs an accountant's review** of invoice wording, VAT on commission/delivery and the account mapping before real trading. Payouts are recorded manually; no automated bank/eSewa/Khalti transfer |
-| Production build | Passes (routes code-split; main chunk 358 kB) |
+| Production build | Passes (routes code-split; main chunk 364 kB) |
 | Campaign popups (admin manager + storefront popup) | Complete; tested automatically and in a browser |
 | Shopping, COD, bank transfer, vendors, procurement, orgs, admin, finance, reports | Complete and tested |
 | eSewa, Khalti | Code written, **never tested against the real services**: BLOCKED until merchant/sandbox keys are added |
