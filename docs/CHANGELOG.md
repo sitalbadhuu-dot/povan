@@ -2,7 +2,7 @@
 
 All notable changes to Byapari are recorded here. Versions follow [Semantic Versioning](https://semver.org). Releases before 1.0.0 are development releases and may change without notice.
 
-## 0.0.2 - Unreleased (in progress)
+## 0.0.2 - 2026-12-11 - Construction features (development release, alpha)
 
 Plan: [RELEASE_PLAN_v0.0.2.md](RELEASE_PLAN_v0.0.2.md).
 

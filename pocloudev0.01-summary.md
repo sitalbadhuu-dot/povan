@@ -2,7 +2,7 @@
 
 **Purpose:** everything a new Claude conversation (or a new developer, on a new PC or another account) needs to continue this project without the old chat history. Read this first, then `README.md` and `docs/`.
 
-**Last updated:** 9 December 2026 · **Version:** 0.0.1 (development / alpha) · **GitHub:** https://github.com/sitalbadhuu-dot/povan (branch `main`, tag `v0.0.1`)
+**Last updated:** 11 December 2026 · **Version:** 0.0.2 (development / alpha: construction features) · **GitHub:** https://github.com/sitalbadhuu-dot/povan (branch `main`, tags `v0.0.1`, `v0.0.2`)
 
 ---
 
@@ -61,7 +61,7 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
       - 13 tests;
       - docs in `docs/construction/SCHEMA.md`.
     - **Next:** Phase 4 (construction landing page and admin landing-page builder).
-18. **Simplified construction marketplace (11 Dec), not yet committed.** Done on the owner's "simplify and improve" prompt.
+18. **Simplified construction marketplace (11 Dec)**, committed in `a327f09`; released as **v0.0.2 "construction features"** (annotated tag `v0.0.2`). Done on the owner's "simplify and improve" prompt.
     - **Flow:** customers post a requirement in 4 easy steps; approved construction vendors quote; the customer accepts one; the vendor confirms; then both sides receive each other's contact details.
     - **Decision:** it uses its own light collections (`constructionRequirements`, `constructionPrivate`, `constructionQuotes`, `constructionMessages`, `constructionAwards`), not the organisation procurement engine. Procurement needs a buyer organisation and approval chains, which ordinary customers do not have.
     - **Code:**
