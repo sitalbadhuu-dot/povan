@@ -81,7 +81,7 @@ export function CampaignPopup({ campaign, onClose, preview = false }: { campaign
 
 /** Pages where an advertisement would get in the way of a task. */
 const QUIET_PATHS = [/^\/checkout/, /^\/payment\//, /^\/login/, /^\/register/, /^\/forgot-password/, /^\/reset-password/, /^\/verify-email/];
-const isQuiet = (path: string) => QUIET_PATHS.some((re) => re.test(path));
+export const isQuiet = (path: string) => QUIET_PATHS.some((re) => re.test(path));
 
 function safeStore(get: () => Storage): KeyStore {
   // Private browsing or blocked storage must never break the page: fall back to "nothing remembered".

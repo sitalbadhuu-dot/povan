@@ -5,6 +5,7 @@ import { api, qs } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { addToCompare, ProductCard } from '../../components/product';
+import { PromoSlot } from '../../components/promo';
 import { Button, Empty, ErrorBox, Input, Pagination, Select, Spinner, useToast } from '../../components/ui';
 import type { Brand, Category, Paginated, Product, PublicUser } from '@shared/types';
 
@@ -61,6 +62,7 @@ export default function Shop() {
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-8">
+      <PromoSlot placement="SHOP_BANNER" className="mb-6" />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-navy-900">{params.q ? `Results for “${params.q}”` : currentCat?.name ?? (params.onSale === '1' ? 'Offers & discounts' : params.bulk === '1' ? 'Bulk-priced products' : 'All products')}</h1>
@@ -77,6 +79,9 @@ export default function Shop() {
         <aside className={`${showFilters ? 'block' : 'hidden'} card h-fit p-4 lg:block`}>{filters}</aside>
         <div>
           <ErrorBox message={list.error} onRetry={list.reload} />
+          {params.category && <PromoSlot key={params.category} placement="SHOP_CATEGORY" category={params.category} className="mb-6" />}
+          {/* Sponsored products keep their own labelled row above the results; they never change the order of the list itself. */}
+          {!params.q && (params.page ?? '1') === '1' && <PromoSlot key={`list-${params.category ?? ''}`} placement="LISTING" category={params.category} title="Sponsored products" className="mb-6 rounded-xl border border-amber-200 bg-white p-4" />}
           {list.loading ? <Spinner /> : list.data?.items.length ? (
             <>
               <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">

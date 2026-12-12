@@ -3,13 +3,14 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import {
   BarChart3, Bell, Boxes, Briefcase, Building2, ClipboardCheck, ClipboardList, CreditCard, FileText, Gavel, Heart, Home, LayoutDashboard, LogOut, MapPin, Menu, Package,
   Megaphone, Receipt, ScrollText, Search, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Tags, Truck, User, Users, Wallet, X, History, Star, LifeBuoy, MessageCircleQuestion,
-  ToggleRight, HardHat,
+  ToggleRight, HardHat, LayoutTemplate, ImagePlus, LayoutList, BadgePercent, LineChart, SlidersHorizontal,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { api } from '../lib/api';
 import { useApi } from '../lib/hooks';
 import { cx } from './ui';
-import { CampaignHost } from './campaignPopup';
+import { CampaignHost, isQuiet } from './campaignPopup';
+import { PromoSlot } from './promo';
 import type { Notification, PublicUser } from '@shared/types';
 import type { Permission } from '@shared/roles';
 
@@ -23,7 +24,7 @@ export function Logo({ light }: { light?: boolean }) {
   );
 }
 
-export interface NavItem { to: string; label: string; icon: ReactNode; end?: boolean }
+export interface NavItem { to: string; label: string; icon: ReactNode; end?: boolean; /** Heading shown above this item. */ group?: string }
 export interface Dashboard { id: string; label: string; to: string; nav: NavItem[] }
 
 const ic = 'h-4 w-4';
@@ -57,6 +58,7 @@ export function dashboardsFor(user: PublicUser | null, can: (p: Permission) => b
       { to: '/vendor/purchase-orders', label: 'Purchase orders', icon: <FileText className={ic} /> },
       { to: '/vendor/invoices', label: 'Invoices & payments', icon: <Receipt className={ic} /> },
       ...(can('vendor:finance_own') ? [{ to: '/vendor/finance', label: 'Earnings & payouts', icon: <Wallet className={ic} /> }] : []),
+      ...(can('promotion:submit_own') ? [{ to: '/vendor/advertising', label: 'Advertising', icon: <Megaphone className={ic} /> }] : []),
       { to: '/support', label: 'Support & disputes', icon: <LifeBuoy className={ic} /> },
       { to: '/reports', label: 'Reports', icon: <BarChart3 className={ic} /> },
     ],
@@ -116,8 +118,19 @@ export function dashboardsFor(user: PublicUser | null, can: (p: Permission) => b
       { to: '/finance/refunds', label: 'Returns & refunds', icon: <Truck className={ic} /> },
       { to: '/admin/support', label: 'Tickets & disputes', icon: <LifeBuoy className={ic} /> },
       { to: '/admin/notifications', label: 'Notifications & email', icon: <Bell className={ic} /> },
-      ...(can('campaign:manage') ? [{ to: '/admin/campaigns', label: 'Advertisement & Campaign Manager', icon: <Megaphone className={ic} /> }] : []),
-      { to: '/reports', label: 'Reports', icon: <BarChart3 className={ic} /> },
+      ...(can('campaign:manage') ? [
+        { group: 'Homepage & advertising', to: '/admin/homepage', label: 'Homepage Management', icon: <LayoutTemplate className={ic} />, end: true },
+        { to: '/admin/homepage/banners', label: 'Banner Management', icon: <ImagePlus className={ic} /> },
+        { to: '/admin/homepage/sections', label: 'Homepage Section Builder', icon: <LayoutList className={ic} /> },
+        { to: '/admin/promotions', label: 'Advertisement Management', icon: <Megaphone className={ic} />, end: true },
+        { to: '/admin/promotions/companies', label: 'Sponsored Companies', icon: <Building2 className={ic} /> },
+        { to: '/admin/promotions/products', label: 'Sponsored Products', icon: <BadgePercent className={ic} /> },
+        { to: '/admin/promotions/approvals', label: 'Campaign Approvals', icon: <ClipboardCheck className={ic} /> },
+        { to: '/admin/promotions/analytics', label: 'Advertising Analytics', icon: <LineChart className={ic} /> },
+        { to: '/admin/promotions/settings', label: 'Advertising Settings', icon: <SlidersHorizontal className={ic} /> },
+        { to: '/admin/campaigns', label: 'Popup campaigns', icon: <Megaphone className={ic} /> },
+      ] : []),
+      { group: 'System', to: '/reports', label: 'Reports', icon: <BarChart3 className={ic} /> },
       { to: '/admin/audit', label: 'Audit logs', icon: <ScrollText className={ic} /> },
       ...(can('construction:manage') ? [{ to: '/admin/construction', label: 'Construction management', icon: <HardHat className={ic} /> }] : []),
       { to: '/admin/features', label: 'Marketplace Feature Management', icon: <ToggleRight className={ic} /> },
@@ -309,12 +322,14 @@ function DataModeBanner() {
 
 export function PublicLayout() {
   const { config } = useAuth();
+  const { pathname } = useLocation();
   return (
     <div className="flex min-h-screen flex-col">
       <DataModeBanner />
       <Header />
       <main className="flex-1"><Outlet /></main>
       <CampaignHost />
+      {!isQuiet(pathname) && <PromoSlot placement="FOOTER" className="mx-auto mt-12 w-full max-w-[1400px] px-4" />}
       <footer className="mt-16 bg-navy-950 text-slate-400">
         <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2"><Logo light /><p className="mt-3 max-w-sm text-sm">{config?.tagline}</p>{config?.support?.email && <p className="mt-3 text-sm">Support: <a href={`mailto:${config.support.email}`} className="hover:text-white">{config.support.email}</a>{config.support.phone && <> · {config.support.phone}</>}</p>}</div>
@@ -335,6 +350,11 @@ export function DashboardLayout({ board }: { board: string }) {
   const [open, setOpen] = useState(false);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname]);
+  // The admin menu is longer than the screen: bring the current page into view after a reload.
+  const menu = (nav: HTMLElement | null) => {
+    const item = nav?.querySelector<HTMLElement>('[aria-current=page]');
+    if (nav && item && !nav.dataset.ready) { nav.dataset.ready = '1'; nav.scrollTop = Math.max(0, item.offsetTop - nav.offsetTop - nav.clientHeight / 2); }
+  };
   const sidebar = (
     <aside className="flex h-full w-64 flex-col border-r border-slate-200 bg-white">
       <div className="border-b border-slate-100 p-3">
@@ -343,11 +363,11 @@ export function DashboardLayout({ board }: { board: string }) {
           {boards.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
         </select>
       </div>
-      <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
+      <nav ref={menu} className="flex-1 space-y-0.5 overflow-y-auto p-3">
         {current?.nav.map((n) => (
-          <NavLink key={n.to + n.label} to={n.to} end={n.end} className={({ isActive }) => cx('flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition', isActive ? 'bg-navy-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900')}>
+          <div key={n.to + n.label}>{n.group && <p className="px-3 pt-4 pb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">{n.group}</p>}<NavLink to={n.to} end={n.end} className={({ isActive }) => cx('flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition', isActive ? 'bg-navy-900 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-navy-900')}>
             {n.icon}{n.label}
-          </NavLink>
+          </NavLink></div>
         ))}
       </nav>
       <div className="border-t border-slate-100 p-3 text-xs text-slate-500">

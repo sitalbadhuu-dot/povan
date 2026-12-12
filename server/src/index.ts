@@ -7,6 +7,7 @@ import { migrate } from './lib/migrate';
 import { drainOutbox, smtpConfigured } from './lib/mailer';
 import { sweepOnlinePayments } from './lib/orderPayments';
 import { runScheduledSettlements } from './lib/finance';
+import { purgeSeen } from './lib/promotions';
 import type { Requirement } from '../../shared/types';
 
 async function main() {
@@ -45,6 +46,8 @@ async function main() {
       .then((s) => { if (s.created.length) console.log('settlements created', s.created); })
       .catch((e) => console.error('settlement run failed', e));
   }, 60 * 60_000).unref();
+  // Advertisement view/click markers are only needed to avoid counting twice on the same day.
+  setInterval(() => { purgeSeen().catch((e) => console.error('advertisement marker cleanup failed', e)); }, 60 * 60_000).unref();
   // Outbox worker: delivers queued email when SMTP is configured; otherwise messages stay QUEUED.
   if (!smtpConfigured()) console.log('SMTP not configured: email notifications stay QUEUED in the outbox (in-app notifications still work).');
   setInterval(() => { drainOutbox().catch((e) => console.error('outbox drain failed', e)); }, 30_000).unref();

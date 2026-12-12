@@ -91,6 +91,7 @@ po vendoero/
 | `lib/services.ts` | `audit` (writes the audit log), `notify` (in-app notification + queued email), `sendSystemEmail`, `usersWithRole`, `DEFAULT_SETTINGS` and `getSettings` (platform settings: fees, VAT, shipping, payment methods, support contacts, bank transfer details). |
 | `lib/payments.ts` | Payment adapters: COD, bank transfer, **eSewa** (signed form + signature check + status API) and **Khalti** (initiate + lookup API). `gatewayConfigured` hides a gateway with no keys. Never trusts the browser. |
 | `lib/orderPayments.ts` | Applies gateway results to payments and orders (`markGatewayPayment`, incl. refunds for payments after cancellation), releases stock (`restoreStock`), and the **abandoned online-payment sweep** run every 5 minutes (since 0.0.2). |
+| `lib/promotions.ts` | **Homepage and advertising engine**: which advertisements are live per placement, image checks, building the homepage, view/click counting, one-time banner import. |
 | `lib/mailer.ts` | Sends queued emails over SMTP (nodemailer) when `SMTP_*` is set; otherwise they stay QUEUED. SMS is an interface only (no provider). |
 | `lib/pdf.ts` | PDFs with PDFKit: comparative statement, purchase order, order summary, **customer invoice**, **settlement statement**, reports. |
 | `lib/finance.ts` | **Finance engine** (0.0.2): commission snapshots at checkout, delivery records, ledger bookings for payments / delivery / commission / refunds, settlement eligibility, building and status changes, scheduled statements, customer invoice issue, backfill of earlier orders. See `docs/FINANCE.md`. |
@@ -108,6 +109,8 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `auth.ts` (`/api/auth`) | Accounts | `config` (public settings, `demoLogin`), `register`, `login`, `verify-email`, `resend-verification`, `forgot-password`, `reset-password`, `me` (get/update), `logout-all`, addresses, wishlist |
 | `catalog.ts` | Shop catalog | categories, brands, products (list/search/filter/sort, detail, create/edit/stock/delete), reviews, search suggestions, product questions and answers, store pages `stores/:slug` |
 | `shop.ts` | Shopping | cart, coupon, **checkout** (server computes totals, splits per vendor, reserves stock, idempotent), my orders, order detail (incl. bank-transfer instructions), eSewa/Khalti verify, order status and shipment (vendor), confirm delivery, coupons |
+| `coupons.ts` | Coupons | admin list, create, edit, enable/disable, archive/restore, delete (unused only). Rules are in `lib/coupons.ts` and `shared/coupons.ts` |
+| `promotions.ts` | Homepage and advertising | public homepage, live advertisements and tracking; seller advertisements; admin banners, section builder, advertisements, approvals, analytics, settings |
 | `vendors.ts` | Sellers | register vendor, my vendor profile, documents, submit for verification, **seller staff**, public directory, admin verify/suspend |
 | `orgs.ts` | Organizations | create organization, departments, budgets, members and roles, verification request and admin decision |
 | `files.ts` | Files | upload (type sniffing, size limit) and download; every download checks the file's scope (PUBLIC / PRIVATE / VENDOR / REQUIREMENT / BID) |
@@ -130,7 +133,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `seed/seed.ts` | — | All **demo data**: users for every role, vendors, organizations, products, requirements, bids, orders. Every record flagged `sample: true`. Holds the shared demo password. |
 | `seed/run.ts` | `npm run seed` | Wipes the **local** `data/db.json` and reloads the demo data. Refused in production. |
 
-### 2.7 `test/`: automated tests (67)
+### 2.7 `test/`: automated tests (137)
 
 | File | Covers |
 |---|---|
@@ -139,6 +142,8 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `calc.test.ts` (8) | Price, totals, weighted scoring and permissions table. |
 | `api.test.ts` (18) | Sign-in and accounts, permissions, vendor verification, products, cart/checkout/orders, full procurement lifecycle, organizations, payment verification, reports. |
 | `finance.test.ts` (11) | Finance: commission snapshots and precedence, multi-vendor numbering and the customer invoice, weekly/monthly settlements, approval and verified payouts, duplicate-payout prevention, partial refund, cancellation, return, platform COD remittance, failed delivery, permissions, migration backfill. |
+| `coupons.test.ts` (12) | Coupons: edit, unique codes, validation, delete vs archive, untouched order history, limits, dates, checkout, access |
+| `promotions.test.ts` (23) | Homepage and advertising: banners, images, placements, approval, schedule and expiry, seller limits, payment rule, counting, section builder, labels, access |
 | `campaigns.test.ts` (8) | Campaign popups: admin-only access, validation (links, banner type/size), schedule and expiry, priority, every duration, frequency and device rule. |
 | `byapari.test.ts` (13) | Nepal validation, order rules, payments never trusting the browser, multi-line RFQ, demo-login exposure, bank transfer details, attachments, tickets, organization verification, seller staff. |
 
@@ -150,6 +155,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `schemas.ts` | **Input validation** (zod) for register, login, profile, address, product, cart, checkout, vendor, organization, requirement, bid, score, ticket, role assignment. The server enforces them; forms reuse them. |
 | `roles.ts` | The 12 **roles**, every **permission**, which role has which (`ROLE_PERMISSIONS`), `hasPermission`, role labels. The server is the authority; the web uses it only to show menus. |
 | `finance.ts` | **Finance types and pure calculations**: commission rules and snapshot, ledger accounts/events, delivery, settlement statuses and flow, settlement totals, period dates, customer invoice shape. |
+| `promotions.ts` | **Homepage and advertising rules**: placements, advertisement types, templates, section types, the default homepage, validation, safe links, computed status. |
 | `campaigns.ts` | **Campaign popup rules**: `campaignSchema` (validation), safe-link check, status (Active/Scheduled/Expired/Inactive), auto-close time, frequency memory, device match, which campaign to show. Used by the server and the storefront. |
 | `calc.ts` | Pure **maths**: bid pricing (incl. VAT and multi-line), bulk price tiers, order totals (VAT per item, shipping, fees), weighted bid scoring, money formatting. |
 | `nepal.ts` | Provinces, districts, municipalities; location checks; Nepal phone number rule; address formatting. |
@@ -187,6 +193,9 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `ui.tsx` | The design kit: Button, Card, Badge, StatusBadge, Field, Input, NumberInput (number fields that can be cleared and never prepend 0), Textarea, Select, Spinner, ErrorBox, Notice, Empty, PageHeader, Stat, Modal, confirm dialog, Pagination, Tabs, toasts, KeyValue. |
 | `campaignPopup.tsx` | The storefront **campaign popup** and `CampaignHost` (fetches live campaigns, applies device/frequency/delay, shows one). The admin preview reuses the popup. |
 | `layout.tsx` | Logo, the **public layout** (header, search, footer), the **dashboard layout** (sidebar menus per role), and the dev-data banner. |
+| `promo.tsx` | Advertisements on the storefront: `PromoSlot`, sponsored cards, labels, view/click tracking, hero carousel, preview frame. |
+| `homeSections.tsx` | Draws each homepage section type; used by the homepage and the preview. |
+| `promoForms.tsx` | Image upload (with compression), design fields, schedule and the advertisement form shared by admins and sellers. |
 | `product.tsx` | ProductCard, ProductImage, star rating, final price, recently viewed and compare lists. |
 | `nepal.tsx` | Province → district → municipality pickers. |
 | `fees.tsx` | Shows platform fees before a user confirms an action. |
@@ -196,7 +205,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | Folder / file | Screens |
 |---|---|
 | **`public/`** | |
-| `Home.tsx` | Home page: hero, categories, featured / new / on-sale products, how procurement works |
+| `Home.tsx` | Home page, drawn from the published section list |
 | `Shop.tsx` | Product listing with search, filters and sort |
 | `ProductDetail.tsx` | Product page: images, variants, bulk tiers, reviews, questions, add to cart |
 | `Store.tsx` | A vendor's public store page |
@@ -225,11 +234,15 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `Opportunities.tsx` | Requirements the vendor can bid on |
 | `OpportunityDetail.tsx` | Requirement detail for vendors: countdown, items, place / revise bid, auction |
 | `MyBids.tsx` | All my bids and their status |
+| `Advertising.tsx` | Seller advertising: logo, advertisements, status, numbers, history |
 | **`finance/Finance.tsx`** | Invoices, payments (confirm bank transfers), refunds |
 | **`org/Org.tsx`** | Organization admin: profile, departments, budgets, members, verification |
 | `finance/Marketplace.tsx` | Finance: Marketplace finance dashboard, Commission (rates + finance/invoice settings), Vendor settlements, Delivery & COD (deliveries, partners & rates, remittances), Ledger (with vendor adjustments) |
 | `vendor/Finance.tsx` | Seller's Earnings & payouts: balances, commission, payout account, settlements and statement PDFs, orders with commission |
-| `admin/Campaigns.tsx` | Advertisement & Campaign Manager: campaign table, create/edit form with banner upload, preview, enable/disable, "run only this", delete |
+| `admin/Coupons.tsx` | Coupon table and create/edit form on the "Categories, brands & coupons" page |
+| `admin/Homepage.tsx` | Homepage overview, Banner Management, Homepage Section Builder, preview page |
+| `admin/Promotions.tsx` | Advertisement Management, Sponsored Companies / Products, Campaign Approvals, Advertising Analytics and Settings |
+| `admin/Campaigns.tsx` | Popup campaigns: campaign table, create/edit form with banner upload, preview, enable/disable, "run only this", delete |
 | **`admin/Admin.tsx`** | Admin overview, users and roles, organizations, vendor verification, catalog, products, orders, notifications/outbox, audit log, settings (fees, VAT, shipping, payment methods, bank transfer details) |
 | **`shared/`** | |
 | `Notifications.tsx` | My notifications |
@@ -273,6 +286,8 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 |---|---|
 | Change text or layout of a page | `web/src/pages/<area>/<Page>.tsx` |
 | Add a new page | Create it in `web/src/pages/…`, then add a `<Route>` in `web/src/App.tsx` and a menu link in `components/layout.tsx` |
+| Change the homepage or its banners | In the site: Admin → Homepage Section Builder / Banner Management. New section types: `shared/promotions.ts` and `components/homeSections.tsx` |
+| Add an advertising placement | `PLACEMENTS` and `PLACEMENT_INFO` in `shared/promotions.ts`, then `<PromoSlot>` on the page |
 | Change colours / fonts | `web/src/index.css` and the Tailwind classes in `components/ui.tsx` |
 | Change header, footer or sidebar menus | `web/src/components/layout.tsx` |
 | Add a field to products, orders, etc. | `shared/types.ts` → `shared/schemas.ts` → the route in `server/src/routes/` → the form page → `lib/migrate.ts` if old data needs it → `docs/DATABASE_SCHEMA.md` |

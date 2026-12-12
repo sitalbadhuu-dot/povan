@@ -30,7 +30,7 @@ function submitGatewayForm(form: NonNullable<PaymentInit['form']>) {
 export default function Checkout() {
   const { user, config } = useAuth();
   const [delivery, setDelivery] = useState<'STANDARD' | 'EXPRESS' | 'PICKUP'>('STANDARD');
-  const { data: cart, loading } = useApi<CartView>(`/cart?delivery=${delivery}`);
+  const { data: cart, loading, reload } = useApi<CartView>(`/cart?delivery=${delivery}`);
   const [addressId, setAddressId] = useState(user?.addresses.find((a) => a.isDefault)?.id ?? user?.addresses[0]?.id ?? '');
   const [payment, setPayment] = useState<PaymentMethodCode>('COD');
   const [instructions, setInstructions] = useState('');
@@ -105,7 +105,7 @@ export default function Checkout() {
             <ErrorBox message={act.error} />
             <Button className="mt-4 w-full" size="lg" variant="red" busy={act.busy} disabled={!addressId} onClick={async () => {
               const r = await act.run(() => api.post<{ orders: Order[]; payment: PaymentInit }>('/orders/checkout', { addressId, deliveryMethod: delivery, paymentMethod: payment, deliveryInstructions: instructions || undefined, idempotencyKey: idem }));
-              if (!r) return;
+              if (!r) { reload(); return; } // the coupon, stock or prices may have changed: show the current total
               if (r.payment.form) return submitGatewayForm(r.payment.form);
               if (r.payment.redirectUrl) { window.location.assign(r.payment.redirectUrl); return; }
               setDone(r);

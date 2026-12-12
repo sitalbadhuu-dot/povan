@@ -43,7 +43,7 @@ r.get('/config', ah(async (_req, res) => {
     paymentMethods: s.paymentMethods,
     // Public, non-secret settings used by the storefront (fees are shown to users before they confirm).
     shipping: s.shipping, vatPercent: s.vatPercent, fees: s.fees, commissionPercent: s.commissionPercent, returnWindowDays: s.returnWindowDays, onlinePaymentExpiryMinutes: s.onlinePaymentExpiryMinutes,
-    support: s.support, banners: s.banners, policies: s.policies,
+    support: s.support, policies: s.policies,
     firebaseWeb: config.authMode === 'firebase' ? {
       apiKey: process.env.FIREBASE_WEB_API_KEY, authDomain: process.env.FIREBASE_AUTH_DOMAIN, projectId: config.firebase.projectId, appId: process.env.FIREBASE_WEB_APP_ID,
     } : null,

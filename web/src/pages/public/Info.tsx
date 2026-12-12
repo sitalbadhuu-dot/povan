@@ -7,6 +7,7 @@ import { useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { qs } from '../../lib/api';
 import { countdown, date, label, money } from '../../lib/format';
+import { PromoSlot } from '../../components/promo';
 import { Badge, Button, Card, Empty, ErrorBox, Input, Pagination, Select, Spinner, StatusBadge } from '../../components/ui';
 import { DISTRICTS, PROVINCES } from '@shared/nepal';
 import { VENDOR_TYPES, type Category, type Paginated, type Requirement, type Vendor } from '@shared/types';
@@ -163,6 +164,7 @@ export function BulkProcurement() {
   const { user, can } = useAuth();
   return (
     <Page title="Bulk Procurement" subtitle="Open purchase requirements from buyers across Nepal. Verified suppliers can submit sealed quotations.">
+      <PromoSlot placement="PROCUREMENT" className="mb-6" />
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         <div className="card flex items-center justify-between gap-3 p-5"><div><p className="font-semibold text-navy-900">Need to buy in bulk?</p><p className="text-sm text-slate-600">Post one requirement and receive competing quotations.</p></div><Link to="/procurement/new"><Button variant="red">Post a requirement</Button></Link></div>
         <div className="card flex items-center justify-between gap-3 p-5"><div><p className="font-semibold text-navy-900">Are you a supplier?</p><p className="text-sm text-slate-600">Get verified to quote on these opportunities.</p></div><Link to={user && can('vendor:bid') ? '/vendor/opportunities' : '/register?type=VENDOR'}><Button>{user && can('vendor:bid') ? 'My opportunities' : 'Become a supplier'}</Button></Link></div>

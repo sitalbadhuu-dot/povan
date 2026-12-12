@@ -72,7 +72,7 @@ export interface OrderTotals {
 
 export function calcOrderTotals(
   lines: PricedLine[],
-  opts: { coupon?: Pick<Coupon, 'type' | 'value' | 'minSubtotal' | 'active'> | null; shippingFee: number },
+  opts: { coupon?: Pick<Coupon, 'type' | 'value' | 'minSubtotal' | 'active' | 'maxDiscount'> | null; shippingFee: number },
 ): OrderTotals {
   const computed = lines.map((l) => {
     const gross = round2(l.unitPrice * l.quantity);
@@ -87,6 +87,7 @@ export function calcOrderTotals(
   const c = opts.coupon;
   if (c && c.active && afterProduct >= c.minSubtotal) {
     couponDiscount = c.type === 'PERCENT' ? (afterProduct * c.value) / 100 : c.value;
+    if (c.type === 'PERCENT' && c.maxDiscount) couponDiscount = Math.min(couponDiscount, c.maxDiscount);
     couponDiscount = round2(Math.min(couponDiscount, afterProduct));
   }
   // Spread the coupon proportionally so tax is charged on the discounted price.

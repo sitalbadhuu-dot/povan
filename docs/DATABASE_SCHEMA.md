@@ -169,7 +169,7 @@ productId, vendorId, userId, userName, question, and once answered: answer?, ans
 `id` = userId, plus `items` [{productId, variantId?, quantity}] and couponCode?. Prices are not stored in the cart: they are re-read at checkout.
 
 ### `coupons`
-code (upper-case), type `PERCENT` / `FIXED`, value, minSubtotal and active.
+code (upper-case, unique), type `PERCENT` / `FIXED`, value, minSubtotal, active, and optionally maxDiscount (PERCENT only), usageLimit, perUserLimit, startsAt, expiresAt, archivedAt, previousCodes[] and lastUsedAt. Missing or null means no limit, so older coupons need no migration. Usage is counted from `orders`, not stored.
 
 ### `orders`
 | Field | Type | Notes |
@@ -181,7 +181,7 @@ code (upper-case), type `PERCENT` / `FIXED`, value, minSubtotal and active.
 | address | Address | Snapshot of the delivery address |
 | deliveryMethod | `STANDARD` \| `EXPRESS` \| `PICKUP` | |
 | paymentMethod | `COD` \| `BANK_TRANSFER` \| `CARD` \| `ESEWA` \| `KHALTI` \| `FONEPAY` | Only enabled **and** configured methods are accepted |
-| couponCode? | string | |
+| couponCode?, couponId? | string | The code as used at checkout, and → `coupons.id`. Never changed by later coupon edits |
 | subtotal, discount, tax, shipping, total | number | Server-computed |
 | commission | number? | Snapshot of the platform commission |
 | status | OrderStatus | PENDING → CONFIRMED → PROCESSING → PACKED → SHIPPED → OUT_FOR_DELIVERY → DELIVERED; also CANCELLED, RETURN_REQUESTED, RETURNED, REFUNDED |
@@ -282,6 +282,12 @@ invoiceNumber, kind (`VENDOR` / `CUSTOMER`), purchaseOrderId?, orderId?, vendorI
 | `outbox` | channel (EMAIL / SMS), to? or userId?, subject, body, link?, status (QUEUED → SENT / FAILED / SKIPPED), attempts (max 5), error?, providerId? |
 | `tickets` | ref (`TKT-…`), type (SUPPORT / COMPLAINT / DISPUTE), status (OPEN / IN_PROGRESS / RESOLVED / CLOSED), subject, raisedBy, raisedByName, subject_ref? {kind, id, label?}, partyUserIds, assignedTo?, priority (LOW / NORMAL / HIGH), messages[] {id, by, byName, role, body, at}, resolution? |
 | `campaigns` (0.0.2) | name, description ('' = none), imageFileId (PUBLIC image in `files`), linkUrl, openInNewTab, clickTarget (IMAGE_AND_BUTTON / IMAGE / BUTTON), ctaText ('' = no button), enabled, durationSeconds (number, or null = until closed), frequency (EVERY_VISIT / ONCE_PER_SESSION / ONCE_PER_DAY / ONCE_PER_VISITOR), delaySeconds, startAt / endAt ('' = none), devices (ALL / DESKTOP / MOBILE), priority (1–100). Status is computed, not stored. Visitors' "already seen" marks live in their own browser (sessionStorage / localStorage), not in the database |
+| `homeBanners` | title, subtitle, imageFileId, mobileImageFileId (→ `files`), linkUrl, design {background, textAlign, imagePosition, focal, buttonText, buttonStyle}, enabled, startAt, endAt ('' = always), order |
+| `homeLayouts` | Two documents, `draft` and `published`: version, sections[] (id, type, enabled, title, subtitle, background, imageFileId, columns, limit, layout, width, textAlign, template, productIds → `products`, vendorIds → `vendors`, categoryId → `categories`, linkLabel, linkUrl, cards[]). Section items are part of the layout document so that publishing is one write |
+| `promotions` | type (BANNER / COMPANY / SUPPLIER / PRODUCT), source (ADMIN / SELLER), ownerVendorId, vendorId → `vendors`, productId → `products`, advertiserName, title, description, logo and image file ids, linkUrl, contact fields, placements[], categoryId?, startAt, endAt, priority, budget (information only), design, state (DRAFT / PENDING / APPROVED / PAUSED / REJECTED), reviewNote, reviewedBy/At, submittedAt, pausedBy, payment {status, amount, reference, recordedBy, recordedAt}, archivedAt?. ACTIVE and EXPIRED are computed from state and dates. Product price, seller name and verification are always read live, never copied |
+| `promoPlacements` | id = placement, enabled, maxAds, template, sellerAllowed, dailyRate. Missing = defaults from `PLACEMENT_INFO` |
+| `promoStats` | One per advertisement, placement and day: promoId, placement, day (Nepal date), impressions, clicks |
+| `promoSeen` | Hashed "already counted" markers (no readable visitor data), deleted after about 2 days |
 | `commissionRules` (0.0.2) | scope (PLATFORM / VENDOR / PRODUCT), vendorId?, productId?, type (PERCENT / FIXED_PER_ITEM), value, effectiveFrom, note?. Append-only history; only a rule not yet started can be removed |
 | `ledgerEntries` (0.0.2) | id = `le_` + business key (unique per event), event, occurredAt, orderId?, orderNumber?, vendorId?, partnerId?, settlementId?, remittanceId?, amount?, memo, postings[] {account, amount (debit +, credit −), vendorId?, partnerId?} summing to 0. Never updated or deleted |
 | `deliveries` (0.0.2) | id = orderId, orderNumber, vendorId, managedBy (SELLER / PLATFORM), partnerId?, partnerName?, codPartnerId?, trackingNumber?, status, paymentMethod, customerCharge, codCharge, weightKg, codExpected, codCollected, codRemitted, charges {partnerCharge, codCollectionFee, pickupFee, returnFee, failedDeliveryFee, additional[]}, chargesBooked, chargeBookings |
@@ -293,6 +299,7 @@ invoiceNumber, kind (`VENDOR` / `CUSTOMER`), purchaseOrderId?, orderId?, vendorI
 | `customerInvoices` (0.0.2) | id = `ci_` + checkoutId, invoiceNumber (`CI-…`), checkoutId, orderIds, userId, issuedAt, stage, title, company {…}, customer {…}, paymentMethod, sellers[] (per seller order: items with SKU, discounts, VAT %, totals), totals. Immutable once issued |
 | `auditLogs` | actorId, actorEmail?, action, entity, entityId, organizationId?, details?, ip?. Append-only: the API has no update or delete |
 | `settings` | A single document, `platform` (`PlatformSettings`): platformName, tagline, currency (NPR), commissionPercent, defaultWeights, shipping {standard, express, freeOver}, paymentMethods {enabled, configured, label} per method, awardApprovalThreshold, closingSoonHours, vatPercent, productApprovalRequired, fees, notifications {email, sms}, support, banners, policies, returnWindowDays, finance {commissionBase, couponFundedBy, refundCommissionOnReturn, codCharge, settlementSchedule, weekStartsOn, minimumPayout} and invoice {title, stage, legalName, address, panVat, phone, email, logoFileId?, footer} (0.0.2), bankTransferDetails (the platform account shown to bank-transfer customers), onlinePaymentExpiryMinutes (0.0.2; default 30) |
+| `settings` / `promotions` | Second settings document: sellerAdsEnabled, maxDays, label, paymentRequired, paymentInstructions, bannersImported |
 | `files` | ownerUserId, fileName, mimeType, size, storagePath, scope (PUBLIC / VENDOR / REQUIREMENT / BID / PRIVATE), which controls who can download |
 | `counters` | `id` = `<sequence>-<year>`, value |
 
@@ -314,6 +321,7 @@ invoiceNumber, kind (`VENDOR` / `CUSTOMER`), purchaseOrderId?, orderId?, vendorI
 - maps legacy `line1` / `city` addresses into the structured fields,
 - marks organizations that have no verification status as UNVERIFIED,
 - (0.0.2) creates the initial PLATFORM commission rule from `settings.commissionPercent` if none exists, and backfills every order without `financeVersion`: commission snapshot (historical rate from the stored commission), delivery record and ledger entries for what already happened (payment, delivery, paid refunds).
+- copies the banners in `settings/platform.banners` into `homeBanners` once (flag `bannersImported` in `settings/promotions`); the old field stays in place.
 
 It never deletes anything.
 

@@ -35,7 +35,8 @@ The two stay separate: a shop order never becomes a tender, and a tender never c
 ### Administration
 - 12 server-enforced roles, including Seller Staff managed by each vendor owner.
 - Vendor and organization verification, catalog and coupon management, product moderation, user and role management, and broadcasts.
-- Platform settings: commission, shipping, VAT, fees, payment methods, bank transfer details, banners, policies, return window and approval thresholds.
+- Homepage section builder, scheduled banners, and labelled sponsored advertisements in 12 placements with seller submissions, admin approval and view/click analytics (no online payment for advertising).
+- Platform settings: commission, shipping, VAT, fees, payment methods, bank transfer details, policies, return window and approval thresholds.
 - Finance (payments, refunds), support tickets and disputes, the audit log, and reports exportable as CSV, Excel or PDF.
 
 ## Technology stack

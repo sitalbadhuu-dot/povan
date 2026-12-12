@@ -7,10 +7,11 @@ import { useAuth } from '../../lib/auth';
 import { date, dateTime, label, money } from '../../lib/format';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, SampleTag, Select, Spinner, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
 import { ConstructionSettingsEditor } from '../construction/Admin';
+import { CouponManager } from './Coupons';
 import { ProductsTable } from '../vendor/Products';
 import { OrdersTable } from '../account/Orders';
 import { ROLES, ROLE_LABELS, type Role } from '@shared/roles';
-import { VENDOR_STATUSES, type AuditLog, type Brand, type Category, type Coupon, type Organization, type Paginated, type PlatformSettings, type PublicUser, type Vendor, type VendorDocument } from '@shared/types';
+import { VENDOR_STATUSES, type AuditLog, type Brand, type Category, type Organization, type Paginated, type PlatformSettings, type PublicUser, type Vendor, type VendorDocument } from '@shared/types';
 
 interface Summary { marketplace?: { orders: number; revenue: number; paid: number; commission: number; products: number; lowStock: number; outOfStock: number; vendors: number; pendingVendors: number; users: number; organizations: number; byStatus: Record<string, number>; salesByDay: [string, number][]; pendingProducts?: number; pendingPayments?: number; openTickets?: number; pendingOrgVerifications?: number }; procurement?: { requirements: number; open: number; awarded: number; bidsReceived: number; spend: number; savings: number } }
 
@@ -168,10 +169,8 @@ export function AdminVendors() {
 export function AdminCatalog() {
   const cats = useApi<Category[]>('/categories');
   const brands = useApi<Brand[]>('/brands');
-  const coupons = useApi<Coupon[]>('/coupons');
   const [cat, setCat] = useState({ name: '', parentId: '' });
   const [brand, setBrand] = useState('');
-  const [coupon, setCoupon] = useState({ code: '', type: 'PERCENT', value: 10, minSubtotal: 0 });
   const [editCat, setEditCat] = useState<{ id: string; name: string; parentId: string; sortOrder: number; description: string } | null>(null);
   const act = useAction();
   const toast = useToast();
@@ -182,7 +181,7 @@ export function AdminCatalog() {
     <div>
       <PageHeader title="Categories, brands & coupons" />
       <ErrorBox message={act.error} />
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Categories">
           <ul className="mb-4 max-h-[480px] space-y-1 overflow-y-auto text-sm">{ordered.map((c) => <li key={c.id} className={`flex items-center justify-between gap-2 ${c.parentId ? 'pl-4 text-slate-600' : 'font-medium'}`}><span className="truncate">{c.sortOrder ?? '–'}. {c.name}</span><span className="flex shrink-0 gap-2"><button className="text-xs text-brand-700" onClick={() => setEditCat({ id: c.id, name: c.name, parentId: c.parentId ?? '', sortOrder: c.sortOrder ?? 0, description: c.description ?? '' })}>edit</button><button className="text-xs text-rose-600" onClick={async () => { const ok = await act.run(() => api.delete(`/categories/${c.id}`)); if (ok) { cats.reload(); toast('Category deleted'); } }}>delete</button></span></li>)}</ul>
           <div className="space-y-2"><Input placeholder="New category" value={cat.name} onChange={(e) => setCat({ ...cat, name: e.target.value })} /><Select value={cat.parentId} onChange={(e) => setCat({ ...cat, parentId: e.target.value })}><option value="">Top level</option>{cats.data?.filter((c) => !c.parentId).map((c) => <option key={c.id} value={c.id}>Under {c.name}</option>)}</Select><Button size="sm" onClick={async () => { const ok = await act.run(() => api.post('/categories', { name: cat.name, parentId: cat.parentId || undefined })); if (ok) { setCat({ name: '', parentId: '' }); cats.reload(); toast('Category added'); } }}>Add category</Button></div>
@@ -191,12 +190,8 @@ export function AdminCatalog() {
           <div className="mb-4 flex flex-wrap gap-1">{brands.data?.map((b) => <Badge key={b.id} color="teal">{b.name}</Badge>)}</div>
           <div className="flex gap-2"><Input placeholder="New brand" value={brand} onChange={(e) => setBrand(e.target.value)} /><Button size="sm" onClick={async () => { const ok = await act.run(() => api.post('/brands', { name: brand })); if (ok) { setBrand(''); brands.reload(); } }}>Add</Button></div>
         </Card>
-        <Card title="Coupons">
-          <ul className="mb-4 space-y-1 text-sm">{coupons.data?.map((c) => <li key={c.id} className="flex justify-between"><b>{c.code}</b><span>{c.type === 'PERCENT' ? `${c.value}%` : money(c.value)} · min {money(c.minSubtotal)}</span></li>)}</ul>
-          <div className="grid grid-cols-2 gap-2"><Input placeholder="CODE" value={coupon.code} onChange={(e) => setCoupon({ ...coupon, code: e.target.value.toUpperCase() })} /><Select value={coupon.type} onChange={(e) => setCoupon({ ...coupon, type: e.target.value })}><option value="PERCENT">Percent</option><option value="FIXED">Fixed</option></Select><Input type="number" value={coupon.value} onChange={(e) => setCoupon({ ...coupon, value: Number(e.target.value) })} aria-label="Value" /><Input type="number" value={coupon.minSubtotal} onChange={(e) => setCoupon({ ...coupon, minSubtotal: Number(e.target.value) })} aria-label="Minimum subtotal" /></div>
-          <Button size="sm" className="mt-2" onClick={async () => { const ok = await act.run(() => api.post('/coupons', coupon)); if (ok) { coupons.reload(); toast('Coupon created'); } }}>Create coupon</Button>
-        </Card>
       </div>
+      <CouponManager />
       <Modal open={Boolean(editCat)} onClose={() => setEditCat(null)} title="Edit category" footer={<Button busy={act.busy} onClick={async () => { const c = editCat!; const ok = await act.run(() => api.put(`/categories/${c.id}`, { name: c.name, parentId: c.parentId || undefined, sortOrder: c.sortOrder, description: c.description || undefined })); if (ok) { toast('Category saved'); setEditCat(null); cats.reload(); } }}>Save</Button>}>
         {editCat && <div className="space-y-3">
           <Field label="Name"><Input value={editCat.name} onChange={(e) => setEditCat({ ...editCat, name: e.target.value })} /></Field>
@@ -363,27 +358,7 @@ export function AdminSettings() {
             <Field label="Support hours"><Input value={s.support.hours} onChange={(e) => setS({ ...s, support: { ...s.support, hours: e.target.value } })} /></Field>
           </div>
         </Card>
-        <Card title="Home page banners" actions={s.banners.length < 8 && <Button size="sm" variant="ghost" onClick={() => setS({ ...s, banners: [...s.banners, { id: `b${Date.now().toString(36)}`, title: 'New banner', subtitle: '', ctaLabel: 'Shop now', ctaLink: '/shop', tone: 'navy' }] })}>Add banner</Button>}>
-          {!s.banners.length && <p className="text-sm text-slate-500">No banners: the home page shows the default headline.</p>}
-          <div className="space-y-4">{s.banners.map((b, i) => {
-            const set = (patch: Partial<typeof b>) => setS({ ...s, banners: s.banners.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
-            return (
-              <div key={b.id} className="rounded-lg border border-slate-200 p-3">
-                <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Title"><Input value={b.title} maxLength={120} onChange={(e) => set({ title: e.target.value })} /></Field>
-                  <Field label="Subtitle"><Input value={b.subtitle} maxLength={240} onChange={(e) => set({ subtitle: e.target.value })} /></Field>
-                  <Field label="Button label"><Input value={b.ctaLabel} maxLength={40} onChange={(e) => set({ ctaLabel: e.target.value })} /></Field>
-                  <Field label="Button link" hint="Internal path, e.g. /shop?onSale=1"><Input value={b.ctaLink} onChange={(e) => set({ ctaLink: e.target.value })} /></Field>
-                  <Field label="Colour"><Select value={b.tone} onChange={(e) => set({ tone: e.target.value as typeof b.tone })}><option value="navy">Navy</option><option value="blue">Blue</option><option value="red">Red</option></Select></Field>
-                  <div className="flex items-end gap-2">
-                    <Button size="sm" variant="ghost" disabled={i === 0} onClick={() => { const arr = [...s.banners]; [arr[i - 1], arr[i]] = [arr[i], arr[i - 1]]; setS({ ...s, banners: arr }); }}>Move up</Button>
-                    <Button size="sm" variant="ghost" onClick={() => setS({ ...s, banners: s.banners.filter((_, k) => k !== i) })}>Remove</Button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}</div>
-        </Card>
+        <Card title="Home page banners"><p className="text-sm text-slate-600">Banners moved to <Link to="/admin/homepage/banners" className="font-semibold text-brand-700">Banner Management</Link>.</p></Card>
         <Card title="Policies">
           <p className="mb-3 text-xs text-slate-500">Shown on the public Terms, Privacy and Returns pages. Plain text; blank lines start new paragraphs. Have these reviewed by a lawyer before launch.</p>
           <div className="space-y-3">

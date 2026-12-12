@@ -2,6 +2,33 @@
 
 All notable changes to Byapari are recorded here. Versions follow [Semantic Versioning](https://semver.org). Releases before 1.0.0 are development releases and may change without notice.
 
+## Unreleased
+
+### Fixed
+- **Coupons could not be edited or deleted.** The API only had "list" and "create" routes and the admin screen had no edit or delete controls. Admin → Categories, brands & coupons now has a full coupon table: create, edit, enable/disable, delete, archive and restore, with confirmation dialogs and success/error messages.
+- **Duplicate coupon codes** were accepted on create. Codes are now unique, checked inside the database transaction (archived coupons keep their code).
+- **Checkout silently dropped a coupon** that had become invalid and charged the higher price. Checkout now stops, says why, and removes the coupon from the cart so the customer sees the new total first.
+
+### Added
+- Coupon maximum discount (percentage coupons), total usage limit, limit per customer, start and expiry date. They are enforced when the coupon is applied, in the cart and again at checkout.
+- Deletion rule: a coupon with any order is never deleted (409); it can be disabled or archived. Orders, payments and ledger entries are never touched. Orders now store `couponId` next to the code used.
+- One checkout counts as one use even when split by seller; cancelled orders give the use back.
+- Coupon changes are audit-logged (`coupon.update`, `enable`, `disable`, `archive`, `restore`, `delete`). 12 new tests (114 in total).
+
+### Added: homepage management and advertising
+- **Banner Management**: homepage banners are now records with desktop and phone images, title, subtitle, button, destination, colour, image position, alignment, order, enable/disable, start/end dates and a desktop/phone preview. The banners that were in Admin → Settings are copied over once at start-up; the old setting is kept but no longer used.
+- **Homepage Section Builder**: 18 section types that can be added, removed, moved, enabled/disabled, renamed, coloured and laid out. Changes stay in a draft until **Publish**. Until someone publishes, the homepage is the same as before.
+- **Advertisements** for 12 placements (homepage hero, promotional section, sponsored companies, sponsored products, sponsored suppliers, sidebar; shop banner, category, listing; product page; bulk procurement; footer). Each placement has its own on/off switch, maximum, template, seller access and daily rate. Every advertisement carries a label.
+- **Seller advertising** (Vendor → Advertising, new permission `promotion:submit_own`, vendor owners only): submit, edit, pause, resume, remove, views/clicks/CTR and history. Nothing is shown without admin approval, and editing a live advertisement sends it back for approval.
+- **Campaign Approvals, Advertising Analytics and Advertising Settings** for admins (`campaign:manage`). Scheduling and expiry are worked out from the dates, so no job has to run.
+- **Counting**: a view needs half the advertisement on screen for one second and counts once per visitor, advertisement, placement and day (Nepal time). Staff, the advertiser's own visits and known bots are left out.
+- **Optional campaign payment** (off by default): price = daily rate × days. There is **no online payment for advertising**: sellers pay outside the system and finance staff record the payment received.
+- 23 new tests (137 in total).
+
+### Changed
+- Admin → Settings no longer edits homepage banners (it links to Banner Management), and `GET /api/auth/config` no longer returns `banners`; the homepage reads `GET /api/home`.
+- The menu item "Advertisement & Campaign Manager" is now called **Popup campaigns**. The admin menu has new groups and scrolls to the current page.
+
 ## 0.0.2 - 2026-12-11 - Construction features (development release, alpha)
 
 Plan: [RELEASE_PLAN_v0.0.2.md](RELEASE_PLAN_v0.0.2.md).

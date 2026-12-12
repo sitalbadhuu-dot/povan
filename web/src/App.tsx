@@ -78,6 +78,16 @@ const AdminUsers = lazyNamed(() => import('./pages/admin/Admin'), 'AdminUsers');
 const AdminVendors = lazyNamed(() => import('./pages/admin/Admin'), 'AdminVendors');
 const AdminCampaigns = lazyNamed(() => import('./pages/admin/Campaigns'), 'AdminCampaigns');
 const CampaignForm = lazyNamed(() => import('./pages/admin/Campaigns'), 'CampaignForm');
+const HomepageOverview = lazyNamed(() => import('./pages/admin/Homepage'), 'HomepageOverview');
+const BannerManagement = lazyNamed(() => import('./pages/admin/Homepage'), 'BannerManagement');
+const SectionBuilder = lazyNamed(() => import('./pages/admin/Homepage'), 'SectionBuilder');
+const PreviewPage = lazyNamed(() => import('./pages/admin/Homepage'), 'PreviewPage');
+const AdminPromotions = lazyNamed(() => import('./pages/admin/Promotions'), 'AdminPromotions');
+const CampaignApprovals = lazyNamed(() => import('./pages/admin/Promotions'), 'CampaignApprovals');
+const PromotionEditor = lazyNamed(() => import('./pages/admin/Promotions'), 'PromotionEditor');
+const PromoAnalytics = lazyNamed(() => import('./pages/admin/Promotions'), 'PromoAnalytics');
+const PromoSettingsPage = lazyNamed(() => import('./pages/admin/Promotions'), 'PromoSettingsPage');
+const VendorAdvertising = lazy(() => import('./pages/vendor/Advertising'));
 const AdminFeatures = lazyNamed(() => import('./pages/admin/Features'), 'AdminFeatures');
 const ConstructionHome = lazyNamed(() => import('./pages/construction/Public'), 'ConstructionHome');
 const ConstructionVendors = lazyNamed(() => import('./pages/construction/Public'), 'ConstructionVendors');
@@ -190,6 +200,7 @@ export default function App() {
         <Route path="purchase-orders" element={<PurchaseOrdersList scope="vendor" />} />
         <Route path="invoices" element={<Invoices vendorView />} />
         <Route path="finance" element={<VendorFinance />} />
+        <Route path="advertising" element={<RequireAuth perm="promotion:submit_own"><VendorAdvertising /></RequireAuth>} />
         <Route path="construction" element={<VendorConstruction />} />
         <Route path="construction/:id" element={<VendorRequirementDetail />} />
       </Route>
@@ -225,6 +236,17 @@ export default function App() {
         <Route path="notifications" element={<AdminNotifications />} />
         <Route path="audit" element={<AdminAudit />} />
         <Route path="settings" element={<AdminSettings />} />
+        <Route path="homepage" element={<HomepageOverview />} />
+        <Route path="homepage/banners" element={<BannerManagement />} />
+        <Route path="homepage/sections" element={<SectionBuilder />} />
+        <Route path="promotions" element={<AdminPromotions key="all" />} />
+        <Route path="promotions/companies" element={<AdminPromotions key="companies" view="companies" />} />
+        <Route path="promotions/products" element={<AdminPromotions key="products" view="products" />} />
+        <Route path="promotions/approvals" element={<CampaignApprovals />} />
+        <Route path="promotions/analytics" element={<PromoAnalytics />} />
+        <Route path="promotions/settings" element={<PromoSettingsPage />} />
+        <Route path="promotions/new" element={<PromotionEditor key="new" />} />
+        <Route path="promotions/:id" element={<PromotionEditor />} />
         <Route path="campaigns" element={<AdminCampaigns />} />
         <Route path="campaigns/new" element={<CampaignForm />} />
         <Route path="campaigns/:id" element={<CampaignForm />} />
@@ -233,6 +255,7 @@ export default function App() {
         <Route path="construction/requirements/:id" element={<RequireAuth perm="construction:manage"><CustomerRequirementDetail /></RequireAuth>} />
       </Route>
 
+      <Route path="preview" element={<PreviewPage />} />
       <Route element={<PublicLayout />}>
         <Route path="*" element={<Empty title="Page not found">The page you're looking for doesn't exist.</Empty>} />
       </Route>

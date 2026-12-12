@@ -8,7 +8,7 @@ import { ProductImage } from '../../components/product';
 import { Button, Card, Empty, ErrorBox, Input, PageHeader, Spinner } from '../../components/ui';
 
 export interface CartView {
-  couponCode: string | null; couponApplied: boolean; vendorCount: number;
+  couponCode: string | null; couponApplied: boolean; couponMessage?: string | null; vendorCount: number;
   items: { productId: string; variantId?: string; name: string; slug: string; image?: string; vendorId: string; unitPrice: number; quantity: number; discountPercent: number; stock: number; minOrderQty?: number; retailPrice?: number; problem?: string }[];
   subtotal: number; discount: number; tax: number; shipping: number; total: number;
   /** Added to each seller order when paying cash on delivery. */
@@ -65,11 +65,11 @@ export default function Cart() {
           </div>
           <div className="space-y-4">
             <Card title="Coupon">
-              <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); await act.run(() => api.post('/cart/coupon', { code })); reload(); }}>
+              <form className="flex gap-2" onSubmit={async (e) => { e.preventDefault(); if (await act.run(() => api.post('/cart/coupon', { code }))) setCode(''); reload(); }}>
                 <Input placeholder={cart.couponCode ?? 'e.g. WELCOME10'} value={code} onChange={(e) => setCode(e.target.value)} aria-label="Coupon code" />
                 <Button variant="secondary" busy={act.busy}>Apply</Button>
               </form>
-              {cart.couponCode && <p className="mt-2 text-xs text-slate-500">{cart.couponApplied ? `${cart.couponCode} applied.` : `${cart.couponCode} needs a higher subtotal.`} <button className="underline" onClick={async () => { await api.post('/cart/coupon', { code: '' }); reload(); }}>Remove</button></p>}
+              {cart.couponCode && <p className="mt-2 text-xs text-slate-500">{cart.couponApplied ? `${cart.couponCode} applied.` : cart.couponMessage ?? `${cart.couponCode} is not applied.`} <button className="underline" onClick={async () => { await act.run(() => api.post('/cart/coupon', { code: '' })); reload(); }}>Remove</button></p>}
             </Card>
             <Summary cart={cart}><Button className="mt-4 w-full" size="lg" variant="accent" disabled={cart.items.some((i) => i.problem)} onClick={() => nav('/checkout')}>Proceed to checkout</Button></Summary>
           </div>

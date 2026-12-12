@@ -120,6 +120,8 @@ Any customer can request quotations:
 
 **Earnings & payouts** (Vendor → Earnings & payouts, since 0.0.2): your sales, commission rate and total, refunds, pending and available balance, money already paid and the next statement date. Add your bank account or eSewa / Khalti ID; finance verifies it before the first payout (and again after any change). Download each settlement statement as PDF and your orders with commission as CSV or Excel. Money becomes payable once an order is delivered, its return window has closed, it has no open return or dispute, and, if a platform courier collected cash on delivery, the courier has handed the cash over. If you deliver a cash-on-delivery order yourself you keep the cash, so the commission is deducted from your next settlement.
 
+**Advertise** (Vendor → Advertising, vendor owner only, verified vendors): choose a product, your business or your own image, the places it should appear and the dates, check the preview and **Submit for approval**. Nothing is shown until an administrator approves it. If it is rejected you see the reason and can correct and resubmit it. Editing a running advertisement sends it back for approval. You can pause, resume or remove it and see views, clicks and click-through rate. If Byapari charges for advertising, the page shows the amount and how to pay; there is no online payment for it yet.
+
 ## 6. Platform administrators
 
 **Admin** (`/admin`):
@@ -134,8 +136,15 @@ Any customer can request quotations:
 | Orders | View every order |
 | Notifications | Send an in-app announcement to everyone or to one role, and check whether emails are being delivered (the outbox) |
 | Audit | The append-only audit log: who did what, when, and from which IP |
-| Advertisement & Campaign Manager | Create popup campaigns for the storefront: upload a banner (PNG, JPEG or WEBP, up to 5 MB), add a title, optional description, link and button text, choose how long it stays open (5, 10, 15 or 20 seconds, a custom time, or until the visitor closes it), how often a visitor sees it, a delay, start and end dates, devices and priority. Use **Preview** before saving. The table shows each campaign's status (Active, Inactive, Scheduled, Expired); you can edit, enable or disable, "run only this", or delete (with confirmation). Visitors see at most one popup per page load, never on checkout, payment or sign-in pages |
-| Settings (Super Admin) | Commission, shipping fees, VAT, product approval, return window, award approval threshold, closing-soon hours, default evaluation weights, payment methods (a method can only be enabled once its gateway is configured), bank transfer details, fees, support contacts, home-page banners and policies |
+| Homepage Management | What visitors see now, in order, with links to the tools below |
+| Banner Management | Banners at the top of the homepage: desktop and phone image, text, button, colours, dates, order, on/off and preview |
+| Homepage Section Builder | Add, remove, move, rename and switch sections on or off; choose products, sellers, columns and layout. **Save draft** keeps it private, **Preview** shows it for desktop and phone, **Publish** makes it live |
+| Advertisement Management | Create and edit advertisements and approve, reject, pause or remove them. *Sponsored Companies* and *Sponsored Products* are the same list, filtered |
+| Campaign Approvals | Seller advertisements waiting for a decision. Rejecting needs a reason, which the seller sees |
+| Advertising Analytics | Views, clicks and click-through rate by day, advertisement, placement and advertiser |
+| Advertising Settings | Whether sellers can advertise, longest campaign, the label customers see, optional payment, and per placement: on/off, maximum, template, seller access and rate per day (0 = free) |
+| Popup campaigns | Create popup campaigns for the storefront: upload a banner (PNG, JPEG or WEBP, up to 5 MB), add a title, optional description, link and button text, choose how long it stays open (5, 10, 15 or 20 seconds, a custom time, or until the visitor closes it), how often a visitor sees it, a delay, start and end dates, devices and priority. Use **Preview** before saving. The table shows each campaign's status (Active, Inactive, Scheduled, Expired); you can edit, enable or disable, "run only this", or delete (with confirmation). Visitors see at most one popup per page load, never on checkout, payment or sign-in pages |
+| Settings (Super Admin) | Commission, shipping fees, VAT, product approval, return window, award approval threshold, closing-soon hours, default evaluation weights, payment methods (a method can only be enabled once its gateway is configured), bank transfer details, fees, support contacts and policies |
 
 Admins **cannot** create, edit or delete vendors' bids, or change evaluation scores. Those actions have no admin API.
 

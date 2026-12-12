@@ -19,7 +19,6 @@ export interface PublicConfig {
   returnWindowDays?: number;
   onlinePaymentExpiryMinutes?: number;
   support?: PlatformSettings['support'];
-  banners?: PlatformSettings['banners'];
   policies?: PlatformSettings['policies'];
   firebaseWeb: { apiKey?: string; authDomain?: string; projectId?: string; appId?: string } | null;
 }

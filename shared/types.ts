@@ -125,6 +125,8 @@ export interface Vendor extends BaseDoc {
   completedContracts: number;
   slug: string;
   description?: string;
+  /** Company logo (PUBLIC file id), shown where the supplier is featured. */
+  logoFileId?: string;
 }
 export interface VendorDocument extends BaseDoc {
   vendorId: string;
@@ -231,6 +233,17 @@ export interface Coupon extends BaseDoc {
   value: number;
   minSubtotal: number;
   active: boolean;
+  /** Optional rules; null or missing means "no limit". maxDiscount applies to PERCENT coupons only. */
+  maxDiscount?: number | null;
+  usageLimit?: number | null;
+  perUserLimit?: number | null;
+  startsAt?: string | null;
+  expiresAt?: string | null;
+  /** Set when a used coupon is retired. The record stays for order history. */
+  archivedAt?: string | null;
+  /** Codes this coupon had before it was renamed. */
+  previousCodes?: string[];
+  lastUsedAt?: string;
 }
 export const ORDER_STATUSES = ['PENDING', 'CONFIRMED', 'PROCESSING', 'PACKED', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED', 'RETURN_REQUESTED', 'RETURNED', 'REFUNDED'] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
@@ -262,7 +275,9 @@ export interface Order extends BaseDoc {
   address: Address;
   deliveryMethod: 'STANDARD' | 'EXPRESS' | 'PICKUP';
   paymentMethod: PaymentMethodCode;
+  /** The code as it was at checkout; later coupon edits never change it. */
   couponCode?: string;
+  couponId?: string;
   subtotal: number;
   discount: number;
   tax: number;
@@ -699,6 +714,7 @@ export interface PlatformSettings {
   fees: { listingFee: number; procurementServiceFeePercent: number; awardFeePercent: number; sellerSubscriptionMonthly: number; vendorSubscriptionMonthly: number };
   notifications: { email: boolean; sms: boolean };
   support: { email: string; phone: string; hours: string };
+  /** Legacy: imported once into `homeBanners` and no longer shown or edited here. */
   banners: { id: string; title: string; subtitle: string; ctaLabel: string; ctaLink: string; tone: 'navy' | 'blue' | 'red' }[];
   policies: { terms: string; privacy: string; returns: string };
   returnWindowDays: number;

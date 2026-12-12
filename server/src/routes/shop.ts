@@ -3,10 +3,11 @@ import { Router, type Request } from 'express';
 import { z } from 'zod';
 import { db, type Tx } from '../db';
 import { can, isAdmin, requireAuth, requirePerm } from '../auth/auth';
-import { ah, badRequest, conflict, forbidden, newId, notFound, now, nowIso, paginate, parse, stamp, nextRef } from '../lib/core';
+import { ah, badRequest, conflict, forbidden, HttpError, newId, notFound, now, nowIso, paginate, parse, stamp, nextRef } from '../lib/core';
 import { audit, getSettings, notify } from '../lib/services';
 import { initiatePayment, verifyEsewa, verifyKhalti } from '../lib/payments';
 import { markGatewayPayment, restoreStock } from '../lib/orderPayments';
+import { couponProblem, findCoupon } from '../lib/coupons';
 import { calcOrderTotals, round2, tierUnitPrice } from '../../../shared/calc';
 import { bookOrderCreated, commissionRules, deliveryFor, issueCustomerInvoice, lineFinance, newDelivery, onOrderStatus } from '../lib/finance';
 import { resolveCommissionRule } from '../../../shared/finance';
@@ -14,6 +15,11 @@ import { cartItemSchema, checkoutSchema } from '../../../shared/schemas';
 import type { Cart, Coupon, Order, OrderStatus, Payment, PlatformSettings, Product, PurchaseOrder, Refund, User, Vendor } from '../../../shared/types';
 
 const r = Router();
+
+/** The coupon in the cart stopped being valid before checkout. */
+class CouponRejected extends HttpError {
+  constructor(message: string) { super(409, message); }
+}
 
 async function getCart(userId: string, tx?: Tx): Promise<Cart> {
   const c = tx ? await tx.get<Cart>('carts', userId) : await db().get<Cart>('carts', userId);
@@ -27,7 +33,7 @@ function shippingFor(method: Order['deliveryMethod'], net: number, s: PlatformSe
 }
 
 /** Prices the cart, split into one group per vendor (each becomes its own order). */
-async function quote(cart: Cart, method: Order['deliveryMethod'], read: (id: string) => Promise<Product | null>) {
+async function quote(cart: Cart, method: Order['deliveryMethod'], read: (id: string) => Promise<Product | null>, tx?: Tx) {
   const settings = await getSettings();
   const lines: { product: Product; variantId?: string; quantity: number; unitPrice: number; problem?: string }[] = [];
   for (const it of cart.items) {
@@ -43,8 +49,10 @@ async function quote(cart: Cart, method: Order['deliveryMethod'], read: (id: str
     lines.push({ product: p, variantId: it.variantId, quantity: it.quantity, unitPrice: round2(tierUnitPrice(p.price, p.priceTiers, it.quantity) + (variant?.priceDelta ?? 0)), problem });
   }
   const valid = lines.filter((l) => !l.problem);
-  let coupon: Coupon | null = null;
-  if (cart.couponCode) [coupon] = await db().list<Coupon>('coupons', { where: [['code', '==', cart.couponCode]], limit: 1 });
+  // Re-checked on every quote: a coupon can be edited, disabled, deleted, used up or expire while it sits in a cart.
+  let coupon: Coupon | null = cart.couponCode ? await findCoupon(cart.couponCode, tx) : null;
+  const couponIssue = cart.couponCode ? await couponProblem(coupon, cart.userId, tx) : null;
+  if (couponIssue) coupon = null;
   const totals = calcOrderTotals(valid.map((l) => ({ unitPrice: l.unitPrice, quantity: l.quantity, discountPercent: l.product.discountPercent, taxPercent: l.product.taxPercent })), { coupon, shippingFee: 0 });
   const groups = new Map<string, { vendorId: string; lines: typeof valid; calc: typeof totals.lines; shipping: number }>();
   valid.forEach((l, i) => {
@@ -56,7 +64,7 @@ async function quote(cart: Cart, method: Order['deliveryMethod'], read: (id: str
   for (const g of groups.values()) g.shipping = shippingFor(method, g.calc.reduce((s, c) => s + c.gross - c.discount, 0), settings);
   const shipping = round2([...groups.values()].reduce((s, g) => s + g.shipping, 0));
   return {
-    lines, groups: [...groups.values()], couponApplied: Boolean(coupon && totals.couponDiscount > 0), couponDiscount: totals.couponDiscount, codCharge: settings.finance.codCharge,
+    lines, groups: [...groups.values()], couponApplied: Boolean(coupon && totals.couponDiscount > 0), couponDiscount: totals.couponDiscount, coupon, couponIssue, codCharge: settings.finance.codCharge,
     subtotal: totals.subtotal, discount: totals.discount, tax: totals.tax, shipping, total: round2(totals.total + shipping),
   };
 }
@@ -68,7 +76,9 @@ export function purchasable(p: Product) {
 
 function cartView(q: Awaited<ReturnType<typeof quote>>, cart: Cart) {
   return {
-    couponCode: cart.couponCode ?? null, couponApplied: q.couponApplied,
+    couponCode: cart.couponCode ?? null, couponApplied: q.couponApplied, couponDiscount: q.couponDiscount,
+    /** Why the coupon in the cart is not applied, in words for the customer. */
+    couponMessage: !cart.couponCode || q.couponApplied ? null : q.couponIssue ?? (q.coupon ? `${cart.couponCode} needs an order of at least NPR ${q.coupon.minSubtotal.toLocaleString('en-IN')} after product discounts.` : null),
     items: q.lines.map((l) => ({ productId: l.product.id, variantId: l.variantId, name: l.product.name, slug: l.product.slug, image: l.product.images?.[0], vendorId: l.product.vendorId, unitPrice: l.unitPrice, quantity: l.quantity, discountPercent: l.product.discountPercent, stock: l.product.stock, minOrderQty: l.product.minOrderQty ?? 1, retailPrice: l.product.price, problem: l.problem })),
     subtotal: q.subtotal, discount: q.discount, tax: q.tax, shipping: q.shipping, total: q.total, vendorCount: q.groups.length,
     /** Added to each seller order when paying cash on delivery. */
@@ -101,8 +111,8 @@ r.post('/cart/coupon', requireAuth, ah(async (req, res) => {
   const { code } = parse(z.object({ code: z.string().trim().toUpperCase().max(30) }), req.body);
   const cart = await getCart(req.user!.id);
   if (code) {
-    const [c] = await db().list<Coupon>('coupons', { where: [['code', '==', code]], limit: 1 });
-    if (!c || !c.active) throw badRequest('This coupon code is not valid.');
+    const issue = await couponProblem(await findCoupon(code), req.user!.id);
+    if (issue) throw badRequest(issue);
   }
   await db().set('carts', { ...cart, couponCode: code || undefined, updatedAt: nowIso() });
   res.json({ ok: true });
@@ -129,7 +139,9 @@ r.post('/orders/checkout', requireAuth, requirePerm('shop:buy'), ah(async (req, 
       if (!products.has(id)) { const p = await tx.get<Product>('products', id); if (p) products.set(id, p); }
       return products.get(id) ?? null;
     };
-    const q = await quote({ ...cart, couponCode: input.couponCode ?? cart.couponCode }, input.deliveryMethod, read);
+    const q = await quote({ ...cart, couponCode: input.couponCode ?? cart.couponCode }, input.deliveryMethod, read, tx);
+    // Never place the order at a different price without telling the customer.
+    if (q.couponIssue) throw new CouponRejected(`${q.couponIssue} It was removed from your cart; please check the new total and place the order again.`);
     const problem = q.lines.find((l) => l.problem);
     if (problem) throw conflict(`${problem.product.name}: ${problem.problem}. Update your cart and try again.`);
 
@@ -156,7 +168,7 @@ r.post('/orders/checkout', requireAuth, requirePerm('shop:buy'), ah(async (req, 
       const orderNumber = await nextRef(tx, 'order', 'ORD');
       const order: Order = stamp({
         id: newId('o_'), orderNumber, userId: user.id, items, vendorIds: [g.vendorId], deliveryMethod: input.deliveryMethod, paymentMethod: input.paymentMethod,
-        couponCode: q.couponApplied ? (input.couponCode ?? cart.couponCode) : undefined, subtotal, discount, tax, shipping: g.shipping, total,
+        ...(q.couponApplied ? { couponCode: q.coupon!.code, couponId: q.coupon!.id } : {}), subtotal, discount, tax, shipping: g.shipping, total,
         status: 'PENDING' as OrderStatus, paymentStatus: 'PENDING' as const, history: [{ status: 'PENDING', at: nowIso(), by: user.id }], idempotencyKey: input.idempotencyKey,
         address: { ...address, instructions: input.deliveryInstructions ?? address.instructions }, contactEmail: user.email,
         shipment: { managedBy: 'SELLER' as const }, commission, vendorEarning, checkoutId, codCharge, financeVersion: 1,
@@ -189,7 +201,12 @@ r.post('/orders/checkout', requireAuth, requirePerm('shop:buy'), ah(async (req, 
     }
     tx.set('carts', { ...cart, items: [], couponCode: undefined, updatedAt: nowIso() });
     tx.set('idempotency', { id: `checkout:${user.id}:${input.idempotencyKey}`, orderIds, paymentId, createdAt: nowIso() });
+    // Writing the coupon makes simultaneous checkouts (and a simultaneous delete) conflict, so usage limits hold.
+    if (q.couponApplied) tx.update('coupons', q.coupon!.id, { lastUsedAt: nowIso() });
     return { orderIds, paymentId, replay: false };
+  }).catch(async (e) => {
+    if (e instanceof CouponRejected) await db().set('carts', { ...(await getCart(user.id)), couponCode: undefined, updatedAt: nowIso() });
+    throw e;
   });
 
   const orders = (await Promise.all(result.orderIds.map((id) => db().get<Order>('orders', id)))).filter(Boolean) as Order[];
@@ -430,17 +447,6 @@ r.post('/orders/:id/confirm-delivery', requireAuth, ah(async (req, res) => {
   if (vendor) await notify([vendor.ownerUserId], { event: 'order.delivery_confirmed', title: `${o.orderNumber}: delivery confirmed by customer`, body: 'The customer confirmed receipt.', link: '/vendor/orders' });
   await audit(req, 'order.confirm_delivery', 'orders', o.id);
   res.json(doc);
-}));
-
-// Coupons (admin)
-r.get('/coupons', requirePerm('catalog:manage'), ah(async (_req, res) => res.json(await db().list<Coupon>('coupons'))));
-r.post('/coupons', requirePerm('catalog:manage'), ah(async (req, res) => {
-  const input = parse(z.object({ code: z.string().trim().toUpperCase().min(3).max(30), type: z.enum(['PERCENT', 'FIXED']), value: z.coerce.number().positive(), minSubtotal: z.coerce.number().min(0).default(0), active: z.boolean().default(true) }), req.body);
-  if (input.type === 'PERCENT' && input.value > 90) throw badRequest('Percent coupons are capped at 90%.');
-  const doc: Coupon = stamp({ id: newId('cp_'), ...input, value: round2(input.value) }, req.user!.id);
-  await db().set('coupons', doc);
-  await audit(req, 'coupon.create', 'coupons', doc.id);
-  res.status(201).json(doc);
 }));
 
 export type { User };

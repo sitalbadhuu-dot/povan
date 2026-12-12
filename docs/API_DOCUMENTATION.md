@@ -103,8 +103,12 @@ Request-body shapes below refer to the zod schemas in `shared/schemas.ts` by nam
 | PATCH | `/api/orders/:id/status` | Move an order through its lifecycle | auth. The seller (order:fulfil_own) follows the seller transition map; the buyer may cancel while PENDING/CONFIRMED and request a return within the return window | `{ status, note?, shipment? }` | Order. 400 for an illegal transition, or SHIPPED without a courier; 409 if someone else changed the order at the same time. RETURN_REQUESTED creates a refund request; DELIVERED marks COD as PAID |
 | PATCH | `/api/orders/:id/shipment` | Set courier and tracking details | auth: the order's vendor, an admin, or delivery:update | `{ managedBy, courier?, trackingNumber?, trackingUrl?, estimatedDelivery? }` | Order. 409 once the order is delivered or closed |
 | POST | `/api/orders/:id/confirm-delivery` | Buyer confirms receipt | auth (the buyer) | none | Order. A COD payment becomes PAID |
-| GET | `/api/coupons` | List coupons | perm catalog:manage | none | Coupon[] |
-| POST | `/api/coupons` | Create a coupon | perm catalog:manage | `{ code, type PERCENT\|FIXED, value, minSubtotal?, active? }` | 201 Coupon. 400 for a PERCENT coupon above 90 |
+| GET | `/api/coupons` | List coupons | perm catalog:manage | none | Coupon[] with `status` and `usage { orders, uses }` |
+| POST | `/api/coupons` | Create a coupon | perm catalog:manage | `couponSchema`: `{ code, type PERCENT\|FIXED, value, minSubtotal?, maxDiscount?, usageLimit?, perUserLimit?, startsAt?, expiresAt?, active? }` | 201 Coupon. 422 for invalid values (PERCENT is capped at 90); 409 if the code exists |
+| PUT | `/api/coupons/:id` | Edit a coupon | perm catalog:manage | Same fields; omitted ones keep their value, `null` or `''` clears an optional one | Coupon. 404, 409 (code exists, or archived), 422 |
+| PATCH | `/api/coupons/:id/status` | Enable or disable | perm catalog:manage | `{ active }` | Coupon. 409 if archived |
+| POST | `/api/coupons/:id/archive`, `/restore` | Retire a used coupon, or bring it back (disabled) | perm catalog:manage | none | Coupon |
+| DELETE | `/api/coupons/:id` | Permanently delete an unused coupon | perm catalog:manage | none | `{ ok, id }`. 409 if any order used it; 404 if already gone |
 
 ## Vendors and seller staff (`routes/vendors.ts`)
 
@@ -255,6 +259,35 @@ Validation: `campaignSchema` in `shared/campaigns.ts`. The link must be an inter
 | DELETE | `/api/admin/campaigns/:id` | Delete (the banner file is kept) | perm campaign:manage | none | `{ ok: true }` |
 
 Visitors get 401 and customers/vendors 403 on every `/api/admin/campaigns` route. All changes are written to the audit log (`campaign.*`).
+
+## Homepage and advertising (`routes/promotions.ts`)
+
+Validation: `shared/promotions.ts`. Destinations must be an internal path or an `https://` address. Images must be existing PUBLIC PNG, JPEG or WEBP files of at most 5 MB whose content matches the type; sellers can only use images uploaded by their own team. Action requests send the `updatedAt` they were looking at; 409 means someone changed the record meanwhile.
+
+| Method | Route | Purpose | Access |
+|---|---|---|---|
+| GET | `/api/home` | Published homepage: live banners, sections with their products, suppliers and advertisements | public |
+| GET | `/api/promotions/live?placement=&category=&product=` | Live advertisements for one placement, plus its template. No contact, budget, note or payment fields | public |
+| POST | `/api/promotions/track` | Report views and clicks: `{ visitor, events[] { id, placement, kind } }` → `{ counted }`. Rate limited | public |
+| GET / POST | `/api/promotions/mine` | The seller's advertisements with numbers and open placements / create a draft | perm promotion:submit_own |
+| PUT / DELETE | `/api/promotions/mine/:id` | Edit (a live one returns to PENDING) / remove | perm promotion:submit_own |
+| POST | `/api/promotions/mine/:id/submit`, `/pause`, `/resume` | Send for approval, pause, resume (not if an admin paused it) | perm promotion:submit_own |
+| PUT | `/api/promotions/mine/logo` | Set the company logo | perm promotion:submit_own |
+| GET / POST | `/api/admin/promotions` | List / create | perm campaign:manage |
+| GET / PUT / DELETE | `/api/admin/promotions/:id` | One advertisement / edit / remove (kept as an archived record) | perm campaign:manage |
+| POST | `/api/admin/promotions/:id/approve`, `/reject`, `/pause`, `/resume` | Decisions. Reject needs a reason. Approve gives 400 while a payment is due | perm campaign:manage |
+| POST | `/api/admin/promotions/:id/payment` | Record a payment that was received outside the system | perm finance:manage |
+| GET | `/api/admin/promo-analytics?days=` | Totals, per day, per advertisement, placement and advertiser | perm campaign:manage |
+| GET / PUT | `/api/admin/promo-settings` | Seller access, longest campaign, label, payment rule | perm campaign:manage |
+| PUT | `/api/admin/promo-placements/:id` | Configure one placement | perm campaign:manage |
+| GET / POST | `/api/admin/home-banners` | List / create banners | perm campaign:manage |
+| PUT / DELETE | `/api/admin/home-banners/:id` | Edit / delete | perm campaign:manage |
+| PUT | `/api/admin/home-banners/order` | Save the display order | perm campaign:manage |
+| GET / PUT | `/api/admin/home-layout` | Draft and published layout / save the draft (409 on an old `version`) | perm campaign:manage |
+| GET | `/api/admin/home-layout/default` | The original section list | perm campaign:manage |
+| POST | `/api/admin/home-layout/preview`, `/publish` | Build unsaved sections without saving / make the draft live | perm campaign:manage |
+
+Changes are written to the audit log.
 
 ## Marketplace finance (`routes/finance.ts`, since 0.0.2)
 

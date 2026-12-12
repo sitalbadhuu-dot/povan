@@ -15,6 +15,8 @@ export const COLLECTIONS = [
   'constructionInvoices', 'constructionPayments', 'constructionCommissionRules', 'agreementTemplates', 'agreementAcceptances', 'cmsBanners', 'cmsSections',
   // Simple construction requirement-and-quotation marketplace.
   'constructionRequirements', 'constructionPrivate', 'constructionQuotes', 'constructionMessages', 'constructionAwards',
+  // Homepage management and sponsored advertisements.
+  'homeBanners', 'homeLayouts', 'promotions', 'promoPlacements', 'promoStats', 'promoSeen',
 ] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 

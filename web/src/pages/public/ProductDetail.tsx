@@ -6,6 +6,7 @@ import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, money } from '../../lib/format';
 import { addToCompare, finalPrice, ProductCard, ProductImage, Stars, trackRecentlyViewed } from '../../components/product';
+import { PromoSlot } from '../../components/promo';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, SampleTag, Select, Spinner, Tabs, Textarea, useToast } from '../../components/ui';
 import type { Brand, Category, Product, ProductQuestion, PublicUser, Review } from '@shared/types';
 import { tierUnitPrice } from '@shared/calc';
@@ -159,6 +160,8 @@ export default function ProductDetail() {
         )}
         {tab === 'shipping' && <Card><p className="text-sm text-slate-600">{p.shippingInfo}</p><p className="mt-2 text-sm text-slate-600">{p.returnPolicy}</p></Card>}
       </div>
+
+      <PromoSlot key={p.id} placement="PRODUCT_DETAIL" product={p.id} title="Sponsored" className="mt-12" />
 
       {related.length > 0 && (
         <section className="mt-12"><h2 className="mb-4 text-xl font-bold text-navy-900">Related products</h2><div className="grid grid-cols-2 gap-4 md:grid-cols-4">{related.slice(0, 4).map((r) => <ProductCard key={r.id} p={r} />)}</div></section>
