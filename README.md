@@ -150,11 +150,11 @@ npm test
 Follow the step-by-step [CLOUD_GUIDE.md](docs/CLOUD_GUIDE.md); [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) is the reference. In short:
 
 1. Set the environment variables.
-2. Run `npm ci` and `npm run build`.
+2. Run `npm ci --include=dev` and `npm run build`.
 3. Run `npm run init-catalog` and `npm run create-admin`.
 4. Start the server with `npm start` behind HTTPS.
 
-For v0.0.1 the recommended setup is a **single Node service with a persistent disk** for staging. Firebase Hosting + Cloud Run + Firestore is the production target once it has been verified.
+The quickest tested setup is a **single Node service with a persistent disk**. Firebase mode (Firestore, Storage, Authentication) is the long-term target, but has not been run against a real Firebase project yet.
 
 ## Default roles
 
