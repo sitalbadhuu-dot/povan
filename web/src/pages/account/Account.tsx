@@ -13,14 +13,14 @@ import { formatAddress } from '@shared/nepal';
 import { LocationFields } from '../../components/nepal';
 
 export function VerifyBanner() {
-  const { user } = useAuth();
+  const { user, resendVerification } = useAuth();
   const [link, setLink] = useState<string | null>(null);
   const act = useAction();
   if (!user || user.emailVerified) return null;
   return (
     <Notice tone="amber">
       Verify your email to submit requirements, bids or vendor applications.{' '}
-      <button className="font-semibold underline" disabled={act.busy} onClick={async () => { const r = await act.run(() => api.post<{ devVerificationLink?: string }>('/auth/resend-verification')); if (r) setLink(r.devVerificationLink ?? ''); }}>Resend link</button>
+      <button className="font-semibold underline" disabled={act.busy} onClick={async () => { const r = await act.run(resendVerification); if (r) setLink(r.devVerificationLink ?? ''); }}>Resend link</button>
       {link && <> · <a className="font-semibold underline" href={link}>Open dev verification link</a></>}
       {link === '' && ' · Sent.'}
     </Notice>

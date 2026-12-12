@@ -7,6 +7,7 @@ import rateLimit from 'express-rate-limit';
 import { config } from './config';
 import { authenticate } from './auth/auth';
 import { errorHandler } from './lib/core';
+import { esewaFormOrigins } from './lib/payments';
 import auth from './routes/auth';
 import catalog from './routes/catalog';
 import shop from './routes/shop';
@@ -30,11 +31,29 @@ const APP_VERSION: string = (() => {
   try { return JSON.parse(fs.readFileSync(path.join(config.root, 'package.json'), 'utf8')).version; } catch { return 'unknown'; }
 })();
 
+/** The server may serve the website itself, so the policy must allow the services the pages really use. */
+function contentSecurityPolicy() {
+  const fb = config.authMode === 'firebase';
+  return { directives: {
+    // Checkout posts a signed form to eSewa.
+    formAction: ["'self'", ...esewaFormOrigins()],
+    ...(fb ? {
+      scriptSrc: ["'self'", 'https://apis.google.com'],
+      connectSrc: ["'self'", 'https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com'],
+      frameSrc: ["'self'", ...(process.env.FIREBASE_AUTH_DOMAIN ? [`https://${process.env.FIREBASE_AUTH_DOMAIN}`] : [])],
+    } : {}),
+  } };
+}
+
 export function createApp() {
   const app = express();
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
-  app.use(helmet({ contentSecurityPolicy: config.isProd ? undefined : false, crossOriginEmbedderPolicy: false }));
+  app.use(helmet({
+    contentSecurityPolicy: config.isProd ? contentSecurityPolicy() : false, crossOriginEmbedderPolicy: false,
+    // Google sign-in opens a popup that has to report back to this page.
+    crossOriginOpenerPolicy: { policy: config.authMode === 'firebase' ? 'same-origin-allow-popups' : 'same-origin' },
+  }));
   app.use(cors({ origin: config.isProd ? config.appUrl : true, credentials: false }));
   app.use(express.json({ limit: '1mb' }));
   app.use('/api', rateLimit({ windowMs: 60_000, limit: config.isTest ? 100_000 : 600, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Slow down a little.' } }));

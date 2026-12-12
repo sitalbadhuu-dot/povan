@@ -2,7 +2,17 @@
 
 All notable changes to Byapari are recorded here. Versions follow [Semantic Versioning](https://semver.org). Releases before 1.0.0 are development releases and may change without notice.
 
-## Unreleased
+## 0.0.3 - 2026-12-12 - Homepage, advertising and cloud preparation (development release, alpha)
+
+Step-by-step hosting guide: [CLOUD_GUIDE.md](CLOUD_GUIDE.md).
+
+### Fixed: problems that would have stopped a cloud deployment
+- **Firebase sign-in, Google sign-in and the eSewa payment form were blocked** by the production security headers when the server also serves the website. The headers now allow exactly those services.
+- **Firebase mode:** the first sign-in could create two profiles; password reset and "Resend link" used the local-account routes; a verified email was not recognised for up to an hour; the phone number was not saved at registration; errors were technical.
+- **Connecting Firebase on a development computer no longer loads demo data** into the real database.
+- **Node.js 22.12 or newer is now required.** On Node 20, npm silently skips the Firestore and Storage packages; this is also why GitHub Actions had failed since the dependency upgrade. CI now runs on Node 22 and 24.
+- The documented build command left out `tsx` when `NODE_ENV=production` is set. It is now `npm ci --include=dev && npm run build`.
+- 4 new tests (141 in total). Firebase mode has still **not** been run against a real Firebase project.
 
 ### Fixed
 - **Coupons could not be edited or deleted.** The API only had "list" and "create" routes and the admin screen had no edit or delete controls. Admin → Categories, brands & coupons now has a full coupon table: create, edit, enable/disable, delete, archive and restore, with confirmation dialogs and success/error messages.

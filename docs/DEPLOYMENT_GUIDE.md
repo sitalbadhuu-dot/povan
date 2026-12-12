@@ -1,8 +1,10 @@
-# Byapari deployment guide (v0.0.1)
+# Byapari deployment guide
+
+> **New to this?** Follow [CLOUD_GUIDE.md](CLOUD_GUIDE.md) instead: one path, step by step, including connecting Firebase. This page is the reference.
 
 This guide is written for someone deploying Byapari for the first time. Commands are for **Windows PowerShell**; the Linux / macOS equivalents are the same `git` and `npm` commands.
 
-> **Release status.** v0.0.1 is a development (alpha) release. It is fine for local testing, uploading to GitHub, and a staging server with test data. It is **not** ready for production with real customers and real money; see [Production checklist](#10-production-checklist).
+> **Release status.** v0.0.3 is a development (alpha) release. It is fine for local testing, uploading to GitHub, and a staging server with test data. It is **not** ready for production with real customers and real money; see [Production checklist](#10-production-checklist).
 
 ---
 
@@ -10,12 +12,10 @@ This guide is written for someone deploying Byapari for the first time. Commands
 
 | Tool | Version | Check | Install |
 |---|---|---|---|
-| Node.js | 20 or newer (22 LTS recommended) | `node -v` | https://nodejs.org |
+| Node.js | 22.12 or newer (older versions skip the Firebase packages) | `node -v` | https://nodejs.org |
 | npm | Comes with Node | `npm -v` | |
 | Git | Any recent version | `git --version` | https://git-scm.com/download/win |
 | GitHub account | | | https://github.com |
-
-**Git was not installed** on the machine this release was prepared on, so no Git repository has been created and nothing has been committed or pushed. Install Git first, then follow section 2.
 
 ## 2. Put the project on GitHub
 
@@ -138,7 +138,7 @@ Generate a strong secret in PowerShell:
 ## 4. Build and run on any server
 
 ```powershell
-npm ci
+npm ci --include=dev
 ```
 
 ```powershell
@@ -149,10 +149,10 @@ npm run build
 npm start
 ```
 
-- `npm ci` must install **dev dependencies too**: the server runs TypeScript through `tsx`, which is a dev dependency. Do not use `--omit=dev` in v0.0.1.
+- `--include=dev` is required: the server runs TypeScript through `tsx`, which is a dev dependency, and npm leaves those out when `NODE_ENV=production` is set.
 - `npm run build` typechecks the server and builds the web app into `web/dist`.
 - `npm start` runs the API. When `web/dist` exists it also serves the website, so a single process serves everything on one origin, which avoids CORS issues.
-- Check it with `GET /api/health`, which should return `{"ok":true,"version":"0.0.1",...}`.
+- Check it with `GET /api/health`, which should return `{"ok":true,"version":"0.0.3",...}`.
 
 ## 5. First-time data setup (real deployments)
 
@@ -194,7 +194,7 @@ A production server starts with an **empty** database: no demo users, products o
 4. Keep the server running with a process manager. Use a systemd service running `npm start` in the project folder, or `pm2 start npm --name byapari -- start`.
 5. Put a reverse proxy (Caddy or nginx) in front for HTTPS (section 7).
 
-On Render or Railway: use the build command `npm ci && npm run build` and the start command `npm start`, attach a persistent disk, and point `DATA_FILE` and `UPLOAD_DIR` at it. Without a disk, **all data is lost on every redeploy**.
+On Render or Railway: use the build command `npm ci --include=dev && npm run build` and the start command `npm start`, attach a persistent disk, and point `DATA_FILE` and `UPLOAD_DIR` at it. Without a disk, **all data is lost on every redeploy**.
 
 ### 6.2 Option B: Firebase + Cloud Run (production target, not yet verified live)
 
@@ -207,7 +207,7 @@ On Render or Railway: use the build command `npm ci && npm run build` and the st
    npx firebase-tools deploy --only firestore:rules,firestore:indexes,storage
    ```
 
-5. Deploy the API to Cloud Run as service `byapari-api` in `asia-south1` (the name `firebase.json` expects). The repository has no Dockerfile yet, so `gcloud run deploy byapari-api --source . --region asia-south1` relies on Google's Node.js buildpack. Check that the build keeps dev dependencies, because `tsx` is needed at runtime. Set `--min-instances 1` so the 60-second deadline sweeper keeps running.
+5. Deploy the API to Cloud Run as service `byapari-api` in `asia-south1` (the name `firebase.json` expects). The repository has no Dockerfile yet, so `gcloud run deploy byapari-api --source . --region asia-south1` relies on Google's Node.js buildpack. Check that the build keeps dev dependencies, because `tsx` is needed at runtime. Set `--min-instances 1 --max-instances 1 --no-cpu-throttling`: by default Cloud Run gives no CPU between requests, so the deadline, payment and email timers would stall.
 6. Build and deploy the website. `firebase.json` rewrites `/api/**` to Cloud Run.
 
    ```powershell
@@ -287,7 +287,7 @@ Before any real customers or real money:
 
 1. Back up the data (section 11).
 2. Pull the new version (`git pull`, or a new release tag).
-3. Run `npm ci` and `npm run build`.
+3. Run `npm ci --include=dev` and `npm run build`.
 4. Restart the service. Start-up migrations are idempotent and never delete data.
 5. Check that `/api/health` reports the new version, then spot-check sign-in, the shop and an order.
 

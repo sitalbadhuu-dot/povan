@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, setTokenProvider } from './api';
+import { isNepalPhone } from '@shared/nepal';
 import { permissionsFor, type Permission } from '@shared/roles';
 import type { PaymentMethodCode, PlatformSettings, PublicUser } from '@shared/types';
 
@@ -31,6 +32,9 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   register: (input: { name: string; email: string; phone: string; password: string; accountType: string }) => Promise<{ devVerificationLink?: string }>;
+  /** Firebase sends these emails itself; with local accounts the API does. */
+  sendPasswordReset: (email: string) => Promise<{ devResetLink?: string }>;
+  resendVerification: () => Promise<{ devVerificationLink?: string }>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   setUser: (u: PublicUser) => void;
@@ -47,6 +51,21 @@ async function firebase(cfg: NonNullable<PublicConfig['firebaseWeb']>) {
   const { getAuth } = await import('firebase/auth');
   fbAuth = getAuth(initializeApp(cfg));
   return fbAuth;
+}
+
+const FIREBASE_ERRORS: Record<string, string> = {
+  'auth/invalid-credential': 'Incorrect email or password.', 'auth/wrong-password': 'Incorrect email or password.', 'auth/user-not-found': 'Incorrect email or password.',
+  'auth/email-already-in-use': 'An account with this email already exists. Try signing in.', 'auth/weak-password': 'Choose a stronger password.',
+  'auth/too-many-requests': 'Too many attempts. Try again in a few minutes.', 'auth/user-disabled': 'Your account is disabled. Contact support.',
+  'auth/popup-closed-by-user': 'The Google sign-in window was closed.', 'auth/network-request-failed': 'Could not reach the sign-in service. Check your connection.',
+  'auth/unauthorized-domain': 'This website address is not allowed in Firebase Authentication yet (Settings → Authorized domains).',
+  'auth/operation-not-allowed': 'This sign-in method is not switched on in Firebase Authentication.',
+};
+/** Runs a Firebase call and replaces its technical error with a readable one. */
+async function fb<T>(call: Promise<T>): Promise<T> {
+  try { return await call; } catch (e) {
+    throw new Error(FIREBASE_ERRORS[(e as { code?: string }).code ?? ''] ?? (e as Error).message);
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -74,8 +93,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setTokenProvider(async () => (auth.currentUser ? auth.currentUser.getIdToken() : null));
         const { onAuthStateChanged } = await import('firebase/auth');
         onAuthStateChanged(auth, async (fu) => {
-          if (fu) await refresh();
-          else setUser(null);
+          if (fu) {
+            // A token issued before the email was verified stays "unverified" for up to an hour: renew it.
+            if (fu.emailVerified && !(await fu.getIdTokenResult()).claims.email_verified) await fu.getIdToken(true).catch(() => undefined);
+            await refresh();
+          } else setUser(null);
           setReady(true);
         });
         return;
@@ -91,7 +113,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     if (config?.authMode === 'firebase' && config.firebaseWeb) {
       const { signInWithEmailAndPassword } = await import('firebase/auth');
-      await signInWithEmailAndPassword(await firebase(config.firebaseWeb), email, password);
+      await fb(signInWithEmailAndPassword(await firebase(config.firebaseWeb), email, password));
       await refresh();
       return;
     }
@@ -103,16 +125,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginWithGoogle = useCallback(async () => {
     if (config?.authMode !== 'firebase' || !config.firebaseWeb) throw new Error('Google sign-in is available once Firebase Authentication is configured.');
     const { GoogleAuthProvider, signInWithPopup } = await import('firebase/auth');
-    await signInWithPopup(await firebase(config.firebaseWeb), new GoogleAuthProvider());
+    await fb(signInWithPopup(await firebase(config.firebaseWeb), new GoogleAuthProvider()));
     await refresh();
   }, [config, refresh]);
 
   const register = useCallback(async (input: { name: string; email: string; phone: string; password: string; accountType: string }) => {
     if (config?.authMode === 'firebase' && config.firebaseWeb) {
       const { createUserWithEmailAndPassword, sendEmailVerification, updateProfile } = await import('firebase/auth');
-      const cred = await createUserWithEmailAndPassword(await firebase(config.firebaseWeb), input.email, input.password);
+      // Check before the account exists, so a mistake here does not leave a half-finished registration.
+      if (!isNepalPhone(input.phone)) throw new Error('Enter a valid Nepal phone number');
+      const cred = await fb(createUserWithEmailAndPassword(await firebase(config.firebaseWeb), input.email, input.password));
       await updateProfile(cred.user, { displayName: input.name });
-      await sendEmailVerification(cred.user);
+      await fb(sendEmailVerification(cred.user));
+      await api.patch('/auth/me', { name: input.name, phone: input.phone });
       await refresh();
       return {};
     }
@@ -121,6 +146,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user);
     return { devVerificationLink: res.devVerificationLink };
   }, [config, refresh]);
+
+  const sendPasswordReset = useCallback(async (email: string) => {
+    if (config?.authMode === 'firebase' && config.firebaseWeb) {
+      const { sendPasswordResetEmail } = await import('firebase/auth');
+      // An unknown address gets the same answer, so the form does not reveal who has an account.
+      await fb(sendPasswordResetEmail(await firebase(config.firebaseWeb), email).catch((e) => { if (e.code !== 'auth/user-not-found') throw e; }));
+      return {};
+    }
+    return api.post<{ devResetLink?: string }>('/auth/forgot-password', { email });
+  }, [config]);
+
+  const resendVerification = useCallback(async () => {
+    if (config?.authMode === 'firebase' && fbAuth?.currentUser) {
+      const { sendEmailVerification } = await import('firebase/auth');
+      await fb(sendEmailVerification(fbAuth.currentUser));
+      return {};
+    }
+    return api.post<{ devVerificationLink?: string }>('/auth/resend-verification');
+  }, [config]);
 
   const logout = useCallback(async () => {
     if (fbAuth) {
@@ -133,8 +177,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthState>(() => {
     const perms = permissionsFor(user?.roles ?? []);
-    return { user, config, ready, can: (p) => perms.has(p), login, loginWithGoogle, register, logout, refresh, setUser };
-  }, [user, config, ready, login, loginWithGoogle, register, logout, refresh]);
+    return { user, config, ready, can: (p) => perms.has(p), login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh, setUser };
+  }, [user, config, ready, login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

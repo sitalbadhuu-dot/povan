@@ -36,7 +36,7 @@ The interface is English only. Amounts are NPR with Indian digit grouping (NPR 1
 | Layer | Technology (versions from `package.json`) |
 |---|---|
 | Web client | React 18, TypeScript 5, Vite 6, Tailwind CSS 4, React Router 6, lucide-react icons, Firebase JS SDK 11 (Authentication only, used when Firebase is configured) |
-| API server | Node.js 20 or newer, Express 4, TypeScript run with `tsx`, zod validation, helmet, cors, express-rate-limit, multer, bcryptjs, jsonwebtoken, pdfkit (PDFs), exceljs (Excel), nodemailer (SMTP) |
+| API server | Node.js 22.12 or newer, Express 4, TypeScript run with `tsx`, zod validation, helmet, cors, express-rate-limit, multer, bcryptjs, jsonwebtoken, pdfkit (PDFs), exceljs (Excel), nodemailer (SMTP) |
 | Shared code | `shared/`: domain types, zod schemas, roles and permissions, price and score calculations, Nepal location data. Imported by both sides; the server is authoritative. |
 | Database | **Local mode:** a single JSON file (`data/db.json`) behind the `LocalStore` adapter. **Firebase mode:** Cloud Firestore through the Firebase Admin SDK (`FirestoreStore`). The mode is chosen at start-up. |
 | File storage | Local mode: `data/uploads/`. Firebase mode: Cloud Storage bucket (`uploads/` prefix). |

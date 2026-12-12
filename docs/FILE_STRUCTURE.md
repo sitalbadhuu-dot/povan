@@ -133,7 +133,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `seed/seed.ts` | — | All **demo data**: users for every role, vendors, organizations, products, requirements, bids, orders. Every record flagged `sample: true`. Holds the shared demo password. |
 | `seed/run.ts` | `npm run seed` | Wipes the **local** `data/db.json` and reloads the demo data. Refused in production. |
 
-### 2.7 `test/`: automated tests (137)
+### 2.7 `test/`: automated tests (141)
 
 | File | Covers |
 |---|---|
@@ -144,6 +144,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `finance.test.ts` (11) | Finance: commission snapshots and precedence, multi-vendor numbering and the customer invoice, weekly/monthly settlements, approval and verified payouts, duplicate-payout prevention, partial refund, cancellation, return, platform COD remittance, failed delivery, permissions, migration backfill. |
 | `coupons.test.ts` (12) | Coupons: edit, unique codes, validation, delete vs archive, untouched order history, limits, dates, checkout, access |
 | `promotions.test.ts` (23) | Homepage and advertising: banners, images, placements, approval, schedule and expiry, seller limits, payment rule, counting, section builder, labels, access |
+| `cloud.test.ts` (4) | Production security headers (eSewa, Firebase) and the first Firebase sign-in. |
 | `campaigns.test.ts` (8) | Campaign popups: admin-only access, validation (links, banner type/size), schedule and expiry, priority, every duration, frequency and device rule. |
 | `byapari.test.ts` (13) | Nepal validation, order rules, payments never trusting the browser, multi-line RFQ, demo-login exposure, bank transfer details, attachments, tickets, organization verification, seller staff. |
 
@@ -257,6 +258,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `DATABASE_SCHEMA.md` | Every collection and field, business rules, backups |
 | `API_DOCUMENTATION.md` | All 152 endpoints |
 | `USER_GUIDE.md` | How each type of user uses the site |
+| `CLOUD_GUIDE.md` | **Start here to go online**: Firebase, Render, domain, checks, step by step |
 | `DEPLOYMENT_GUIDE.md` | Beginner deployment: Git, hosting, domain, HTTPS, gateways, SMTP, checklist |
 | `SECURITY.md` | Controls, known risks, dependency audit |
 | `TESTING_REPORT.md` | What was tested, results, what is blocked |
@@ -270,7 +272,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 
 | Folder | What it is |
 |---|---|
-| `.github/workflows/ci.yml` | GitHub Actions: on every push/PR to `main`, runs install, typecheck, tests, build on Node 20 and 22 |
+| `.github/workflows/ci.yml` | GitHub Actions: on every push/PR to `main`, runs install, typecheck, tests, build on Node 22 and 24 |
 | `.github/ISSUE_TEMPLATE/` | Bug report and feature request forms on GitHub |
 | `.github/pull_request_template.md` | Checklist shown on every pull request |
 | `.vscode/` | `extensions.json` (recommended extensions), `settings.json` (editor settings) |

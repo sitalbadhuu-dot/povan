@@ -45,8 +45,8 @@ export const config = {
   },
   maxUploadBytes: Number(process.env.MAX_UPLOAD_MB ?? 10) * 1024 * 1024,
   allowedUploadTypes: ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
-  /** Load demo data into an empty store on start-up. Off by default in production. */
-  autoSeed: bool(process.env.AUTO_SEED, !isProd),
+  /** Load demo data into an empty store on start-up. Off by default in production and whenever Firebase is connected. */
+  autoSeed: bool(process.env.AUTO_SEED, !isProd && !firebaseConfigured),
   /** Demo accounts share a published password, so production refuses demo data unless this is explicitly set (public demo sites only). */
   allowDemoInProduction: bool(process.env.ALLOW_DEMO_DATA_IN_PRODUCTION),
 };

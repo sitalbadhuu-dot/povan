@@ -1,7 +1,7 @@
 {
   "name": "byapari",
   "private": true,
-  "version": "0.0.2",
+  "version": "0.0.3",
   "description": "Integrated multi-vendor e-commerce marketplace with reverse bidding and procurement management",
   "workspaces": [
     "server",
@@ -18,7 +18,7 @@
     "typecheck": "npm run typecheck -w server && npm run typecheck -w web"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12"
   },
   "devDependencies": {
     "concurrently": "^9.1.0"

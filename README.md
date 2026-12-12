@@ -44,7 +44,7 @@ The two stay separate: a shop order never becomes a tender, and a tender never c
 | Layer | Technology |
 |---|---|
 | Web (`web/`) | React 18, TypeScript, Vite 6, Tailwind CSS 4, React Router 6, lucide-react |
-| API (`server/`) | Node.js 20+, Express 4, TypeScript (run with `tsx`), zod, bcryptjs, jsonwebtoken, helmet, express-rate-limit, multer, pdfkit, exceljs, nodemailer, firebase-admin |
+| API (`server/`) | Node.js 22.12+, Express 4, TypeScript (run with `tsx`), zod, bcryptjs, jsonwebtoken, helmet, express-rate-limit, multer, pdfkit, exceljs, nodemailer, firebase-admin |
 | Shared (`shared/`) | Domain types, zod schemas, roles and permissions, pricing and scoring maths, Nepal locations. Used by both sides; the server is authoritative |
 | Data | Local JSON file store (development and staging) or Cloud Firestore (production target) |
 | Auth | Local (bcrypt + JWT) or Firebase Authentication |
@@ -75,7 +75,7 @@ The two stay separate: a shop order never becomes a tender, and a tender never c
 
 ## Prerequisites
 
-- **Node.js 20 or newer** (22 LTS recommended) with npm.
+- **Node.js 22.12 or newer** with npm.
 - **Git**, to clone the repository or publish it.
 - Optionally, a Firebase project (Firestore mode), eSewa or Khalti merchant accounts, and an SMTP account.
 
@@ -147,7 +147,7 @@ npm test
 
 ## Deployment
 
-Read [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md). In short:
+Follow the step-by-step [CLOUD_GUIDE.md](docs/CLOUD_GUIDE.md); [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) is the reference. In short:
 
 1. Set the environment variables.
 2. Run `npm ci` and `npm run build`.

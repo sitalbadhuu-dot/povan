@@ -4,7 +4,7 @@ Thank you for helping. Byapari is at an early stage (v0.0.1), so stability and c
 
 ## Getting started
 
-1. Install Node.js 20+ and Git.
+1. Install Node.js 22.12+ and Git.
 2. Fork or clone the repository and run `npm install`.
 3. Copy `.env.example` to `server/.env`. No changes are needed for local development.
 4. Run `npm run dev`. Demo data and one-click demo sign-in are available locally.

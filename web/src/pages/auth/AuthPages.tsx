@@ -94,6 +94,7 @@ export function Register() {
 }
 
 export function ForgotPassword() {
+  const { sendPasswordReset } = useAuth();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState<{ devResetLink?: string } | null>(null);
   const act = useAction();
@@ -102,7 +103,7 @@ export function ForgotPassword() {
       {sent ? (
         <div className="space-y-3 text-sm text-slate-600"><p>If an account exists for {email}, a reset link is on its way.</p>{sent.devResetLink && <Notice tone="amber">Development mode: <a className="font-semibold underline" href={sent.devResetLink}>open reset link</a></Notice>}</div>
       ) : (
-        <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); const r = await act.run(() => api.post<{ devResetLink?: string }>('/auth/forgot-password', { email })); if (r) setSent(r); }}>
+        <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); const r = await act.run(() => sendPasswordReset(email)); if (r) setSent(r); }}>
           <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
           <ErrorBox message={act.error} />
           <Button className="w-full" busy={act.busy}>Send reset link</Button>

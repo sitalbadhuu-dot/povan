@@ -55,6 +55,11 @@ export interface PaymentContext {
   customer?: { name: string; email: string; phone?: string };
 }
 
+/** Sites the browser may post the payment form to. eSewa redirects between its own hosts after the post. */
+export function esewaFormOrigins() {
+  return ['https://*.esewa.com.np', ...(env('ESEWA_FORM_URL') ? [new URL(env('ESEWA_FORM_URL')!).origin] : [])];
+}
+
 // ── eSewa ePay v2 ────────────────────────────────────────
 const esewa = {
   formUrl: () => env('ESEWA_FORM_URL') ?? (isLive('ESEWA') ? 'https://epay.esewa.com.np/api/epay/main/v2/form' : 'https://rc-epay.esewa.com.np/api/epay/main/v2/form'),

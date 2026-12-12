@@ -2,7 +2,7 @@ import jwt from 'jsonwebtoken';
 import type { NextFunction, Request, Response } from 'express';
 import { config } from '../config';
 import { db } from '../db';
-import { forbidden, HttpError, newId, stamp } from '../lib/core';
+import { forbidden, HttpError, stamp } from '../lib/core';
 import { hasPermission, type Permission, type Role } from '../../../shared/roles';
 import type { PublicUser, User } from '../../../shared/types';
 
@@ -24,10 +24,8 @@ export function publicUser(u: User): PublicUser {
   return rest;
 }
 
-async function userFromFirebaseToken(token: string): Promise<User | null> {
-  const { getAuth } = await import('firebase-admin/auth');
-  const { getAdmin } = await import('../lib/firebaseAdmin');
-  const decoded = await getAuth(getAdmin()).verifyIdToken(token, true);
+/** Finds or creates the profile for a verified Firebase sign-in. */
+export async function userForFirebase(decoded: { uid: string; email?: string; email_verified?: boolean; name?: string }): Promise<User> {
   const [existing] = await db().list<User>('users', { where: [['firebaseUid', '==', decoded.uid]], limit: 1 });
   if (existing) {
     if (existing.emailVerified !== Boolean(decoded.email_verified)) {
@@ -37,10 +35,22 @@ async function userFromFirebaseToken(token: string): Promise<User | null> {
   }
   // First sign-in: provision a customer profile. Elevated roles are only ever granted by admins.
   const user: User = stamp({
-    id: newId('u_'), email: (decoded.email ?? '').toLowerCase(), name: decoded.name ?? decoded.email ?? 'User', roles: ['CUSTOMER'] as Role[],
+    id: `u_${decoded.uid}`, email: (decoded.email ?? '').toLowerCase(), name: decoded.name ?? decoded.email ?? 'User', roles: ['CUSTOMER'] as Role[],
     status: 'ACTIVE' as const, emailVerified: Boolean(decoded.email_verified), tokenVersion: 0, authProvider: 'firebase' as const, firebaseUid: decoded.uid, addresses: [], wishlist: [],
   });
-  return db().set('users', user);
+  // The browser sends several requests at once on the first sign-in; the fixed id and transaction keep it to one profile.
+  return db().transaction(async (tx) => {
+    const made = await tx.get<User>('users', user.id);
+    if (!made) tx.set('users', user);
+    return made ?? user;
+  });
+}
+
+async function userFromFirebaseToken(token: string): Promise<User | null> {
+  const { getAuth } = await import('firebase-admin/auth');
+  const { getAdmin } = await import('../lib/firebaseAdmin');
+  const decoded = await getAuth(getAdmin()).verifyIdToken(token, true);
+  return userForFirebase(decoded as Parameters<typeof userForFirebase>[0]);
 }
 
 /** Attaches req.user when a valid bearer token is present. Never rejects by itself. */

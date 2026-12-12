@@ -2,7 +2,7 @@
 
 **Purpose:** everything a new Claude conversation (or a new developer, on a new PC or another account) needs to continue this project without the old chat history. Read this first, then `README.md` and `docs/`.
 
-**Last updated:** 12 December 2026 · **Version:** 0.0.2 (development / alpha: construction features) · **GitHub:** https://github.com/sitalbadhuu-dot/povan (branch `main`, tags `v0.0.1`, `v0.0.2`)
+**Last updated:** 12 December 2026 · **Version:** 0.0.3 (development / alpha: homepage, advertising, coupons, cloud preparation) · **GitHub:** https://github.com/sitalbadhuu-dot/povan (branch `main`, tags `v0.0.1`, `v0.0.2`, `v0.0.3`)
 
 ---
 
@@ -80,12 +80,14 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
     - **No online payment for advertising**: the optional payment rule only lets finance staff record money received.
     - The old popup manager is separate and is now labelled "Popup campaigns".
 
+21. **v0.0.3 (12 Dec): cloud preparation.** `docs/CLOUD_GUIDE.md` (Render + Firebase, or Render with a disk). A production rehearsal in a clean folder found and fixed: security headers blocking Firebase sign-in and eSewa, duplicate first Firebase profile, wrong reset/verify routes in Firebase mode, demo data loading into Firestore, and the build command missing `tsx`. **Node 22.12+ is required**: Node 20 silently skips the Firestore packages, which is why CI failed from run 7 on.
+
 ## 3. Current status (honest)
 
 | Area | Status |
 |---|---|
 | Typecheck | Passes |
-| Automated tests | 137 / 137 pass (`server/test/`: api 18, qa 14, byapari 13, features 13, finance 11, hardening 9, calc 8, campaigns 8, construction 8, coupons 12, promotions 23) |
+| Automated tests | 141 / 141 pass (`server/test/`: api 18, qa 14, byapari 13, features 13, finance 11, hardening 9, calc 8, campaigns 8, construction 8, coupons 12, promotions 23, cloud 4) |
 | Construction Marketplace | Simple requirement → quotation → selection → confirmation → contact-reveal flow complete and tested (automatically and in a browser on scratch data), with admin banner/tab/category settings and Construction management. All construction features are **off by default**: a Super Admin switches them on. Not built yet: project management after award, construction invoices/commission/settlements, legal agreement templates, reviews for construction work |
 | Marketplace finance (invoice, commission, ledger, delivery/COD, settlements, dashboards) | Complete and tested automatically and in a browser on scratch data. **Needs an accountant's review** of invoice wording, VAT on commission/delivery and the account mapping before real trading. Payouts are recorded manually; no automated bank/eSewa/Khalti transfer |
 | Production build | Passes (routes code-split; main chunk 367 kB) |
@@ -95,7 +97,7 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
 | eSewa, Khalti | Code written, **never tested against the real services**: BLOCKED until merchant/sandbox keys are added |
 | Email (SMTP) | Code written; BLOCKED: emails stay QUEUED in the outbox |
 | Firebase / Firestore mode | Code written; BLOCKED: never run against a real Firebase project |
-| GitHub Actions CI | Workflow pushed; first run result **not yet checked** |
+| GitHub Actions CI | Runs 7 to 11 failed on Node 20 (see item 21); moved to Node 22 and 24 in v0.0.3 |
 | `npm audit` | 27 advisories (2 critical in test tooling only); fixes need major upgrades, not done |
 | Production readiness | **No.** Alpha. Fine for local testing and a staging server |
 
@@ -125,12 +127,12 @@ Not built: Fonepay, card payments, guest checkout, split award across vendors, t
 npm install          # first time (or after unzipping a backup)
 npm run seed         # create/reset local demo data in data/db.json
 npm run dev          # API on http://localhost:4000 + web on http://localhost:5173
-npm test             # 39 tests
+npm test             # 141 tests
 npm run typecheck
 npm run build
 ```
 
-Production setup (see `docs/DEPLOYMENT_GUIDE.md`): `npm ci` → `npm run build` → `npm run init-catalog` → `npm run create-admin` → `npm start` behind HTTPS, with `NODE_ENV=production` and a strong `JWT_SECRET`. The server refuses weak secrets and refuses `seed` in production.
+Production setup (see `docs/CLOUD_GUIDE.md`): `npm ci --include=dev` → `npm run build` → `npm run init-catalog` → `npm run create-admin` → `npm start` behind HTTPS, with `NODE_ENV=production` and a strong `JWT_SECRET`. The server refuses weak secrets and refuses `seed` in production.
 
 Configuration: copy `.env.example` to `server/.env` (read from the server folder). Defaults work for local dev without a `.env`.
 
@@ -138,7 +140,7 @@ Demo accounts (local dev only) are created by `npm run seed` and shown on the lo
 
 ## 6. Starting on a new PC from the backup zip
 
-1. Install **Node.js** (20 or 22 LTS, or newer), **Git**, and **VS Code**.
+1. Install **Node.js** (22.12 or newer), **Git**, and **VS Code**.
 2. Unzip; open the `po vendoero` folder in VS Code; install the recommended extensions.
 3. `npm install` (the zip has no `node_modules`).
 4. The zip includes `data/db.json` (local demo database, with a test order and placeholder bank details). Run `npm run seed` for a clean one.
