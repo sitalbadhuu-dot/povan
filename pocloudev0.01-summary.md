@@ -82,12 +82,20 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
 
 21. **v0.0.3 (12 Dec): cloud preparation.** `docs/CLOUD_GUIDE.md` (Render + Firebase, or Render with a disk). A production rehearsal in a clean folder found and fixed: security headers blocking Firebase sign-in and eSewa, duplicate first Firebase profile, wrong reset/verify routes in Firebase mode, demo data loading into Firestore, and the build command missing `tsx`. **Node 22.12+ is required**: Node 20 silently skips the Firestore packages, which is why CI failed from run 7 on.
 
+22. **One account, buyer and seller dashboards (14 Dec, not committed yet).** One login with capabilities worked out from existing approvals; Buyer/Seller switch; seller application; both dashboards; bulk deals with offers through the normal checkout; separate buyer and seller recommendations; Account & Role Management. Code: `shared/accounts.ts`, `shared/bulk.ts`, `server/src/lib/accounts.ts`, `lib/recommend.ts`, `routes/account.ts`, `routes/bulk.ts`, `routes/adminAccounts.ts`, `web/src/pages/account/Buyer.tsx`, `pages/vendor/Seller.tsx`, `pages/admin/Accounts.tsx`; 18 tests.
+    - **Decision:** capabilities are not stored as a second list. They come from the vendor status and construction profile, plus `user.suspendedCapabilities`.
+    - Bulk deals are separate from reverse bidding. Offers last 7 days; meeting the published price is an immediate agreement.
+    - Demand figures need at least 3 shopper-days and hold no user ids.
+    - A suspended seller keeps the dashboard to finish orders, but cannot publish.
+    - Start-up migration gives older seller accounts the buyer role.
+
 ## 3. Current status (honest)
 
 | Area | Status |
 |---|---|
 | Typecheck | Passes |
-| Automated tests | 141 / 141 pass (`server/test/`: api 18, qa 14, byapari 13, features 13, finance 11, hardening 9, calc 8, campaigns 8, construction 8, coupons 12, promotions 23, cloud 4) |
+| Automated tests | 159 / 159 pass (`server/test/`: accounts 18, api 18, qa 14, byapari 13, features 13, finance 11, hardening 9, calc 8, campaigns 8, construction 8, coupons 12, promotions 23, cloud 4) |
+| One account, buyer/seller dashboards, bulk deals, recommendations, Account & Role Management | Complete; tested automatically and in a browser on scratch data (desktop and phone). Not run on Firestore. Email sign-in only; no live chat |
 | Construction Marketplace | Simple requirement → quotation → selection → confirmation → contact-reveal flow complete and tested (automatically and in a browser on scratch data), with admin banner/tab/category settings and Construction management. All construction features are **off by default**: a Super Admin switches them on. Not built yet: project management after award, construction invoices/commission/settlements, legal agreement templates, reviews for construction work |
 | Marketplace finance (invoice, commission, ledger, delivery/COD, settlements, dashboards) | Complete and tested automatically and in a browser on scratch data. **Needs an accountant's review** of invoice wording, VAT on commission/delivery and the account mapping before real trading. Payouts are recorded manually; no automated bank/eSewa/Khalti transfer |
 | Production build | Passes (routes code-split; main chunk 367 kB) |
@@ -127,7 +135,7 @@ Not built: Fonepay, card payments, guest checkout, split award across vendors, t
 npm install          # first time (or after unzipping a backup)
 npm run seed         # create/reset local demo data in data/db.json
 npm run dev          # API on http://localhost:4000 + web on http://localhost:5173
-npm test             # 141 tests
+npm test             # 159 tests
 npm run typecheck
 npm run build
 ```

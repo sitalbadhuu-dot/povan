@@ -2,6 +2,7 @@
 // construction vendor, and which requirements a vendor may see. Used by the construction routes and by the
 // file-download check, so the same rule protects records and their attachments.
 import { db } from '../db';
+import { suspendedServiceGroups } from '../../../shared/accounts';
 import { now } from './core';
 import type { ConstructionProfile } from '../../../shared/construction';
 import {
@@ -33,7 +34,12 @@ export async function approvedVendorOf(user: User | undefined): Promise<Approved
   if (!vendor || vendor.status !== 'VERIFIED') return null;
   const profile = await profileOf(vendor.id);
   if (!profile || profile.verification !== 'VERIFIED' || !profile.services?.length) return null;
-  return { vendor, profile };
+  // Engineering or contractor work suspended by an admin: those requirement types disappear, the rest keeps working.
+  const owner = vendor.ownerUserId === user.id ? user : await db().get<User>('users', vendor.ownerUserId);
+  const blocked = [...suspendedServiceGroups(owner?.suspendedCapabilities), ...suspendedServiceGroups(user.suspendedCapabilities)];
+  if (!blocked.length) return { vendor, profile };
+  const services = profile.services.filter((g) => !blocked.includes(g));
+  return services.length ? { vendor, profile: { ...profile, services } } : null;
 }
 
 export async function quoteOf(requirementId: string, vendorId: string) {

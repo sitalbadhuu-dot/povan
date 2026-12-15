@@ -5,6 +5,7 @@ import { Eye, Megaphone, MousePointerClick, Plus, Timer } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
+import { DayBars, num } from '../../components/charts';
 import { date, dateTime, money } from '../../lib/format';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, NumberInput, PageHeader, Select, Spinner, Stat, StatusBadge, Textarea, useConfirm, useToast } from '../../components/ui';
 import { emptyPromo, PromoForm, PromoPreview, toPayload, usePromoPreview, type PromoDraft } from '../../components/promoForms';
@@ -12,7 +13,6 @@ import { PLACEMENT_INFO, PROMO_LABELS, PROMO_STATUSES, PROMO_TYPE_LABELS, TEMPLA
 
 type Row = PromotionView & { hidden: string[] };
 interface Config { settings: PromoSettings; placements: PlacementConfig[] }
-const num = (n: number) => n.toLocaleString('en-IN');
 
 // ── Lists ───────────────────────────────────────────────
 const VIEWS: Record<'all' | 'companies' | 'products', { title: string; subtitle: string; types: PromoType[]; add: PromoType }> = {
@@ -163,21 +163,6 @@ interface Analytics {
   days: number; totals: Counts & { ads: number; active: number; pending: number; scheduled: number };
   byAd: (Counts & { id: string; title: string; advertiser: string; type: PromoType; status: string; startAt: string; endAt: string })[];
   byPlacement: (Counts & { id: string; label: string; live: number })[]; byAdvertiser: (Counts & { name: string; ads: number })[]; byDay: (Counts & { day: string })[];
-}
-const dayLabel = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-/** One measure per chart: views and clicks have very different sizes, so they never share an axis. */
-function DayBars({ title, data }: { title: string; data: { day: string; value: number }[] }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const max = Math.max(1, ...data.map((d) => d.value));
-  const at = hover === null ? null : data[hover];
-  return (
-    <Card title={title} actions={<span className="text-xs text-slate-600">{at ? <><b className="text-navy-900">{num(at.value)}</b> on {dayLabel(at.day)}</> : `Highest day: ${num(Math.max(...data.map((d) => d.value)))}`}</span>}>
-      <div className="flex h-36 items-stretch gap-0.5 border-b border-slate-300" onMouseLeave={() => setHover(null)} role="img" aria-label={`${title}. ${data.filter((d) => d.value).map((d) => `${dayLabel(d.day)}: ${d.value}`).join(', ') || 'No data'}`}>
-        {data.map((d, i) => <div key={d.day} onMouseEnter={() => setHover(i)} className="flex min-w-0 flex-1 items-end justify-center"><div className="w-full max-w-6 rounded-t" style={{ height: `${(d.value / max) * 100}%`, minHeight: d.value ? 3 : 0, backgroundColor: hover === i ? '#173B65' : '#2878B5' }} /></div>)}
-      </div>
-      <div className="mt-1 flex justify-between text-xs text-slate-600"><span>{dayLabel(data[0].day)}</span><span>{dayLabel(data[data.length - 1].day)}</span></div>
-    </Card>
-  );
 }
 export function PromoAnalytics() {
   const [days, setDays] = useState(30);

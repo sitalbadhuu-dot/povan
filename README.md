@@ -24,6 +24,12 @@ The two stay separate: a shop order never becomes a tender, and a tender never c
   - eSewa and Khalti are implemented with server-side verification but need merchant keys.
   - Fonepay and cards are not implemented.
 
+### One account for buying and selling
+- A buyer applies to sell with the same login; after approval a Buyer / Seller switch opens either dashboard without signing out.
+- Bulk deals with offers and counter-offers, ordered through the normal checkout.
+- Separate buyer and seller recommendations from real activity, with reasons, and controls to clear or switch off history.
+- Admins can suspend a single capability, switch modules off by role, and choose dashboard sections.
+
 ### Procurement (reverse bidding)
 - Five methods: RFQ, sealed bid, reverse auction, RFP and direct. Requirements can have several line items, attachments, required documents and a confidential budget.
 - Vendor matching and invitations, anonymous Q&A, recorded amendments, early close and reopening.

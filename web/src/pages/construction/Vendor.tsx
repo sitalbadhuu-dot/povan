@@ -80,7 +80,7 @@ export function VendorConstruction() {
   return (
     <div className="space-y-5">
       <PageHeader title="Construction requirements" subtitle="Customer requirements that match your services. Customer contact details are shared after the customer selects your quotation and you confirm." actions={d.profile && <Button variant="secondary" onClick={() => setEditProfile(true)}>Construction profile</Button>} />
-      {!d.vendor ? <Empty title="Register your business first">Create a vendor account to receive construction requirements. <Link className="font-semibold text-brand-700 underline" to="/register?type=VENDOR">Register as a vendor</Link></Empty>
+      {!d.vendor ? <Empty title="Register your business first">Apply as a seller with this account to receive construction requirements. <Link className="font-semibold text-brand-700 underline" to="/account/sell">Become a seller</Link></Empty>
         : !d.profile ? (
           <Card title="Join the construction marketplace">
             <p className="mb-4 text-sm text-slate-600">Tell us what you offer. Our team checks your business, then you start receiving matching requirements.</p>

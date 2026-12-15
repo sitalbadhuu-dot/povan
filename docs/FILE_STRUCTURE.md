@@ -95,6 +95,8 @@ po vendoero/
 | `lib/mailer.ts` | Sends queued emails over SMTP (nodemailer) when `SMTP_*` is set; otherwise they stay QUEUED. SMS is an interface only (no provider). |
 | `lib/pdf.ts` | PDFs with PDFKit: comparative statement, purchase order, order summary, **customer invoice**, **settlement statement**, reports. |
 | `lib/finance.ts` | **Finance engine** (0.0.2): commission snapshots at checkout, delivery records, ledger bookings for payments / delivery / commission / refunds, settlement eligibility, building and status changes, scheduled statements, customer invoice issue, backfill of earlier orders. See `docs/FINANCE.md`. |
+| `lib/accounts.ts` | **One account, many capabilities**: works out capabilities and application status, reads the admin switches, preferences and history. |
+| `lib/recommend.ts` | The **buyer** and **seller recommendation engines**, activity recording and the demand counters. |
 | `lib/ledger.ts` | Writes one balanced, append-only ledger entry per business key (duplicates are ignored). |
 | `lib/exporter.ts` | Sends rows as JSON, CSV (formula-safe), Excel or PDF. Used by reports and finance exports. |
 | `lib/migrate.ts` | Safe start-up migration: fills in fields added by newer versions; never deletes. |
@@ -109,6 +111,9 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `auth.ts` (`/api/auth`) | Accounts | `config` (public settings, `demoLogin`), `register`, `login`, `verify-email`, `resend-verification`, `forgot-password`, `reset-password`, `me` (get/update), `logout-all`, addresses, wishlist |
 | `catalog.ts` | Shop catalog | categories, brands, products (list/search/filter/sort, detail, create/edit/stock/delete), reviews, search suggestions, product questions and answers, store pages `stores/:slug` |
 | `shop.ts` | Shopping | cart, coupon, **checkout** (server computes totals, splits per vendor, reserves stock, idempotent), my orders, order detail (incl. bank-transfer instructions), eSewa/Khalti verify, order status and shipment (vendor), confirm delivery, coupons |
+| `account.ts` | One account | dashboard choice, buyer and seller overviews, analytics, history, preferences, messages, recommendations |
+| `bulk.ts` | Bulk deals | publish a bulk price, offers, counter-offers, agreed offer to cart |
+| `adminAccounts.ts` | Account & Role Management | accounts, capabilities, applications, module and dashboard switches |
 | `coupons.ts` | Coupons | admin list, create, edit, enable/disable, archive/restore, delete (unused only). Rules are in `lib/coupons.ts` and `shared/coupons.ts` |
 | `promotions.ts` | Homepage and advertising | public homepage, live advertisements and tracking; seller advertisements; admin banners, section builder, advertisements, approvals, analytics, settings |
 | `vendors.ts` | Sellers | register vendor, my vendor profile, documents, submit for verification, **seller staff**, public directory, admin verify/suspend |
@@ -133,7 +138,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `seed/seed.ts` | — | All **demo data**: users for every role, vendors, organizations, products, requirements, bids, orders. Every record flagged `sample: true`. Holds the shared demo password. |
 | `seed/run.ts` | `npm run seed` | Wipes the **local** `data/db.json` and reloads the demo data. Refused in production. |
 
-### 2.7 `test/`: automated tests (141)
+### 2.7 `test/`: automated tests (159)
 
 | File | Covers |
 |---|---|
@@ -145,6 +150,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `coupons.test.ts` (12) | Coupons: edit, unique codes, validation, delete vs archive, untouched order history, limits, dates, checkout, access |
 | `promotions.test.ts` (23) | Homepage and advertising: banners, images, placements, approval, schedule and expiry, seller limits, payment rule, counting, section builder, labels, access |
 | `cloud.test.ts` (4) | Production security headers (eSewa, Firebase) and the first Firebase sign-in. |
+| `accounts.test.ts` (18) | One account: becoming a seller, switching, capability and module switches, cross-seller access, bulk offers through checkout, recommendations, privacy. |
 | `campaigns.test.ts` (8) | Campaign popups: admin-only access, validation (links, banner type/size), schedule and expiry, priority, every duration, frequency and device rule. |
 | `byapari.test.ts` (13) | Nepal validation, order rules, payments never trusting the browser, multi-line RFQ, demo-login exposure, bank transfer details, attachments, tickets, organization verification, seller staff. |
 
@@ -158,6 +164,8 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `finance.ts` | **Finance types and pure calculations**: commission rules and snapshot, ledger accounts/events, delivery, settlement statuses and flow, settlement totals, period dates, customer invoice shape. |
 | `promotions.ts` | **Homepage and advertising rules**: placements, advertisement types, templates, section types, the default homepage, validation, safe links, computed status. |
 | `campaigns.ts` | **Campaign popup rules**: `campaignSchema` (validation), safe-link check, status (Active/Scheduled/Expired/Inactive), auto-close time, frequency memory, device match, which campaign to show. Used by the server and the storefront. |
+| `accounts.ts` | **Capabilities, dashboards and switches**: capability list and permissions, application statuses, the buyer and seller menus, recommendation sections, `effectivePermissions`. |
+| `bulk.ts` | Bulk deal and offer rules and validation. |
 | `calc.ts` | Pure **maths**: bid pricing (incl. VAT and multi-line), bulk price tiers, order totals (VAT per item, shipping, fees), weighted bid scoring, money formatting. |
 | `nepal.ts` | Provinces, districts, municipalities; location checks; Nepal phone number rule; address formatting. |
 
@@ -194,6 +202,9 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `ui.tsx` | The design kit: Button, Card, Badge, StatusBadge, Field, Input, NumberInput (number fields that can be cleared and never prepend 0), Textarea, Select, Spinner, ErrorBox, Notice, Empty, PageHeader, Stat, Modal, confirm dialog, Pagination, Tabs, toasts, KeyValue. |
 | `campaignPopup.tsx` | The storefront **campaign popup** and `CampaignHost` (fetches live campaigns, applies device/frequency/delay, shows one). The admin preview reuses the popup. |
 | `layout.tsx` | Logo, the **public layout** (header, search, footer), the **dashboard layout** (sidebar menus per role), and the dev-data banner. |
+| `bulk.tsx` | Bulk deal box on the product page and the offer list used by both sides. |
+| `capabilities.tsx` | Capability badges and list. |
+| `charts.tsx` | Daily bars and ranking bars. |
 | `promo.tsx` | Advertisements on the storefront: `PromoSlot`, sponsored cards, labels, view/click tracking, hero carousel, preview frame. |
 | `homeSections.tsx` | Draws each homepage section type; used by the homepage and the preview. |
 | `promoForms.tsx` | Image upload (with compression), design fields, schedule and the advertisement form shared by admins and sellers. |
@@ -214,10 +225,12 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `Cart.tsx` | Cart and order summary (`Summary` reused at checkout) |
 | `Checkout.tsx` | Address, delivery method, payment method, place order; hands off to eSewa/Khalti |
 | `PaymentReturn.tsx` | eSewa / Khalti return pages; send the result to the server to verify |
+| `BulkDeals.tsx` | Live bulk deals |
 | `Info.tsx` | How it works, About, Help, Terms / Privacy / Returns, Categories, Bulk procurement, Find suppliers |
 | **`auth/AuthPages.tsx`** | Login (with demo panel in dev), Register, Forgot / Reset password, Verify email; `safeNext` blocks open redirects |
 | **`account/`** | |
-| `Account.tsx` | Account overview, wishlist, addresses, profile, my reviews, recently viewed, verify-email banner |
+| `Account.tsx` | Wishlist, addresses, profile with capabilities, my reviews, verify-email banner |
+| `Buyer.tsx` | Buyer overview, tracking, bulk bids, quotations, messages, returns, invoices, recommendations, personalization, Become a Seller |
 | `Orders.tsx` | My orders list and order detail (tracking, cancel, confirm delivery, return, bank-transfer instructions) |
 | **`procurement/`** (buyers) | |
 | `Overview.tsx` | Procurement dashboard |
@@ -227,7 +240,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | `Approvals.tsx` | Approvals waiting for me (approve / reject / delegate) |
 | `PurchaseOrders.tsx` | PO list and detail (receipts, invoices, payments); shared with vendors |
 | **`vendor/`** | |
-| `Overview.tsx` | Vendor dashboard |
+| `Seller.tsx` | Seller overview, inventory, discounts, bulk listings and bids, fulfilment, reviews, analytics, performance, recommendations, commission, settings |
 | `Profile.tsx` | Vendor profile, documents, verification, seller staff |
 | `Products.tsx` | Product list and editor |
 | `Orders.tsx` | Vendor's shop orders (reuses the orders table) |
@@ -240,6 +253,7 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 | **`org/Org.tsx`** | Organization admin: profile, departments, budgets, members, verification |
 | `finance/Marketplace.tsx` | Finance: Marketplace finance dashboard, Commission (rates + finance/invoice settings), Vendor settlements, Delivery & COD (deliveries, partners & rates, remittances), Ledger (with vendor adjustments) |
 | `vendor/Finance.tsx` | Seller's Earnings & payouts: balances, commission, payout account, settlements and statement PDFs, orders with commission |
+| `admin/Accounts.tsx` | Account & Role Management: accounts, applications, modules and roles, dashboards, recommendations |
 | `admin/Coupons.tsx` | Coupon table and create/edit form on the "Categories, brands & coupons" page |
 | `admin/Homepage.tsx` | Homepage overview, Banner Management, Homepage Section Builder, preview page |
 | `admin/Promotions.tsx` | Advertisement Management, Sponsored Companies / Products, Campaign Approvals, Advertising Analytics and Settings |

@@ -69,10 +69,16 @@ export const PERMISSIONS = [
   'feature:manage',
   // construction marketplace: banner, categories, requirements, quotations, construction vendors
   'construction:manage',
+  // post a construction requirement / send quotations (approval of the vendor is checked separately)
+  'construction:post',
+  'construction:quote',
+  // bulk deals: make offers on / publish bulk listings (shopping side, not reverse bidding)
+  'bulk:buy',
+  'bulk:sell',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
-const BUYER: Permission[] = ['shop:buy', 'requirement:create', 'vendor:register', 'org:create', 'po:manage', 'grn:record', 'award:recommend', 'bid:open', 'evaluation:score'];
+const BUYER: Permission[] = ['shop:buy', 'bulk:buy', 'construction:post', 'requirement:create', 'vendor:register', 'org:create', 'po:manage', 'grn:record', 'award:recommend', 'bid:open', 'evaluation:score'];
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   SUPER_ADMIN: [...PERMISSIONS],
@@ -80,14 +86,14 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   // An individual customer acts as the buyer and approver of their own requirements.
   CUSTOMER: [...BUYER, 'award:approve', 'requirement:publish'],
   ORGANIZATION_ADMIN: [...BUYER, 'org:manage', 'requirement:publish', 'report:view'],
-  PROCUREMENT_OFFICER: ['shop:buy', 'requirement:create', 'requirement:publish', 'bid:open', 'award:recommend', 'po:manage', 'grn:record', 'report:view'],
-  APPROVING_AUTHORITY: ['requirement:approve', 'award:approve', 'bid:open', 'report:view'],
-  EVALUATION_COMMITTEE: ['evaluation:score', 'bid:open'],
-  VENDOR: ['shop:buy', 'vendor:register', 'vendor:bid', 'product:manage_own', 'order:fulfil_own', 'po:acknowledge', 'invoice:submit', 'delivery:update', 'vendor:finance_own', 'promotion:submit_own'],
-  VENDOR_STAFF: ['vendor:bid', 'product:manage_own', 'order:fulfil_own', 'delivery:update'],
-  FINANCE_OFFICER: ['finance:manage', 'finance:payout', 'report:view'],
-  DELIVERY_STAFF: ['delivery:update'],
-  SUPPORT_STAFF: ['ticket:handle', 'order:view_any', 'report:view'],
+  PROCUREMENT_OFFICER: ['shop:buy', 'bulk:buy', 'construction:post', 'requirement:create', 'requirement:publish', 'bid:open', 'award:recommend', 'po:manage', 'grn:record', 'report:view'],
+  APPROVING_AUTHORITY: ['construction:post', 'requirement:approve', 'award:approve', 'bid:open', 'report:view'],
+  EVALUATION_COMMITTEE: ['construction:post', 'evaluation:score', 'bid:open'],
+  VENDOR: ['shop:buy', 'bulk:buy', 'bulk:sell', 'construction:post', 'construction:quote', 'vendor:register', 'vendor:bid', 'product:manage_own', 'order:fulfil_own', 'po:acknowledge', 'invoice:submit', 'delivery:update', 'vendor:finance_own', 'promotion:submit_own'],
+  VENDOR_STAFF: ['bulk:sell', 'construction:post', 'construction:quote', 'vendor:bid', 'product:manage_own', 'order:fulfil_own', 'delivery:update'],
+  FINANCE_OFFICER: ['construction:post', 'finance:manage', 'finance:payout', 'report:view'],
+  DELIVERY_STAFF: ['construction:post', 'delivery:update'],
+  SUPPORT_STAFF: ['construction:post', 'ticket:handle', 'order:view_any', 'report:view'],
 };
 
 export function permissionsFor(roles: readonly Role[]): Set<Permission> {

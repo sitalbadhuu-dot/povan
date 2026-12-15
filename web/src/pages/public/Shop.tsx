@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal } from 'lucide-react';
 import { api, qs } from '../../lib/api';
@@ -20,7 +20,11 @@ export default function Shop() {
   const cats = useApi<Category[]>('/categories');
   const brands = useApi<Brand[]>('/brands');
   const set = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); if (k !== 'page') n.delete('page'); setSp(n); };
+  const shownCats = cats.data?.filter((c) => c.active !== false);
   const currentCat = cats.data?.find((c) => c.id === params.category);
+  // Searches of signed-in shoppers feed their own recommendations. The server ignores them when personalization is off.
+  const term = (params.q ?? '').trim();
+  useEffect(() => { if (user && term.length >= 2 && term.length <= 80) api.post('/me/activity', { type: 'SEARCH', q: term }).catch(() => undefined); }, [user?.id, term]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const wish = async (id: string) => {
     if (!user) return nav('/login?next=/shop');
@@ -34,7 +38,7 @@ export default function Shop() {
         <p className="label">Category</p>
         <ul className="space-y-1 text-sm">
           <li><button className={!params.category ? 'font-semibold text-brand-700' : 'text-slate-600 hover:text-navy-900'} onClick={() => set('category', '')}>All categories</button></li>
-          {cats.data?.map((c) => <li key={c.id} className={c.parentId ? 'pl-3' : ''}><button className={params.category === c.id ? 'font-semibold text-brand-700' : 'text-slate-600 hover:text-navy-900'} onClick={() => set('category', c.id)}>{c.name}</button></li>)}
+          {shownCats?.map((c) => <li key={c.id} className={c.parentId ? 'pl-3' : ''}><button className={params.category === c.id ? 'font-semibold text-brand-700' : 'text-slate-600 hover:text-navy-900'} onClick={() => set('category', c.id)}>{c.name}</button></li>)}
         </ul>
       </div>
       <div>

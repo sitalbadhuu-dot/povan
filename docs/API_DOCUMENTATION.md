@@ -62,6 +62,43 @@ Request-body shapes below refer to the zod schemas in `shared/schemas.ts` by nam
 | DELETE | `/api/auth/me/addresses/:id` | Remove a saved address | auth | none | `{ user }` |
 | POST | `/api/auth/me/wishlist/:productId` | Add a product to, or remove it from, the wishlist | auth | none | `{ user }` |
 
+## One account: dashboards, history and recommendations (`routes/account.ts`)
+
+All need sign-in. Seller endpoints return 403 unless the caller's business is approved (or suspended, read-only).
+
+| Method and path | What it does |
+|---|---|
+| `GET /me/account` | Capabilities, seller application status, remembered dashboard, switched-off sections, effective permissions |
+| `PUT /me/dashboard` | `{dashboard: 'buyer' \| 'seller'}`; 403 for seller without approval |
+| `GET` / `PUT /me/preferences` | Personalization, district, categories, price range |
+| `POST /me/activity` | Record a product view or a search; nothing is kept when personalization is off |
+| `GET` / `DELETE /me/history` | Recently viewed; clear history |
+| `GET /me/buyer/overview` | Buyer figures and waiting items |
+| `GET /me/quotations`, `/me/refunds`, `/me/invoices` | The caller's own records |
+| `GET /me/messages?side=buyer\|seller` | One inbox across questions, offers, construction messages and tickets |
+| `GET /me/recommendations/buyer`, `/me/recommendations/seller` | Two separate engines, each with reasons |
+| `GET /me/seller/overview`, `/me/seller/analytics?days=`, `/me/seller/reviews`, `/me/seller/construction-quotes` | The caller's own business |
+
+## Bulk deals and offers (`routes/bulk.ts`)
+
+| Method and path | What it does |
+|---|---|
+| `GET /bulk-deals` | Public list of live bulk deals |
+| `PUT /products/:id/bulk-deal` | Seller publishes or ends a bulk price on an own product |
+| `POST /bulk/offers`, `GET /bulk/offers?side=&status=` | Make an offer; list own offers (buyer) or received offers (seller) |
+| `POST /bulk/offers/:id/reply` | ACCEPT, REJECT, COUNTER or WITHDRAW, only by the side whose turn it is |
+| `POST /bulk/offers/:id/cart` | Buyer puts an agreed offer in the cart at the agreed price and quantity |
+| `PATCH /products/:id/discount`, `PATCH /vendors/me/settings` | Seller discount; low-stock limit |
+
+## Account & Role Management (`routes/adminAccounts.ts`)
+
+| Method and path | What it does |
+|---|---|
+| `GET /admin/accounts`, `/admin/accounts/:id` | Accounts with capabilities; one account with its activity |
+| `POST /admin/accounts/:id/capabilities` | `{capability, action: 'SUSPEND' \| 'RESTORE', reason}`; never deletes records |
+| `GET /admin/applications` | Seller and construction applications. Decisions use the existing vendor and construction endpoints |
+| `GET` / `PUT /admin/account-control` | Module access, dashboard sections, recommendations. Changing needs Super Admin |
+
 ## Catalog, products, reviews and Q&A (`routes/catalog.ts`)
 
 | Method | Route | Purpose | Access | Request | Response / notable errors |

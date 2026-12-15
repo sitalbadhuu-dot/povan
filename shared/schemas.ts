@@ -73,7 +73,9 @@ export const productSchema = z.object({
   });
 });
 
-export const cartItemSchema = z.object({ productId: z.string().min(1).max(60), variantId: z.string().max(40).optional(), quantity: z.coerce.number().int().min(0).max(1000) });
+export const cartItemSchema = z.object({ productId: z.string().min(1).max(60), variantId: z.string().max(40).optional(), quantity: z.coerce.number().int().min(0).max(1000),
+  /** Only to remove an agreed bulk line (quantity 0); its quantity and price are fixed by the offer. */
+  bulkOfferId: z.string().max(60).optional() });
 export const checkoutSchema = z.object({
   addressId: z.string().min(1),
   deliveryMethod: z.enum(['STANDARD', 'EXPRESS', 'PICKUP']),

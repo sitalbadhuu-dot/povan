@@ -117,6 +117,9 @@ export async function vendorEligibility(vendor: Vendor | null, r: Requirement, t
   if ((r.verifiedOnly || r.visibility === 'VERIFIED_ONLY') && vendor.status !== 'VERIFIED') return { ok: false, reason: 'Only verified vendors can bid on this requirement.' };
   if (vendor.status === 'DRAFT') return { ok: false, reason: 'Submit your vendor profile for verification first.' };
   if (vendor.ownerUserId === r.ownerUserId) return { ok: false, reason: 'You cannot bid on your own requirement.' };
+  // One account may buy and sell, but nobody on the seller's team may be on the buying side of this requirement.
+  const team = await db().list<User>('users', { where: [['vendorId', '==', vendor.id]] });
+  if (team.some((u) => u.id === r.ownerUserId || (r.organizationId && u.organizationId === r.organizationId))) return { ok: false, reason: 'Your business is linked to the buyer of this requirement, so it cannot bid on it.' };
   const where = [['requirementId', '==', r.id], ['vendorId', '==', vendor.id]] as [string, '==', string][];
   const [inv] = tx ? await tx.list<RequirementInvitation>('requirementInvitations', { where, limit: 1 }) : await db().list<RequirementInvitation>('requirementInvitations', { where, limit: 1 });
   if (inv?.status === 'DECLINED') return { ok: false, reason: 'You declined this invitation.', invitation: inv };

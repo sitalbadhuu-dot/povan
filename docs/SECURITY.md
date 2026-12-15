@@ -30,6 +30,8 @@ Do not open a public GitHub issue for a security problem. Report it privately to
   - A submitted score cannot be changed, and evaluation weights lock once they are used.
   - Approvals enforce separation of duties: requesters cannot approve their own request, and level 2 needs a different approver.
   - Vendors cannot bid on their own requirements.
+- **One account, separate rights.** Approval opens seller functions; applying does not. Seller endpoints always use the caller's own `vendorId`, never one sent by the browser. Admins can suspend one capability, or switch a module off for some roles, and the API enforces both. Platform administrators cannot be limited this way. A seller cannot quote on their own construction requirement or make an offer on their own product.
+- **Browsing history** is kept per account only while personalization is on, and the person can delete it. Demand counters hold no user ids, are hidden below 3 shopper-days and are deleted after 90 days.
 - **Conflict-of-interest rules.** A vendor account cannot join a buyer organization. Seller staff cannot belong to a buyer organization or be platform staff. Only a Super Admin can grant or change Super Admin.
 - **Audit log.** Sign-ins, role changes, verification decisions, orders, payments, bids, awards, settings changes and report exports are written to an append-only `auditLogs` collection, with the actor, entity and IP. There is no API to edit or delete it.
 

@@ -2,7 +2,7 @@ import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './lib/auth';
 import { DashboardLayout, PublicLayout, dashboardsFor } from './components/layout';
-import { Empty, Spinner } from './components/ui';
+import { Empty, ErrorBox, Spinner } from './components/ui';
 import type { Permission } from '@shared/roles';
 
 // Keep the storefront shell eager, but load each workflow only when its route is visited.
@@ -13,6 +13,8 @@ const Home = lazy(() => import('./pages/public/Home'));
 const Shop = lazy(() => import('./pages/public/Shop'));
 const ProductDetail = lazy(() => import('./pages/public/ProductDetail'));
 const StorePage = lazy(() => import('./pages/public/Store'));
+const BulkDeals = lazy(() => import('./pages/public/BulkDeals'));
+const AdminAccounts = lazy(() => import('./pages/admin/Accounts'));
 const Compare = lazy(() => import('./pages/public/Compare'));
 const Cart = lazy(() => import('./pages/public/Cart'));
 const Checkout = lazy(() => import('./pages/public/Checkout'));
@@ -21,11 +23,21 @@ const Login = lazyNamed(() => import('./pages/auth/AuthPages'), 'Login');
 const Register = lazyNamed(() => import('./pages/auth/AuthPages'), 'Register');
 const ResetPassword = lazyNamed(() => import('./pages/auth/AuthPages'), 'ResetPassword');
 const VerifyEmail = lazyNamed(() => import('./pages/auth/AuthPages'), 'VerifyEmail');
-const AccountOverview = lazyNamed(() => import('./pages/account/Account'), 'AccountOverview');
+const BuyerOverview = lazyNamed(() => import('./pages/account/Buyer'), 'BuyerOverview');
+const RecentlyViewed = lazyNamed(() => import('./pages/account/Buyer'), 'RecentlyViewed');
+const RecommendedProducts = lazyNamed(() => import('./pages/account/Buyer'), 'RecommendedProducts');
+const RecommendedVendors = lazyNamed(() => import('./pages/account/Buyer'), 'RecommendedVendors');
+const TrackOrders = lazyNamed(() => import('./pages/account/Buyer'), 'TrackOrders');
+const MyBulkBids = lazyNamed(() => import('./pages/account/Buyer'), 'MyBulkBids');
+const MyQuotations = lazyNamed(() => import('./pages/account/Buyer'), 'MyQuotations');
+const Messages = lazyNamed(() => import('./pages/account/Buyer'), 'Messages');
+const Returns = lazyNamed(() => import('./pages/account/Buyer'), 'Returns');
+const MyInvoices = lazyNamed(() => import('./pages/account/Buyer'), 'MyInvoices');
+const Personalization = lazyNamed(() => import('./pages/account/Buyer'), 'Personalization');
+const BecomeSeller = lazyNamed(() => import('./pages/account/Buyer'), 'BecomeSeller');
 const Addresses = lazyNamed(() => import('./pages/account/Account'), 'Addresses');
 const MyReviews = lazyNamed(() => import('./pages/account/Account'), 'MyReviews');
 const Profile = lazyNamed(() => import('./pages/account/Account'), 'Profile');
-const RecentlyViewed = lazyNamed(() => import('./pages/account/Account'), 'RecentlyViewed');
 const Wishlist = lazyNamed(() => import('./pages/account/Account'), 'Wishlist');
 const About = lazyNamed(() => import('./pages/public/Info'), 'About');
 const BulkProcurement = lazyNamed(() => import('./pages/public/Info'), 'BulkProcurement');
@@ -49,7 +61,20 @@ const Approvals = lazy(() => import('./pages/procurement/Approvals'));
 const ProcurementOverview = lazy(() => import('./pages/procurement/Overview'));
 const PurchaseOrderDetail = lazyNamed(() => import('./pages/procurement/PurchaseOrders'), 'PurchaseOrderDetail');
 const PurchaseOrdersList = lazyNamed(() => import('./pages/procurement/PurchaseOrders'), 'PurchaseOrdersList');
-const VendorOverview = lazy(() => import('./pages/vendor/Overview'));
+const SellerOverview = lazyNamed(() => import('./pages/vendor/Seller'), 'SellerOverview');
+const Inventory = lazyNamed(() => import('./pages/vendor/Seller'), 'Inventory');
+const Discounts = lazyNamed(() => import('./pages/vendor/Seller'), 'Discounts');
+const BulkListings = lazyNamed(() => import('./pages/vendor/Seller'), 'BulkListings');
+const BulkBidsReceived = lazyNamed(() => import('./pages/vendor/Seller'), 'BulkBidsReceived');
+const BidNegotiations = lazyNamed(() => import('./pages/vendor/Seller'), 'BidNegotiations');
+const Fulfilment = lazyNamed(() => import('./pages/vendor/Seller'), 'Fulfilment');
+const CustomerReviews = lazyNamed(() => import('./pages/vendor/Seller'), 'CustomerReviews');
+const ConstructionQuotations = lazyNamed(() => import('./pages/vendor/Seller'), 'ConstructionQuotations');
+const SalesAnalytics = lazyNamed(() => import('./pages/vendor/Seller'), 'SalesAnalytics');
+const ProductPerformance = lazyNamed(() => import('./pages/vendor/Seller'), 'ProductPerformance');
+const SellerRecommendations = lazyNamed(() => import('./pages/vendor/Seller'), 'SellerRecommendations');
+const CommissionHistory = lazyNamed(() => import('./pages/vendor/Seller'), 'CommissionHistory');
+const SellerSettings = lazyNamed(() => import('./pages/vendor/Seller'), 'SellerSettings');
 const VendorProfile = lazy(() => import('./pages/vendor/Profile'));
 const VendorProducts = lazy(() => import('./pages/vendor/Products'));
 const VendorOrders = lazy(() => import('./pages/vendor/Orders'));
@@ -110,14 +135,25 @@ function RequireAuth({ children, perm }: { children: ReactNode; perm?: Permissio
   return <>{children}</>;
 }
 
-/** Post-login landing: the user's most specific workspace (admin > procurement/vendor/finance/org > customer). */
+/** Seller pages open only for approved (or suspended, read-mostly) sellers. The API checks the same on every request. */
+function SellerGate() {
+  const { account, accountReady, reloadAccount } = useAuth();
+  if (!accountReady) return <Spinner />;
+  if (!account) return <div className="mx-auto max-w-lg p-8"><ErrorBox message="Your account details could not be loaded." onRetry={reloadAccount} /></div>;
+  return account.seller.open ? <DashboardLayout board="vendor" /> : <Navigate to="/account/sell" replace />;
+}
+
+/** Post-login landing: staff open their workspace, everyone else the dashboard they used last. */
 function HomeDashboard() {
-  const { user, ready, can } = useAuth();
-  if (!ready) return <Spinner />;
+  const { user, ready, can, account, accountReady } = useAuth();
+  if (!ready || !accountReady) return <Spinner />;
   if (!user) return <Navigate to="/login" replace />;
-  const boards = dashboardsFor(user, can);
-  const target = boards.find((b) => b.id === 'admin') ?? boards.find((b) => b.id !== 'account') ?? boards[0];
-  return <Navigate to={target?.to ?? '/account'} replace />;
+  const boards = dashboardsFor(user, can, account);
+  const find = (id: string) => boards.find((b) => b.id === id);
+  const staff = find('admin') ?? find('finance') ?? find('support');
+  const last = account?.dashboard === 'seller' ? find('vendor') : account?.dashboard === 'buyer' ? find('account') : undefined;
+  const target = staff ?? last ?? find('vendor') ?? (user.organizationId ? find('procurement') : undefined) ?? boards[0];
+  return <Navigate to={target.to} replace />;
 }
 
 const dash = (board: string, perm?: Permission | Permission[]) => <RequireAuth perm={perm}><DashboardLayout board={board} /></RequireAuth>;
@@ -131,6 +167,7 @@ export default function App() {
         <Route path="shop" element={<Shop />} />
         <Route path="product/:slug" element={<ProductDetail />} />
         <Route path="store/:slug" element={<StorePage />} />
+        <Route path="bulk-deals" element={<BulkDeals />} />
         <Route path="compare" element={<Compare />} />
         <Route path="construction" element={<ConstructionHome />} />
         <Route path="construction/post" element={<PostRequirement />} />
@@ -158,7 +195,17 @@ export default function App() {
       </Route>
 
       <Route path="account" element={dash('account')}>
-        <Route index element={<AccountOverview />} />
+        <Route index element={<BuyerOverview />} />
+        <Route path="tracking" element={<TrackOrders />} />
+        <Route path="recommended" element={<RecommendedProducts />} />
+        <Route path="recommended-vendors" element={<RecommendedVendors />} />
+        <Route path="bulk-bids" element={<MyBulkBids />} />
+        <Route path="quotations" element={<MyQuotations />} />
+        <Route path="messages" element={<Messages side="buyer" />} />
+        <Route path="returns" element={<Returns />} />
+        <Route path="invoices" element={<MyInvoices />} />
+        <Route path="personalization" element={<Personalization />} />
+        <Route path="sell" element={<BecomeSeller />} />
         <Route path="orders" element={<OrdersList />} />
         <Route path="orders/:id" element={<OrderDetail />} />
         <Route path="wishlist" element={<Wishlist />} />
@@ -169,7 +216,7 @@ export default function App() {
         <Route path="construction" element={<MyConstructionRequirements />} />
         <Route path="construction/:id" element={<CustomerRequirementDetail />} />
       </Route>
-      <Route element={dash('account')}>
+      <Route element={dash('shared')}>
         <Route path="notifications" element={<Notifications />} />
         <Route path="reports" element={<Reports />} />
         <Route path="purchase-orders/:id" element={<PurchaseOrderDetail />} />
@@ -188,8 +235,25 @@ export default function App() {
         <Route path="purchase-orders" element={<PurchaseOrdersList scope="auto" />} />
       </Route>
 
-      <Route path="vendor" element={dash('vendor', ['vendor:register', 'vendor:bid'])}>
-        <Route index element={<VendorOverview />} />
+      <Route path="vendor" element={<RequireAuth><SellerGate /></RequireAuth>}>
+        <Route index element={<SellerOverview />} />
+        <Route path="verification" element={<VendorProfile key="verification" view="verification" />} />
+        <Route path="products/new" element={<VendorProducts key="new" adding />} />
+        <Route path="inventory" element={<Inventory />} />
+        <Route path="discounts" element={<Discounts />} />
+        <Route path="fulfilment" element={<Fulfilment />} />
+        <Route path="reviews" element={<CustomerReviews />} />
+        <Route path="messages" element={<Messages side="seller" />} />
+        <Route path="bulk-listings" element={<BulkListings />} />
+        <Route path="bulk-bids" element={<BulkBidsReceived />} />
+        <Route path="bid-negotiations" element={<BidNegotiations />} />
+        <Route path="construction-quotations" element={<ConstructionQuotations />} />
+        <Route path="analytics" element={<SalesAnalytics />} />
+        <Route path="performance" element={<ProductPerformance />} />
+        <Route path="recommendations" element={<SellerRecommendations />} />
+        <Route path="commission" element={<CommissionHistory />} />
+        <Route path="reports" element={<Reports />} />
+        <Route path="settings" element={<SellerSettings />} />
         <Route path="profile" element={<VendorProfile />} />
         <Route path="products" element={<VendorProducts />} />
         <Route path="orders" element={<VendorOrders />} />
@@ -227,6 +291,7 @@ export default function App() {
 
       <Route path="admin" element={dash('admin', 'user:manage')}>
         <Route index element={<AdminOverview />} />
+        <Route path="accounts" element={<AdminAccounts />} />
         <Route path="users" element={<AdminUsers />} />
         <Route path="organizations" element={<AdminOrgs />} />
         <Route path="vendors" element={<AdminVendors />} />

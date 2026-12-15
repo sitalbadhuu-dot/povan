@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { Armchair, Cpu, Laptop, Network, PenLine, Printer, Package, Star, Heart, GitCompare } from 'lucide-react';
 import type { Product } from '@shared/types';
 import { money } from '../lib/format';
+import { api } from '../lib/api';
 import { cx, Badge, SampleTag } from './ui';
 
 const ICONS: Record<string, typeof Laptop> = { c_laptops: Laptop, c_electronics: Cpu, c_network: Network, c_printers: Printer, c_furniture: Armchair, c_stationery: PenLine };
@@ -31,8 +32,12 @@ export function Stars({ value, count }: { value: number; count?: number }) {
 
 export const finalPrice = (p: Pick<Product, 'price' | 'discountPercent'>) => Math.round(p.price * (1 - p.discountPercent / 100) * 100) / 100;
 
-/** Recently viewed products are kept in this browser only (no server tracking). */
-export function trackRecentlyViewed(id: string) {
+/**
+ * Remembers viewed products. Signed in: with the account, so it works on every device and can be cleared or switched off
+ * under Personalization. Signed out: in this browser only.
+ */
+export function trackRecentlyViewed(id: string, signedIn: boolean) {
+  if (signedIn) { api.post('/me/activity', { type: 'VIEW', productId: id }).catch(() => undefined); return; }
   const ids: string[] = JSON.parse(localStorage.getItem('by_recent') ?? '[]');
   localStorage.setItem('by_recent', JSON.stringify([id, ...ids.filter((x) => x !== id)].slice(0, 12)));
 }
@@ -54,7 +59,7 @@ export function ProductCard({ p, onWish, wished, onCompare }: { p: Product & { v
       <div className="absolute top-2 left-2 flex gap-1">
         {p.discountPercent > 0 && <Badge color="red">-{p.discountPercent}%</Badge>}
         {p.stock === 0 && <Badge color="gray">Out of stock</Badge>}
-        {Boolean(p.priceTiers?.length) && <Badge color="blue">Bulk price</Badge>}
+        {(p.bulkDeal?.active || Boolean(p.priceTiers?.length)) && <Badge color="blue">{p.bulkDeal?.active ? 'Bulk deal' : 'Bulk price'}</Badge>}
       </div>
       <div className="absolute top-2 right-2 flex flex-col gap-1 opacity-100 sm:opacity-0 sm:transition sm:group-hover:opacity-100">
         {onWish && <button aria-label="Toggle wishlist" onClick={onWish} className="rounded-full bg-white/90 p-1.5 shadow"><Heart className={cx('h-4 w-4', wished ? 'fill-rose-500 text-rose-500' : 'text-slate-500')} /></button>}

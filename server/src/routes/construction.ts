@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { Router, type Request } from 'express';
 import { db } from '../db';
 import { isAdmin, requireAuth, requirePerm } from '../auth/auth';
+import { suspendedServiceGroups } from '../../../shared/accounts';
 import { ah, badRequest, conflict, forbidden, HttpError, newId, nextRef, notFound, now, nowIso, paginate, parse, stamp } from '../lib/core';
 import { audit, notify, usersWithRole } from '../lib/services';
 import { assertFeature, requireFeature, featureAccess } from '../lib/features';
@@ -181,12 +182,17 @@ async function notifyMatchingVendors(reqmt: ConstructionRequirement) {
   for (const p of profiles) {
     const v = await db().get<Vendor>('vendors', p.vendorId);
     if (v?.status !== 'VERIFIED') continue;
-    ids.push(...(await vendorUserIds(p.vendorId)));
+    const owner = await db().get<User>('users', v.ownerUserId);
+    const blocked = suspendedServiceGroups(owner?.suspendedCapabilities);
+    if (blocked.length && !servesNeed({ ...p, services: p.services?.filter((g) => !blocked.includes(g)) }, reqmt)) continue;
+    const users = await vendorUserIds(p.vendorId);
+    // One account can both post and quote, but never on the same requirement.
+    if (!users.includes(reqmt.customerUserId)) ids.push(...users);
   }
   if (ids.length) await notify(ids, { event: 'construction.requirement_new', title: `New construction requirement: ${reqmt.title}`, body: `${NEED_LABELS[reqmt.needType].label} in ${reqmt.location.district}. Open it to send a quotation.`, link: `/vendor/construction/${reqmt.id}` });
 }
 
-r.post('/construction/requirements', requireAuth, requireFeature(F.posting), ah(async (req, res) => {
+r.post('/construction/requirements', requirePerm('construction:post'), requireFeature(F.posting), ah(async (req, res) => {
   const user = req.user!;
   const input = parse(constructionRequirementSchema, req.body);
   assertNoContactDetails({ title: input.title, description: input.description, category: input.category }, CONTACT_IN_REQUIREMENT);
@@ -477,7 +483,8 @@ r.get('/construction/vendor/requirements', requireAuth, requireFeature(F.root), 
   const byReq = new Map<string, ConstructionQuote>();
   for (const x of myQuotes.sort((a, b) => a.createdAt.localeCompare(b.createdAt))) byReq.set(x.requirementId, x);
   const all = await db().list<ConstructionRequirement>('constructionRequirements');
-  const visible = all.filter((x) => vendorMaySee(av, x, byReq.has(x.id)) && matchesFilter(filter, x, byReq.get(x.id) ?? null, av))
+  const own = new Set(await vendorUserIds(av.vendor.id));
+  const visible = all.filter((x) => !own.has(x.customerUserId) && vendorMaySee(av, x, byReq.has(x.id)) && matchesFilter(filter, x, byReq.get(x.id) ?? null, av))
     .filter((x) => !q || `${x.title} ${x.category} ${x.ref} ${x.location.district} ${x.location.municipality}`.toLowerCase().includes(q))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const page = paginate(visible, req.query);
@@ -495,10 +502,11 @@ function assertValidity(validUntil: string) {
   if (Date.parse(validUntil) <= now().getTime()) throw new HttpError(422, 'The quotation must stay valid until a future date.', { fieldErrors: { validUntil: ['Choose a future date'] } });
 }
 
-r.post('/construction/requirements/:id/quotes', requireAuth, requireFeature(F.quoting), ah(async (req, res) => {
+r.post('/construction/requirements/:id/quotes', requirePerm('construction:quote'), requireFeature(F.quoting), ah(async (req, res) => {
   const user = req.user!;
   const av = await requireApprovedVendor(req);
   const reqmt = await loadRequirement(req.params.id);
+  if ((await vendorUserIds(av.vendor.id)).includes(reqmt.customerUserId)) throw forbidden('You cannot send a quotation on a requirement posted by your own business.');
   const existing = await quoteOf(reqmt.id, av.vendor.id);
   if (!vendorMaySee(av, reqmt, Boolean(existing))) throw notFound('Requirement not found');
   if (reqmt.status !== 'OPEN') throw conflict('This requirement is no longer receiving quotations.');
@@ -528,7 +536,7 @@ async function ownQuote(req: Request) {
 }
 
 /** Edits keep the earlier figures in `revisions`. Allowed while the requirement is open and before the deadline. */
-r.put('/construction/quotes/:quoteId', requireAuth, requireFeature(F.revisions), ah(async (req, res) => {
+r.put('/construction/quotes/:quoteId', requirePerm('construction:quote'), requireFeature(F.revisions), ah(async (req, res) => {
   const { av, q, reqmt } = await ownQuote(req);
   if (q.status !== 'SUBMITTED') throw conflict('Only a submitted quotation can be edited.');
   if (reqmt.status !== 'OPEN' || deadlinePassed(reqmt)) throw conflict('Quotations can no longer be changed for this requirement.');

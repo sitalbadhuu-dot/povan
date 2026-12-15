@@ -87,9 +87,12 @@ function Products({ s, items }: { s: PublicSection; items: P[] }) {
   return <Frame s={s}><Items columns={cols(s)} carousel={s.layout === 'CAROUSEL'}>{items.map((p) => <ProductCard key={p.id} p={p} />)}</Items></Frame>;
 }
 function RecentlyViewed({ s }: { s: PublicSection }) {
+  const { user } = useAuth();
   const ids = recentlyViewedIds().slice(0, s.limit);
-  const { data } = useApi<Paginated<P>>(ids.length ? `/products?ids=${ids.join(',')}&pageSize=${s.limit}` : null);
-  return data?.items.length ? <Products s={s} items={data.items} /> : null;
+  const mine = useApi<P[]>(user ? '/me/history' : null);
+  const { data } = useApi<Paginated<P>>(!user && ids.length ? `/products?ids=${ids.join(',')}&pageSize=${s.limit}` : null);
+  const items = user ? mine.data?.slice(0, s.limit) : data?.items;
+  return items?.length ? <Products s={s} items={items} /> : null;
 }
 
 function CustomContent({ s }: { s: PublicSection }) {
@@ -156,7 +159,7 @@ function Section({ s }: { s: PublicSection }) {
 }
 
 /** Sections with nothing to show are left out, so an empty heading never appears. */
-function hasContent(s: PublicSection) {
+function hasContent(s: PublicSection, signedIn: boolean) {
   switch (s.type) {
     case 'SPONSORED_COMPANIES': case 'SPONSORED_PRODUCTS': case 'AD_BANNERS': return Boolean(s.promos?.length);
     case 'FEATURED_SUPPLIERS': return Boolean(s.promos?.length || s.suppliers?.length);
@@ -164,7 +167,7 @@ function hasContent(s: PublicSection) {
     case 'BRANDS': return Boolean(s.brands?.length);
     case 'PROMO_CARDS': return s.cards.length > 0;
     case 'CUSTOM_CONTENT': return Boolean(s.title || s.subtitle || s.cards.length || s.imageUrl);
-    case 'RECENTLY_VIEWED': return recentlyViewedIds().length > 0;
+    case 'RECENTLY_VIEWED': return signedIn || recentlyViewedIds().length > 0;
     case 'PROCUREMENT_CTA': case 'HERO_BANNERS': case 'TRUST_STRIP': return true;
     default: return Boolean(s.products?.length);
   }
@@ -172,7 +175,8 @@ function hasContent(s: PublicSection) {
 const isFullBleed = (s: PublicSection) => s.type === 'HERO_BANNERS' || s.type === 'TRUST_STRIP';
 
 export function HomeSections({ view }: { view: HomeView }) {
-  const sections = view.sections.filter(hasContent);
+  const { user } = useAuth();
+  const sections = view.sections.filter((s) => hasContent(s, Boolean(user)));
   // Full-width sections at the top stay edge to edge; the sidebar starts below them.
   const lead = sections.findIndex((s) => !isFullBleed(s));
   const top = lead < 0 ? sections : sections.slice(0, lead);

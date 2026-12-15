@@ -55,7 +55,8 @@ r.post('/register', authLimiter, ah(async (req, res) => {
   const input = parse(registerSchema, req.body);
   const existing = await db().list<User>('users', { where: [['email', '==', input.email]], limit: 1 });
   if (existing.length) throw conflict('An account with this email already exists. Try signing in.');
-  const roles: Role[] = input.accountType === 'VENDOR' ? ['VENDOR'] : ['CUSTOMER'];
+  // One account for buying and selling: a new seller can also shop and post requirements.
+  const roles: Role[] = input.accountType === 'VENDOR' ? ['CUSTOMER', 'VENDOR'] : ['CUSTOMER'];
   const user: User = stamp({
     id: newId('u_'), email: input.email, name: input.name, phone: input.phone, roles, status: 'ACTIVE' as const, emailVerified: false,
     tokenVersion: 0, passwordHash: await bcrypt.hash(input.password, 10), authProvider: 'local' as const, addresses: [], wishlist: [],

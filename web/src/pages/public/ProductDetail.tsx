@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/auth';
 import { date, money } from '../../lib/format';
 import { addToCompare, finalPrice, ProductCard, ProductImage, Stars, trackRecentlyViewed } from '../../components/product';
 import { PromoSlot } from '../../components/promo';
+import { BulkDealBox } from '../../components/bulk';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, SampleTag, Select, Spinner, Tabs, Textarea, useToast } from '../../components/ui';
 import type { Brand, Category, Product, ProductQuestion, PublicUser, Review } from '@shared/types';
 import { tierUnitPrice } from '@shared/calc';
@@ -32,7 +33,7 @@ function Gallery({ p }: { p: Product }) {
 export default function ProductDetail() {
   const { slug } = useParams();
   const { data, loading, error, reload } = useApi<Detail>(`/products/${slug}`);
-  const { user, setUser } = useAuth();
+  const { user, setUser, ready } = useAuth();
   const nav = useNavigate();
   const toast = useToast();
   const [qty, setQty] = useState(1);
@@ -40,7 +41,7 @@ export default function ProductDetail() {
   const [tab, setTab] = useState<'specs' | 'reviews' | 'questions' | 'shipping'>('specs');
   const [question, setQuestion] = useState('');
   const qAct = useAction();
-  useEffect(() => { if (data?.product.id) trackRecentlyViewed(data.product.id); }, [data?.product.id]);
+  useEffect(() => { if (ready && data?.product.id) trackRecentlyViewed(data.product.id, Boolean(user)); }, [data?.product.id, ready, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [review, setReview] = useState({ rating: 5, comment: '' });
   const act = useAction();
   const revAct = useAction();
@@ -85,6 +86,7 @@ export default function ProductDetail() {
               </tbody></table>
             </div>
           )}
+          <BulkDealBox product={p} />
           {moq > 1 && <p className="mt-2 text-sm font-medium text-warning">Minimum order: {moq} {p.unit}</p>}
           <p className="mt-1 text-xs text-slate-500">Price excludes {p.taxPercent}% VAT. VAT and delivery are calculated at checkout.</p>
           <p className="mt-4 text-sm leading-relaxed text-slate-600">{p.description}</p>

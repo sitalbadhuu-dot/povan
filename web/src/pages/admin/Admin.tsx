@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Boxes, Building2, ClipboardList, DollarSign, ShieldCheck, ShoppingBag, Users } from 'lucide-react';
-import { api, download, qs } from '../../lib/api';
+import { api, download, qs, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, dateTime, label, money } from '../../lib/format';
@@ -171,7 +171,7 @@ export function AdminCatalog() {
   const brands = useApi<Brand[]>('/brands');
   const [cat, setCat] = useState({ name: '', parentId: '' });
   const [brand, setBrand] = useState('');
-  const [editCat, setEditCat] = useState<{ id: string; name: string; parentId: string; sortOrder: number; description: string } | null>(null);
+  const [editCat, setEditCat] = useState<{ id: string; name: string; parentId: string; sortOrder: number; description: string; active: boolean; featured: boolean; recommendToBuyers: boolean; recommendToSellers: boolean; imageFileId: string } | null>(null);
   const act = useAction();
   const toast = useToast();
   const all = cats.data ?? [];
@@ -183,7 +183,7 @@ export function AdminCatalog() {
       <ErrorBox message={act.error} />
       <div className="grid gap-6 lg:grid-cols-2">
         <Card title="Categories">
-          <ul className="mb-4 max-h-[480px] space-y-1 overflow-y-auto text-sm">{ordered.map((c) => <li key={c.id} className={`flex items-center justify-between gap-2 ${c.parentId ? 'pl-4 text-slate-600' : 'font-medium'}`}><span className="truncate">{c.sortOrder ?? '–'}. {c.name}</span><span className="flex shrink-0 gap-2"><button className="text-xs text-brand-700" onClick={() => setEditCat({ id: c.id, name: c.name, parentId: c.parentId ?? '', sortOrder: c.sortOrder ?? 0, description: c.description ?? '' })}>edit</button><button className="text-xs text-rose-600" onClick={async () => { const ok = await act.run(() => api.delete(`/categories/${c.id}`)); if (ok) { cats.reload(); toast('Category deleted'); } }}>delete</button></span></li>)}</ul>
+          <ul className="mb-4 max-h-[480px] space-y-1 overflow-y-auto text-sm">{ordered.map((c) => <li key={c.id} className={`flex items-center justify-between gap-2 ${c.parentId ? 'pl-4 text-slate-600' : 'font-medium'}`}><span className="truncate">{c.sortOrder ?? '–'}. {c.name}{c.active === false && <span className="ml-2 text-xs font-normal text-rose-700">hidden</span>}{c.featured && <span className="ml-2 text-xs font-normal text-brand-700">featured</span>}</span><span className="flex shrink-0 gap-2"><button className="text-xs text-brand-700" onClick={() => setEditCat({ id: c.id, name: c.name, parentId: c.parentId ?? '', sortOrder: c.sortOrder ?? 0, description: c.description ?? '', active: c.active !== false, featured: Boolean(c.featured), recommendToBuyers: c.recommendToBuyers !== false, recommendToSellers: c.recommendToSellers !== false, imageFileId: c.imageFileId ?? '' })}>edit</button><button className="text-xs text-rose-600" onClick={async () => { const ok = await act.run(() => api.delete(`/categories/${c.id}`)); if (ok) { cats.reload(); toast('Category deleted'); } }}>delete</button></span></li>)}</ul>
           <div className="space-y-2"><Input placeholder="New category" value={cat.name} onChange={(e) => setCat({ ...cat, name: e.target.value })} /><Select value={cat.parentId} onChange={(e) => setCat({ ...cat, parentId: e.target.value })}><option value="">Top level</option>{cats.data?.filter((c) => !c.parentId).map((c) => <option key={c.id} value={c.id}>Under {c.name}</option>)}</Select><Button size="sm" onClick={async () => { const ok = await act.run(() => api.post('/categories', { name: cat.name, parentId: cat.parentId || undefined })); if (ok) { setCat({ name: '', parentId: '' }); cats.reload(); toast('Category added'); } }}>Add category</Button></div>
         </Card>
         <Card title="Brands">
@@ -192,12 +192,16 @@ export function AdminCatalog() {
         </Card>
       </div>
       <CouponManager />
-      <Modal open={Boolean(editCat)} onClose={() => setEditCat(null)} title="Edit category" footer={<Button busy={act.busy} onClick={async () => { const c = editCat!; const ok = await act.run(() => api.put(`/categories/${c.id}`, { name: c.name, parentId: c.parentId || undefined, sortOrder: c.sortOrder, description: c.description || undefined })); if (ok) { toast('Category saved'); setEditCat(null); cats.reload(); } }}>Save</Button>}>
+      <Modal open={Boolean(editCat)} onClose={() => setEditCat(null)} title="Edit category" footer={<Button busy={act.busy} onClick={async () => { const c = editCat!; const ok = await act.run(() => api.put(`/categories/${c.id}`, { name: c.name, parentId: c.parentId || undefined, sortOrder: c.sortOrder, description: c.description || undefined, active: c.active, featured: c.featured, recommendToBuyers: c.recommendToBuyers, recommendToSellers: c.recommendToSellers, imageFileId: c.imageFileId })); if (ok) { toast('Category saved'); setEditCat(null); cats.reload(); } }}>Save</Button>}>
         {editCat && <div className="space-y-3">
           <Field label="Name"><Input value={editCat.name} onChange={(e) => setEditCat({ ...editCat, name: e.target.value })} /></Field>
           <Field label="Parent"><Select value={editCat.parentId} onChange={(e) => setEditCat({ ...editCat, parentId: e.target.value })}><option value="">Top level</option>{all.filter((c) => !c.parentId && c.id !== editCat.id).sort(bySort).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
           <Field label="Display order" hint="Lower numbers are shown first in menus and on the home page."><Input type="number" min={0} value={editCat.sortOrder} onChange={(e) => setEditCat({ ...editCat, sortOrder: Number(e.target.value) })} /></Field>
           <Field label="Description"><Textarea rows={2} value={editCat.description} onChange={(e) => setEditCat({ ...editCat, description: e.target.value })} /></Field>
+          <div className="grid gap-2 text-sm sm:grid-cols-2">
+            {([['active', 'Visible to shoppers'], ['featured', 'Featured (shown first)'], ['recommendToBuyers', 'Recommend to buyers'], ['recommendToSellers', 'Recommend to sellers']] as const).map(([k, text]) => <label key={k} className="flex items-center gap-2"><input type="checkbox" checked={editCat[k]} onChange={(e) => setEditCat({ ...editCat, [k]: e.target.checked })} />{text}</label>)}
+          </div>
+          <div><span className="label">Image</span><div className="flex items-center gap-3">{editCat.imageFileId && <img src={`/api/files/${editCat.imageFileId}`} alt="" className="h-16 w-24 rounded-lg object-cover" />}<input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Category image" className="text-sm" onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; const up = await act.run(() => uploadFile(file, 'PUBLIC')); if (up) setEditCat((x) => x && { ...x, imageFileId: up.id }); e.target.value = ''; }} />{editCat.imageFileId && <button type="button" className="text-xs text-rose-600" onClick={() => setEditCat({ ...editCat, imageFileId: '' })}>Remove</button>}</div></div>
           <ErrorBox message={act.error} />
         </div>}
       </Modal>

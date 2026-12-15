@@ -12,8 +12,9 @@ import { VENDOR_TYPES, type Category, type PublicUser, type Vendor, type VendorD
 
 const DOC_TYPES = ['Company registration', 'PAN/VAT certificate', 'Tax clearance', 'Manufacturer authorization', 'Bank details proof', 'Other supporting document'];
 
-export default function VendorProfile() {
-  const { user, refresh } = useAuth();
+/** One form for the application, the store profile and the verification page: they are all the same vendor record. */
+export default function VendorProfile({ view = 'store' }: { view?: 'application' | 'store' | 'verification' }) {
+  const { user, refresh, reloadAccount } = useAuth();
   const me = useApi<{ vendor: Vendor | null; documents: VendorDocument[] }>('/vendors/me');
   const cats = useApi<Category[]>('/categories');
   const act = useAction();
@@ -39,14 +40,15 @@ export default function VendorProfile() {
       description: f.description || undefined, bankDetails: f.accountNumber ? { bankName: f.bankName, accountName: f.accountName, accountNumber: f.accountNumber } : undefined,
     };
     const r = await act.run(() => (v ? api.put('/vendors/me', body) : api.post('/vendors', body)));
-    if (r) { toast(v ? 'Profile saved' : 'Vendor profile created — now upload your documents'); await refresh(); me.reload(); }
+    if (r) { toast(v ? 'Profile saved' : 'Business details saved. Now upload your documents'); await refresh(); await reloadAccount(); me.reload(); }
   };
 
   return (
     <div className="max-w-5xl">
-      <PageHeader title="Business profile & verification" subtitle={v ? <span className="flex items-center gap-2">Status <StatusBadge status={v.status} /> · updated {dateTime(v.updatedAt)}</span> : 'Register your business to sell and bid.'}
-        actions={v && isOwner && ['DRAFT', 'REJECTED', 'DOCUMENTS_REQUESTED'].includes(v.status) && <Button variant="accent" busy={act.busy} disabled={!user?.emailVerified} onClick={async () => { if (await confirm({ title: 'Submit for verification?', body: 'An administrator will review your business details and documents.' })) { const ok = await act.run(() => api.post('/vendors/me/submit')); if (ok) { toast('Submitted for verification'); me.reload(); } } }}>Submit for verification</Button>} />
+      <PageHeader title={view === 'application' ? 'Application form' : view === 'verification' ? 'Business verification' : 'Store profile'} subtitle={v ? <span className="flex items-center gap-2">Status <StatusBadge status={v.status} /> · updated {dateTime(v.updatedAt)}</span> : 'Register your business to sell and bid.'}
+        actions={v && isOwner && ['DRAFT', 'REJECTED', 'DOCUMENTS_REQUESTED'].includes(v.status) && <Button variant="accent" busy={act.busy} disabled={!user?.emailVerified} onClick={async () => { if (await confirm({ title: 'Submit for verification?', body: 'An administrator will review your business details and documents.' })) { const ok = await act.run(() => api.post('/vendors/me/submit')); if (ok) { toast('Submitted for verification'); await reloadAccount(); me.reload(); } } }}>Submit for verification</Button>} />
       <VerifyBanner />
+      {view === 'verification' && v && <Card title="Verified details" className="my-4"><dl className="grid gap-3 text-sm sm:grid-cols-2">{([['Business name', v.businessName], ['Registration number', v.registrationNumber], ['PAN / VAT', v.panVat || '—'], ['Owner', v.ownerName], ['Bank account', v.bankDetails ? `${v.bankDetails.bankName} ${v.bankDetails.accountNumberMasked}` : '—'], ['Status', label(v.status)]] as const).map(([k, x]) => <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd className="font-medium text-navy-900">{x}</dd></div>)}</dl></Card>}
       {!isOwner && <Notice>You are seller staff for this business. Only the owner can change the business profile, documents and staff.</Notice>}
       {v?.status === 'REJECTED' && <Notice tone="amber">Your application was rejected: {v.statusReason}. Update your details and resubmit.</Notice>}
       {v?.status === 'DOCUMENTS_REQUESTED' && <Notice tone="amber">The verification team needs more documents: <b>{v.statusReason}</b>. Upload them below, then press <b>Submit for verification</b> again.</Notice>}
@@ -54,7 +56,7 @@ export default function VendorProfile() {
       {frozen && <Notice>Verified identity fields are locked. Contact support to change your legal business details.</Notice>}
       <ErrorBox message={act.error} />
       <div className="mt-4 space-y-6">
-        <Card title="Business details">
+        {view !== 'verification' && <><Card title="Business details">
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Business name" error={fe.businessName}><Input value={f.businessName} onChange={set('businessName')} disabled={frozen} /></Field>
             <Field label="Registration number" error={fe.registrationNumber}><Input value={f.registrationNumber} onChange={set('registrationNumber')} disabled={frozen} /></Field>
@@ -74,7 +76,7 @@ export default function VendorProfile() {
         <Card title="What you supply">
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Product categories" error={fe.categories} className="md:col-span-2">
-              <div className="flex flex-wrap gap-2">{cats.data?.map((c) => <label key={c.id} className={`cursor-pointer rounded-full border px-3 py-1 text-xs ${f.categories.includes(c.id) ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-300 text-slate-600'}`}><input type="checkbox" className="sr-only" checked={f.categories.includes(c.id)} onChange={(e) => setF({ ...f, categories: e.target.checked ? [...f.categories, c.id] : f.categories.filter((x) => x !== c.id) })} />{c.name}</label>)}</div>
+              <div className="flex flex-wrap gap-2">{cats.data?.filter((c) => c.active !== false || f.categories.includes(c.id)).map((c) => <label key={c.id} className={`cursor-pointer rounded-full border px-3 py-1 text-xs ${f.categories.includes(c.id) ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-300 text-slate-600'}`}><input type="checkbox" className="sr-only" checked={f.categories.includes(c.id)} onChange={(e) => setF({ ...f, categories: e.target.checked ? [...f.categories, c.id] : f.categories.filter((x) => x !== c.id) })} />{c.name}</label>)}</div>
             </Field>
             <Field label="Brands supplied" hint="Comma separated"><Input value={f.brands} onChange={set('brands')} placeholder="Dell, HP, Lenovo" /></Field>
             <Field label="Service areas" error={fe.serviceAreas} hint="Comma separated districts, or 'Nationwide'"><Input value={f.serviceAreas} onChange={set('serviceAreas')} placeholder="Kathmandu, Lalitpur" /></Field>
@@ -87,9 +89,9 @@ export default function VendorProfile() {
             <Field label="Account number" hint={v?.bankDetails ? `On file: ${v.bankDetails.accountNumberMasked}` : 'Only the last 4 digits are stored and displayed'}><Input value={f.accountNumber} onChange={set('accountNumber')} disabled={frozen} autoComplete="off" /></Field>
           </div>
         </Card>
-        {isOwner && <div className="flex justify-end"><Button busy={act.busy} onClick={save}>{v ? 'Save profile' : 'Create vendor profile'}</Button></div>}
+        {isOwner && <div className="flex justify-end"><Button busy={act.busy} onClick={save}>{v ? 'Save profile' : 'Save and continue to documents'}</Button></div>}</>}
 
-        {v && isOwner && (
+        {v && isOwner && view !== 'store' && (
           <Card title="Verification documents">
             <ul className="mb-4 divide-y text-sm">
               {me.data?.documents.length ? me.data.documents.map((d) => <li key={d.id} className="flex items-center justify-between py-2"><span className="flex items-center gap-2"><FileText className="h-4 w-4 text-slate-400" /><b>{d.type}</b> · {d.fileName}</span><button className="text-xs text-brand-700 hover:underline" onClick={() => download(`/files/${d.fileId}`, d.fileName)}>Download</button></li>) : <li className="py-2 text-slate-500">No documents uploaded yet.</li>}
@@ -102,7 +104,7 @@ export default function VendorProfile() {
             </div>
           </Card>
         )}
-        {v && v.ownerUserId === user?.id && <StaffCard />}
+        {view === 'store' && v && v.ownerUserId === user?.id && <StaffCard />}
       </div>
       {dialog}
     </div>

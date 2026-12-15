@@ -89,6 +89,10 @@ erDiagram
 | addresses | Address[] | Embedded: id, label, fullName, phone, province, district, municipality, ward (1–35), street, landmark?, instructions?, country (`Nepal`), isDefault?. Legacy `line1` / `city` are kept readable |
 | wishlist | string[] | Product ids |
 
+| suspendedCapabilities | object? | Capabilities an admin has suspended: key → {reason, at, by}. Everything else on the account keeps working |
+
+**Capabilities are not stored.** `server/src/lib/accounts.ts` works them out from `vendors.status`, `constructionProfiles` (verification and services) and `suspendedCapabilities`.
+
 The API returns `PublicUser`, which is `User` without `passwordHash`, `tokenVersion`, `failedLoginCount` and `lockedUntil`.
 
 ### `authTokens`
@@ -133,7 +137,7 @@ vendorId, type, fileId (→ `files.id`, VENDOR scope) and fileName.
 ## Marketplace
 
 ### `categories`, `brands`
-Categories: name, slug, parentId? (one level of subcategories), icon?, description? and sortOrder?. Brands: name and slug. `npm run init-catalog` loads the 18 standard categories with their subcategories.
+Categories: name, slug, parentId? (one level of subcategories), icon?, description?, sortOrder?, active?, imageFileId?, featured?, recommendToBuyers? and recommendToSellers? (the last two count as yes when missing). Brands: name and slug. `npm run init-catalog` loads the 18 standard categories with their subcategories.
 
 ### `products`
 | Field | Type | Notes |
@@ -297,6 +301,11 @@ invoiceNumber, kind (`VENDOR` / `CUSTOMER`), purchaseOrderId?, orderId?, vendorI
 | `settlements` (0.0.2) | ref (`STL-…`), vendorId, vendorName, kind (WEEKLY / MONTHLY / MANUAL), periodStart?, periodEnd, status (DRAFT / PENDING_REVIEW / APPROVED / PROCESSING / PAID / ON_HOLD / REJECTED), lines[] (one per ledger entry, with order and commission rate), totals {previousBalance, eligibleSales, commission, refunds, codHeldByVendor, deductions, adjustments, net}, minimumPayout, payoutAccount?, payout? {method, reference, paidAt, verifiedBy}, holdReason?, history[] |
 | `vendorFinance` (0.0.2) | id = vendorId, schedule (null = platform default), minimumPayout (null = default), hold, holdReason?, payoutMethod?, payoutAccount?, payoutAccountVerified, payoutAccountVerifiedBy? |
 | `customerInvoices` (0.0.2) | id = `ci_` + checkoutId, invoiceNumber (`CI-…`), checkoutId, orderIds, userId, issuedAt, stage, title, company {…}, customer {…}, paymentMethod, sellers[] (per seller order: items with SKU, discounts, VAT %, totals), totals. Immutable once issued |
+| `userPreferences` | id = user id, lastDashboard?, personalization, useLocation, district?, favouriteCategoryIds, hiddenCategoryIds, priceMin?, priceMax? |
+| `userActivity` | id = user id, views[] {productId, at}, searches[] {q, at}. Deleted when the person clears history or turns personalization off |
+| `demandStats` | day, kind (VIEW / SEARCH), key (product id or search term), categoryId?, district?, count. No user ids. Deleted after 90 days |
+| `bulkOffers` | ref (`BO-…`), productId → `products`, productName, unit, vendorId, buyerUserId, buyerName, quantity, unitPrice, status (PENDING / COUNTERED / ACCEPTED / REJECTED / WITHDRAWN / ORDERED; expiry is computed), expiresAt, history[], orderId? |
+| `settings` / `accountControl` | Account & Role Management: modules {enabled, blockedRoles}, buyerOff, sellerOff, recommendations |
 | `auditLogs` | actorId, actorEmail?, action, entity, entityId, organizationId?, details?, ip?. Append-only: the API has no update or delete |
 | `settings` | A single document, `platform` (`PlatformSettings`): platformName, tagline, currency (NPR), commissionPercent, defaultWeights, shipping {standard, express, freeOver}, paymentMethods {enabled, configured, label} per method, awardApprovalThreshold, closingSoonHours, vatPercent, productApprovalRequired, fees, notifications {email, sms}, support, banners, policies, returnWindowDays, finance {commissionBase, couponFundedBy, refundCommissionOnReturn, codCharge, settlementSchedule, weekStartsOn, minimumPayout} and invoice {title, stage, legalName, address, panVat, phone, email, logoFileId?, footer} (0.0.2), bankTransferDetails (the platform account shown to bank-transfer customers), onlinePaymentExpiryMinutes (0.0.2; default 30) |
 | `settings` / `promotions` | Second settings document: sellerAdsEnabled, maxDays, label, paymentRequired, paymentInstructions, bannersImported |
@@ -322,6 +331,7 @@ invoiceNumber, kind (`VENDOR` / `CUSTOMER`), purchaseOrderId?, orderId?, vendorI
 - marks organizations that have no verification status as UNVERIFIED,
 - (0.0.2) creates the initial PLATFORM commission rule from `settings.commissionPercent` if none exists, and backfills every order without `financeVersion`: commission snapshot (historical rate from the stored commission), delivery record and ledger entries for what already happened (payment, delivery, paid refunds).
 - copies the banners in `settings/platform.banners` into `homeBanners` once (flag `bannersImported` in `settings/promotions`); the old field stays in place.
+- adds the CUSTOMER role to accounts that only had VENDOR, so every seller can also buy.
 
 It never deletes anything.
 

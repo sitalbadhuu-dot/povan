@@ -9,20 +9,21 @@ import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, No
 import { ORDER_STATUSES, type Order, type Paginated, type Payment } from '@shared/types';
 import { formatAddress } from '@shared/nepal';
 
-export function OrdersTable({ scope }: { scope: 'mine' | 'vendor' | 'all' }) {
+/** `only` fixes the status filter (fulfilment stages). */
+export function OrdersTable({ scope, only }: { scope: 'mine' | 'vendor' | 'all'; only?: string }) {
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [q, setQ] = useState('');
-  const { data, loading, error, reload } = useApi<Paginated<Order>>(`/orders${qs({ scope, page, status, paymentStatus, from, to, q, pageSize: 15 })}`);
+  const { data, loading, error, reload } = useApi<Paginated<Order>>(`/orders${qs({ scope, page, status: only ?? status, paymentStatus, from, to, q, pageSize: 15 })}`);
   const base = scope === 'mine' ? '/account/orders' : null;
   return (
     <Card>
       <div className="mb-4 flex flex-wrap gap-2">
         <Input placeholder="Search order number" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} className="max-w-xs" aria-label="Search orders" />
-        <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="max-w-[180px]" aria-label="Filter by status"><option value="">All statuses</option>{ORDER_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</Select>
+        {!only && <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="max-w-[180px]" aria-label="Filter by status"><option value="">All statuses</option>{ORDER_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</Select>}
         {scope !== 'mine' && <>
           <Select value={paymentStatus} onChange={(e) => { setPaymentStatus(e.target.value); setPage(1); }} className="max-w-[170px]" aria-label="Filter by payment"><option value="">Any payment</option>{['PENDING', 'PAID', 'FAILED', 'REFUNDED'].map((s) => <option key={s} value={s}>{label(s)}</option>)}</Select>
           <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="max-w-[160px]" aria-label="From date" />

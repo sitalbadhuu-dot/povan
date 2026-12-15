@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Check, ImagePlus, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { api, qs, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
@@ -36,7 +36,7 @@ export function ProductEditor({ product, open, onClose, onSaved }: { product: Pr
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Product name" error={fe.name} className="md:col-span-2"><Input value={f.name} onChange={set('name')} /></Field>
         <Field label="SKU" error={fe.sku}><Input value={f.sku} onChange={set('sku')} /></Field>
-        <Field label="Category" error={fe.categoryId}><Select value={f.categoryId} onChange={set('categoryId')}><option value="">Choose…</option>{cats.data?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+        <Field label="Category" error={fe.categoryId}><Select value={f.categoryId} onChange={set('categoryId')}><option value="">Choose…</option>{cats.data?.filter((c) => c.active !== false || c.id === f.categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         <Field label="Brand"><Select value={f.brandId} onChange={set('brandId')}><option value="">—</option>{brands.data?.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
         <Field label="Manufacturer"><Input value={f.manufacturer} onChange={set('manufacturer')} /></Field>
         <Field label="Model"><Input value={f.model} onChange={set('model')} /></Field>
@@ -82,14 +82,15 @@ export function ProductEditor({ product, open, onClose, onSaved }: { product: Pr
   );
 }
 
-export function ProductsTable({ mine }: { mine: boolean }) {
+export function ProductsTable({ mine, adding }: { mine: boolean; adding?: boolean }) {
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const { can } = useAuth();
+  const nav = useNavigate();
   const approver = !mine && can('product:approve');
   const [review, setReview] = useState<'PENDING_REVIEW' | 'ALL' | 'PUBLIC'>(approver ? 'PENDING_REVIEW' : 'PUBLIC');
   const { data, loading, error, reload } = useApi<Paginated<Product & { vendorName?: string }>>(`/products${qs({ mine: mine ? 1 : undefined, review: approver && review !== 'PUBLIC' ? review : undefined, page, q, pageSize: 15, sort: 'newest' })}`);
-  const [edit, setEdit] = useState<Product | null | 'new'>(null);
+  const [edit, setEdit] = useState<Product | null | 'new'>(adding ? 'new' : null);
   const act = useAction();
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
@@ -118,19 +119,19 @@ export function ProductsTable({ mine }: { mine: boolean }) {
           <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
         </div>
       )}
-      <ProductEditor open={edit !== null} product={edit === 'new' ? null : edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); }} />
+      <ProductEditor open={edit !== null} product={edit === 'new' ? null : edit} onClose={() => { setEdit(null); if (adding) nav('/vendor/products'); }} onSaved={() => { setEdit(null); if (adding) nav('/vendor/products'); else reload(); }} />
       {dialog}
     </Card>
   );
 }
 
-export default function VendorProducts() {
+export default function VendorProducts({ adding }: { adding?: boolean }) {
   const me = useApi<{ vendor: Vendor | null }>('/vendors/me');
   return (
     <div>
-      <PageHeader title="Products & inventory" subtitle="Manage listings, prices and stock. Edit stock inline — changes are logged." />
-      {me.data?.vendor?.status !== 'VERIFIED' && !me.loading && <Notice tone="amber">Your vendor account must be verified before you can list products.</Notice>}
-      <div className="mt-4"><ProductsTable mine /></div>
+      <PageHeader title="My products" subtitle="Manage listings, prices and stock. Edit stock inline — changes are logged." />
+      {me.data?.vendor?.status !== 'VERIFIED' && !me.loading && <Notice tone="amber">Your seller account must be approved and active to list products.</Notice>}
+      <div className="mt-4"><ProductsTable mine adding={adding} /></div>
     </div>
   );
 }

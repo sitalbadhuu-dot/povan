@@ -2,10 +2,11 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../db';
 import { can, isAdmin, requireAuth, requirePerm } from '../auth/auth';
-import { ah, badRequest, conflict, forbidden, newId, notFound, nowIso, paginate, parse, stamp } from '../lib/core';
+import { ah, badRequest, conflict, forbidden, newId, notFound, now, nowIso, paginate, parse, stamp } from '../lib/core';
 import { audit, getSettings, notify, usersWithRole } from '../lib/services';
 import { productSchema } from '../../../shared/schemas';
-import type { Brand, Category, Order, Product, ProductQuestion, Review, Vendor } from '../../../shared/types';
+import { dealLive } from '../../../shared/bulk';
+import type { Brand, Category, Order, Product, ProductQuestion, Review, StoredFile, Vendor } from '../../../shared/types';
 
 const r = Router();
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 80);
@@ -33,18 +34,27 @@ r.get('/categories', ah(async (_req, res) => {
   cats.sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999) || a.name.localeCompare(b.name));
   res.json(cats);
 }));
-const categoryInput = z.object({ name: z.string().trim().min(2).max(80), parentId: z.string().max(60).optional(), icon: z.string().max(40).optional(), description: z.string().trim().max(300).optional(), sortOrder: z.coerce.number().int().min(0).max(9999).optional() });
+const categoryInput = z.object({ name: z.string().trim().min(2).max(80), parentId: z.string().max(60).optional(), icon: z.string().max(40).optional(), description: z.string().trim().max(300).optional(), sortOrder: z.coerce.number().int().min(0).max(9999).optional(),
+  active: z.boolean().optional(), featured: z.boolean().optional(), recommendToBuyers: z.boolean().optional(), recommendToSellers: z.boolean().optional(), imageFileId: z.string().max(60).optional() });
+/** Category images are shown to everyone, so only files uploaded as public images are accepted. */
+async function assertCategoryImage(fileId?: string) {
+  if (!fileId) return;
+  const f = await db().get<StoredFile>('files', fileId);
+  if (!f || f.scope.kind !== 'PUBLIC' || !f.mimeType.startsWith('image/')) throw badRequest('Upload the category picture as a public image.');
+}
 r.put('/categories/:id', requirePerm('catalog:manage'), ah(async (req, res) => {
   const input = parse(categoryInput, req.body);
   const cur = await db().get<Category>('categories', req.params.id);
   if (!cur) throw notFound('Category not found');
   if (input.parentId === cur.id) throw badRequest('A category cannot be its own parent.');
+  await assertCategoryImage(input.imageFileId);
   const doc = await db().update<Category>('categories', cur.id, { ...input, slug: slugify(input.name), updatedAt: nowIso() });
   await audit(req, 'category.update', 'categories', cur.id);
   res.json(doc);
 }));
 r.post('/categories', requirePerm('catalog:manage'), ah(async (req, res) => {
   const input = parse(categoryInput, req.body);
+  await assertCategoryImage(input.imageFileId);
   const doc: Category = stamp({ id: newId('c_'), ...input, slug: slugify(input.name) }, req.user!.id);
   await db().set('categories', doc);
   await audit(req, 'category.create', 'categories', doc.id);
@@ -100,7 +110,11 @@ r.get('/products', ah(async (req, res) => {
   if (q.minRating) items = items.filter((p) => p.rating >= Number(q.minRating));
   if (q.minDiscount) items = items.filter((p) => p.discountPercent >= Number(q.minDiscount));
   if (q.onSale === '1') items = items.filter((p) => p.discountPercent > 0);
-  if (q.bulk === '1') items = items.filter((p) => (p.priceTiers?.length ?? 0) > 0);
+  if (q.bulk === '1') items = items.filter((p) => (p.priceTiers?.length ?? 0) > 0 || dealLive(p.bulkDeal, now().getTime()));
+  if (mine && (q.stock === 'low' || q.stock === 'out')) {
+    const lowAt = vendors.get(req.user!.vendorId!)?.lowStockAt ?? 5;
+    items = items.filter((p) => (p.status === 'ACTIVE' || p.status === 'OUT_OF_STOCK') && (q.stock === 'out' ? p.stock <= 0 : p.stock <= lowAt));
+  }
   if (q.featured === '1') items = items.filter((p) => p.featured);
   const sorters: Record<string, (a: Product, b: Product) => number> = {
     price_asc: (a, b) => a.price - b.price,
@@ -111,6 +125,7 @@ r.get('/products', ah(async (req, res) => {
     popular: (a, b) => b.soldCount + b.ratingCount * 3 - (a.soldCount + a.ratingCount * 3),
     discount: (a, b) => b.discountPercent - a.discountPercent,
     name: (a, b) => a.name.localeCompare(b.name),
+    stock: (a, b) => a.stock - b.stock,
   };
   items.sort(sorters[q.sort ?? 'trending'] ?? sorters.trending);
   const page = paginate(items, q);
@@ -190,6 +205,15 @@ r.patch('/products/:id/stock', requirePerm('product:manage_own', 'product:manage
   res.json(doc);
 }));
 
+/** Quick discount change from the Discounts page; the price itself is edited on the product. */
+r.patch('/products/:id/discount', requirePerm('product:manage_own', 'product:manage_any'), ah(async (req, res) => {
+  const p = (await assertProductOwner(req, req.params.id))!;
+  const { discountPercent } = parse(z.object({ discountPercent: productSchema.shape.discountPercent }), req.body);
+  const doc = await db().update<Product>('products', p.id, { discountPercent, updatedAt: nowIso() });
+  await audit(req, 'product.discount', 'products', p.id, { from: p.discountPercent, to: discountPercent });
+  res.json(doc);
+}));
+
 r.delete('/products/:id', requirePerm('product:manage_own', 'product:manage_any'), ah(async (req, res) => {
   await assertProductOwner(req, req.params.id);
   // Soft-delete keeps order history intact.
@@ -240,7 +264,7 @@ r.get('/search/suggest', ah(async (req, res) => {
   const vendors = new Map((await db().list<Vendor>('vendors')).map((v) => [v.id, v]));
   const products = (await db().list<Product>('products')).filter((p) => isPublic(p) && vendors.get(p.vendorId)?.status === 'VERIFIED' && `${p.name} ${p.sku} ${p.model ?? ''}`.toLowerCase().includes(q))
     .sort((a, b) => b.soldCount - a.soldCount).slice(0, 6).map((p) => ({ id: p.id, name: p.name, slug: p.slug, price: p.price, discountPercent: p.discountPercent }));
-  const categories = (await db().list<Category>('categories')).filter((c) => c.name.toLowerCase().includes(q)).slice(0, 4).map((c) => ({ id: c.id, name: c.name }));
+  const categories = (await db().list<Category>('categories')).filter((c) => c.active !== false && c.name.toLowerCase().includes(q)).slice(0, 4).map((c) => ({ id: c.id, name: c.name }));
   const brands = (await db().list<Brand>('brands')).filter((b) => b.name.toLowerCase().includes(q)).slice(0, 4).map((b) => ({ id: b.id, name: b.name }));
   res.json({ products, categories, brands });
 }));

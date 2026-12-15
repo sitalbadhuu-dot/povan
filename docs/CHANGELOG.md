@@ -2,6 +2,30 @@
 
 All notable changes to Byapari are recorded here. Versions follow [Semantic Versioning](https://semver.org). Releases before 1.0.0 are development releases and may change without notice.
 
+## Unreleased - One account, buyer and seller dashboards
+
+### Added
+- **One login for buying and selling.** An approved seller keeps the same account, orders and buyer pages. Capabilities (buyer, wholesale buyer, seller, wholesale seller, construction customer, construction vendor, engineering professional, contractor) are worked out from existing approval records, so there is no second list to keep in step.
+- **Buyer / Seller switch** at the top of the dashboard, on desktop and phone. It opens the other dashboard in the same session and remembers the last one used.
+- **Become a Seller** page with the status: Not applied, Submitted, Under review, Additional documents required, Approved, Rejected, Suspended. Seller pages and seller APIs open only after approval.
+- **Buyer dashboard**: overview figures, order tracking, bulk bids, recently viewed, recommendations, quotations, messages, returns, invoices, personalization.
+- **Seller dashboard**: overview figures, inventory, discounts, bulk listings and bids, fulfilment, reviews, sales analytics, product performance, recommendations, commission history, settings.
+- **Bulk deals**: a seller publishes a bulk price and minimum quantity; buyers take it or make an offer; both sides can counter. An agreed offer is ordered through the normal cart and checkout. This is separate from reverse bidding.
+- **Two recommendation engines**, one for buyers and one for sellers. Each suggestion states its reason. Demand figures come from real visits and searches and are hidden below 3 separate shopper-days.
+- **Personalization page**: view or clear history, hide or prefer categories, price range, district for nearby vendors (off until turned on), or switch personalization off, which deletes the history.
+- **Admin → Account & Role Management**: accounts and capabilities, applications, module access by role, dashboard sections and recommendation switches, with audit history.
+- **Categories**: visible/hidden, featured, image, and whether they are used in buyer or seller recommendations.
+- 18 new tests (159 in total).
+
+### Changed
+- Existing seller accounts receive the buyer role once at start-up, so every seller can also buy.
+- Construction pages leave the dashboard menus while the construction module is switched off.
+- `GET /orders` accepts several statuses; `GET /products` can filter and sort by low stock.
+
+### Limits
+- Sign-in is by email only. Messages is one inbox that links to each conversation; there is no live chat.
+- Dashboard section switches hide menu items and pages. To stop an action on the server, switch off its module or suspend the capability.
+
 ## 0.0.3 - 2026-12-12 - Homepage, advertising and cloud preparation (development release, alpha)
 
 Step-by-step hosting guide: [CLOUD_GUIDE.md](CLOUD_GUIDE.md).

@@ -11,6 +11,7 @@ import { couponProblem, findCoupon } from '../lib/coupons';
 import { calcOrderTotals, round2, tierUnitPrice } from '../../../shared/calc';
 import { bookOrderCreated, commissionRules, deliveryFor, issueCustomerInvoice, lineFinance, newDelivery, onOrderStatus } from '../lib/finance';
 import { resolveCommissionRule } from '../../../shared/finance';
+import { offerStatus, type BulkOffer } from '../../../shared/bulk';
 import { cartItemSchema, checkoutSchema } from '../../../shared/schemas';
 import type { Cart, Coupon, Order, OrderStatus, Payment, PlatformSettings, Product, PurchaseOrder, Refund, User, Vendor } from '../../../shared/types';
 
@@ -35,25 +36,41 @@ function shippingFor(method: Order['deliveryMethod'], net: number, s: PlatformSe
 /** Prices the cart, split into one group per vendor (each becomes its own order). */
 async function quote(cart: Cart, method: Order['deliveryMethod'], read: (id: string) => Promise<Product | null>, tx?: Tx) {
   const settings = await getSettings();
-  const lines: { product: Product; variantId?: string; quantity: number; unitPrice: number; problem?: string }[] = [];
+  const get = <T extends { id: string }>(col: 'vendors' | 'bulkOffers', id: string) => (tx ? tx.get<T>(col, id) : db().get<T>(col, id));
+  const lines: { product: Product; variantId?: string; bulkOfferId?: string; quantity: number; unitPrice: number; discountPercent: number; problem?: string }[] = [];
+  // A product can be in the cart twice (normal price and an agreed bulk price): both lines share its stock.
+  const taken = new Map<string, number>();
+  const sellers = new Map<string, boolean>();
   for (const it of cart.items) {
     const p = await read(it.productId);
-    if (!p || !purchasable(p)) { lines.push({ product: p ?? ({ id: it.productId, name: 'Unavailable product' } as Product), quantity: it.quantity, unitPrice: 0, problem: 'No longer available' }); continue; }
+    if (!p || !purchasable(p)) { lines.push({ product: p ?? ({ id: it.productId, name: 'Unavailable product' } as Product), bulkOfferId: it.bulkOfferId, quantity: it.quantity, unitPrice: 0, discountPercent: 0, problem: 'No longer available' }); continue; }
+    if (!sellers.has(p.vendorId)) sellers.set(p.vendorId, (await get<Vendor>('vendors', p.vendorId))?.status === 'VERIFIED');
+    if (!sellers.get(p.vendorId)) { lines.push({ product: p, variantId: it.variantId, bulkOfferId: it.bulkOfferId, quantity: it.quantity, unitPrice: 0, discountPercent: 0, problem: 'This seller is not taking orders right now' }); continue; }
     const variant = it.variantId ? p.variants.find((v) => v.id === it.variantId) : undefined;
     // A variant that no longer exists cannot be sold: there is no stock to deduct it from.
-    if (it.variantId && !variant) { lines.push({ product: p, variantId: it.variantId, quantity: it.quantity, unitPrice: 0, problem: 'The selected option is no longer available' }); continue; }
-    const stock = variant ? variant.stock : p.stock;
+    if (it.variantId && !variant) { lines.push({ product: p, variantId: it.variantId, quantity: it.quantity, unitPrice: 0, discountPercent: 0, problem: 'The selected option is no longer available' }); continue; }
+    const key = `${p.id}:${variant?.id ?? ''}`;
+    const stock = Math.max(0, (variant ? variant.stock : p.stock) - (taken.get(key) ?? 0));
+    const short = stock < it.quantity ? `Only ${stock} in stock` : undefined;
+    if (!short) taken.set(key, (taken.get(key) ?? 0) + it.quantity);
+    if (it.bulkOfferId) {
+      // The negotiated price replaces price tiers and product discounts, for exactly the agreed quantity.
+      const o = await get<BulkOffer>('bulkOffers', it.bulkOfferId);
+      const valid = o && o.buyerUserId === cart.userId && o.productId === p.id && o.quantity === it.quantity && offerStatus(o, now().getTime()) === 'ACCEPTED';
+      lines.push({ product: p, bulkOfferId: it.bulkOfferId, quantity: it.quantity, unitPrice: valid ? o.unitPrice : 0, discountPercent: 0, problem: !valid || p.variants.length ? 'This bulk offer is no longer valid' : short });
+      continue;
+    }
     const moq = p.minOrderQty ?? 1;
-    const problem = stock < it.quantity ? `Only ${stock} in stock` : it.quantity < moq ? `Minimum order quantity is ${moq}` : undefined;
+    const problem = short ?? (it.quantity < moq ? `Minimum order quantity is ${moq}` : undefined);
     // Bulk price tiers apply to the base price; variant price differences are added on top.
-    lines.push({ product: p, variantId: it.variantId, quantity: it.quantity, unitPrice: round2(tierUnitPrice(p.price, p.priceTiers, it.quantity) + (variant?.priceDelta ?? 0)), problem });
+    lines.push({ product: p, variantId: it.variantId, quantity: it.quantity, unitPrice: round2(tierUnitPrice(p.price, p.priceTiers, it.quantity) + (variant?.priceDelta ?? 0)), discountPercent: p.discountPercent, problem });
   }
   const valid = lines.filter((l) => !l.problem);
   // Re-checked on every quote: a coupon can be edited, disabled, deleted, used up or expire while it sits in a cart.
   let coupon: Coupon | null = cart.couponCode ? await findCoupon(cart.couponCode, tx) : null;
   const couponIssue = cart.couponCode ? await couponProblem(coupon, cart.userId, tx) : null;
   if (couponIssue) coupon = null;
-  const totals = calcOrderTotals(valid.map((l) => ({ unitPrice: l.unitPrice, quantity: l.quantity, discountPercent: l.product.discountPercent, taxPercent: l.product.taxPercent })), { coupon, shippingFee: 0 });
+  const totals = calcOrderTotals(valid.map((l) => ({ unitPrice: l.unitPrice, quantity: l.quantity, discountPercent: l.discountPercent, taxPercent: l.product.taxPercent })), { coupon, shippingFee: 0 });
   const groups = new Map<string, { vendorId: string; lines: typeof valid; calc: typeof totals.lines; shipping: number }>();
   valid.forEach((l, i) => {
     const g = groups.get(l.product.vendorId) ?? { vendorId: l.product.vendorId, lines: [], calc: [], shipping: 0 };
@@ -79,7 +96,7 @@ function cartView(q: Awaited<ReturnType<typeof quote>>, cart: Cart) {
     couponCode: cart.couponCode ?? null, couponApplied: q.couponApplied, couponDiscount: q.couponDiscount,
     /** Why the coupon in the cart is not applied, in words for the customer. */
     couponMessage: !cart.couponCode || q.couponApplied ? null : q.couponIssue ?? (q.coupon ? `${cart.couponCode} needs an order of at least NPR ${q.coupon.minSubtotal.toLocaleString('en-IN')} after product discounts.` : null),
-    items: q.lines.map((l) => ({ productId: l.product.id, variantId: l.variantId, name: l.product.name, slug: l.product.slug, image: l.product.images?.[0], vendorId: l.product.vendorId, unitPrice: l.unitPrice, quantity: l.quantity, discountPercent: l.product.discountPercent, stock: l.product.stock, minOrderQty: l.product.minOrderQty ?? 1, retailPrice: l.product.price, problem: l.problem })),
+    items: q.lines.map((l) => ({ productId: l.product.id, variantId: l.variantId, bulkOfferId: l.bulkOfferId, name: l.product.name, slug: l.product.slug, image: l.product.images?.[0], vendorId: l.product.vendorId, unitPrice: l.unitPrice, quantity: l.quantity, discountPercent: l.discountPercent, stock: l.product.stock, minOrderQty: l.product.minOrderQty ?? 1, retailPrice: l.product.price, problem: l.problem })),
     subtotal: q.subtotal, discount: q.discount, tax: q.tax, shipping: q.shipping, total: q.total, vendorCount: q.groups.length,
     /** Added to each seller order when paying cash on delivery. */
     codCharge: q.codCharge,
@@ -94,14 +111,23 @@ r.get('/cart', requireAuth, ah(async (req, res) => {
 
 r.put('/cart/items', requireAuth, ah(async (req, res) => {
   const input = parse(cartItemSchema, req.body);
+  // Removing a line always works, even when the product or the offer behind it is gone.
+  if (input.quantity === 0 || input.bulkOfferId) {
+    if (input.quantity > 0) throw badRequest('The quantity of an agreed bulk offer cannot be changed. Remove it and make a new offer.');
+    const c = await getCart(req.user!.id);
+    const left = c.items.filter((i) => !(i.productId === input.productId && i.variantId === input.variantId && i.bulkOfferId === input.bulkOfferId));
+    await db().set('carts', { ...c, items: left, updatedAt: nowIso() });
+    return res.json({ ok: true, count: left.reduce((s, i) => s + i.quantity, 0) });
+  }
+  if (!can(req.user, 'shop:buy')) throw forbidden('Shopping is not available for your account.');
   const p = await db().get<Product>('products', input.productId);
   if (!p || !purchasable(p)) throw notFound('Product not available');
   if (p.vendorId === req.user!.vendorId) throw badRequest('You cannot buy your own product.');
   if (input.variantId && !p.variants.some((v) => v.id === input.variantId)) throw badRequest('Choose one of the available options for this product.');
-  if (input.quantity > 0 && input.quantity < (p.minOrderQty ?? 1)) throw badRequest(`The minimum order quantity for this product is ${p.minOrderQty}.`);
+  if (input.quantity < (p.minOrderQty ?? 1)) throw badRequest(`The minimum order quantity for this product is ${p.minOrderQty}.`);
   const cart = await getCart(req.user!.id);
-  const items = cart.items.filter((i) => !(i.productId === input.productId && i.variantId === input.variantId));
-  if (input.quantity > 0) items.push({ productId: input.productId, variantId: input.variantId, quantity: input.quantity });
+  const items = cart.items.filter((i) => i.bulkOfferId || !(i.productId === input.productId && i.variantId === input.variantId));
+  items.push({ productId: input.productId, variantId: input.variantId, quantity: input.quantity });
   if (items.length > 50) throw badRequest('Your cart is full.');
   await db().set('carts', { ...cart, items, updatedAt: nowIso() });
   res.json({ ok: true, count: items.reduce((s, i) => s + i.quantity, 0) });
@@ -154,7 +180,7 @@ r.post('/orders/checkout', requireAuth, requirePerm('shop:buy'), ah(async (req, 
     const codCharge = input.paymentMethod === 'COD' ? round2(settings.finance.codCharge) : 0;
     for (const g of q.groups) {
       const items = g.lines.map((l, i) => ({
-        productId: l.product.id, variantId: l.variantId, vendorId: g.vendorId, name: l.product.name, sku: l.product.sku, unitPrice: l.unitPrice, quantity: l.quantity,
+        productId: l.product.id, variantId: l.variantId, ...(l.bulkOfferId ? { bulkOfferId: l.bulkOfferId } : {}), vendorId: g.vendorId, name: l.product.name, sku: l.product.sku, unitPrice: l.unitPrice, quantity: l.quantity,
         discount: g.calc[i].discount, tax: g.calc[i].tax, lineTotal: g.calc[i].lineTotal,
         ...lineFinance({ productId: l.product.id, vendorId: g.vendorId, quantity: l.quantity, weightKg: l.product.weightKg }, g.calc[i], resolveCommissionRule(rules, { vendorId: g.vendorId, productId: l.product.id, at: placedAt }), settings),
       }));
@@ -174,6 +200,8 @@ r.post('/orders/checkout', requireAuth, requirePerm('shop:buy'), ah(async (req, 
         shipment: { managedBy: 'SELLER' as const }, commission, vendorEarning, checkoutId, codCharge, financeVersion: 1,
       }, user.id);
       tx.set('orders', order);
+      // Writing the offer here makes a second checkout of the same agreement conflict.
+      for (const l of g.lines) if (l.bulkOfferId) tx.update('bulkOffers', l.bulkOfferId, { status: 'ORDERED', orderId: order.id, updatedAt: nowIso() });
       tx.set('deliveries', newDelivery(order));
       await bookOrderCreated(tx, order, user.id);
       // Offline methods: one payment record per vendor order. Online gateways: one payment for the whole checkout (created below).
@@ -255,7 +283,8 @@ r.get('/orders', requireAuth, ah(async (req, res) => {
     if (!can(req.user, 'order:view_any') && !can(req.user, 'finance:manage')) throw forbidden();
     items = await db().list<Order>('orders');
   } else items = await db().list<Order>('orders', { where: [['userId', '==', req.user!.id]] });
-  if (req.query.status) items = items.filter((o) => o.status === req.query.status);
+  // One status, or several separated by commas (order tracking and fulfilment lists).
+  if (req.query.status) { const wanted = String(req.query.status).split(','); items = items.filter((o) => wanted.includes(o.status)); }
   if (req.query.paymentStatus) items = items.filter((o) => o.paymentStatus === req.query.paymentStatus);
   if (req.query.from) items = items.filter((o) => o.createdAt >= String(req.query.from));
   if (req.query.to) items = items.filter((o) => o.createdAt <= `${String(req.query.to)}T23:59:59.999Z`);

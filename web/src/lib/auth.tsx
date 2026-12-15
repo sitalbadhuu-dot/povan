@@ -1,7 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, setTokenProvider } from './api';
 import { isNepalPhone } from '@shared/nepal';
 import { permissionsFor, type Permission } from '@shared/roles';
+import type { DashboardId, MyAccount } from '@shared/accounts';
 import type { PaymentMethodCode, PlatformSettings, PublicUser } from '@shared/types';
 
 export interface PublicConfig {
@@ -28,6 +29,11 @@ interface AuthState {
   user: PublicUser | null;
   config: PublicConfig | null;
   ready: boolean;
+  /** Capabilities, seller application and dashboard settings of the signed-in account. Null while loading or signed out. */
+  account: MyAccount | null;
+  accountReady: boolean;
+  reloadAccount: () => Promise<void>;
+  rememberDashboard: (d: DashboardId) => void;
   can: (p: Permission) => boolean;
   login: (email: string, password: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
@@ -175,10 +181,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   }, []);
 
+  // Loaded for each sign-in and again whenever roles or the business change (for example after an approval).
+  const [loaded, setLoaded] = useState<{ key: string; account: MyAccount | null } | null>(null);
+  const key = user ? `${user.id}:${user.vendorId ?? ''}:${user.roles.join()}` : '';
+  const keyRef = useRef(key);
+  keyRef.current = key;
+  const reloadAccount = useCallback(async () => {
+    const k = keyRef.current;
+    if (!k) return setLoaded(null);
+    const a = await api.get<MyAccount>('/me/account').catch(() => null);
+    if (keyRef.current === k) setLoaded((prev) => ({ key: k, account: a ?? (prev?.key === k ? prev.account : null) }));
+  }, []);
+  useEffect(() => { reloadAccount(); }, [key, reloadAccount]);
+  const account = loaded?.key === key ? loaded.account : null;
+  const accountReady = !user || loaded?.key === key;
+  const rememberDashboard = useCallback((d: DashboardId) => {
+    setLoaded((l) => (l?.account ? { ...l, account: { ...l.account, dashboard: d } } : l));
+    api.put('/me/dashboard', { dashboard: d }).catch(() => undefined); // a convenience only: never blocks switching
+  }, []);
+
   const value = useMemo<AuthState>(() => {
-    const perms = permissionsFor(user?.roles ?? []);
-    return { user, config, ready, can: (p) => perms.has(p), login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh, setUser };
-  }, [user, config, ready, login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh]);
+    const perms: Set<Permission> = account ? new Set(account.permissions) : permissionsFor(user?.roles ?? []);
+    return { account, accountReady, reloadAccount, rememberDashboard, user, config, ready, can: (p) => perms.has(p), login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh, setUser };
+  }, [account, accountReady, reloadAccount, rememberDashboard, user, config, ready, login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

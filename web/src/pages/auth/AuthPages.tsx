@@ -75,13 +75,13 @@ export function Register() {
     <Shell title="Check your email" subtitle="We sent a verification link to confirm your address.">
       <p className="text-sm text-slate-600">You can browse now; verification is required before submitting requirements, bids or vendor applications.</p>
       {devLink && <Notice tone="amber">Development mode — no email provider is connected. <a className="font-semibold underline" href={devLink}>Open verification link</a></Notice>}
-      <Button className="mt-4 w-full" onClick={() => nav(form.accountType === 'VENDOR' ? '/vendor/profile' : form.accountType === 'ORGANIZATION' ? '/org' : '/account')}>Continue</Button>
+      <Button className="mt-4 w-full" onClick={() => nav(form.accountType === 'VENDOR' ? '/account/sell' : form.accountType === 'ORGANIZATION' ? '/org' : '/account')}>Continue</Button>
     </Shell>
   );
   return (
     <Shell title="Create your account" subtitle={<>Already registered? <Link className="font-semibold text-brand-700" to="/login">Sign in</Link></>}>
       <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); const r = await act.run(() => register(form)); if (r) setDevLink(r.devVerificationLink ?? ''); }}>
-        <Field label="I am registering as"><Select value={form.accountType} onChange={(e) => setForm({ ...form, accountType: e.target.value })}><option value="CUSTOMER">Customer / buyer</option><option value="ORGANIZATION">Organization (company, school, NGO, office)</option><option value="VENDOR">Vendor / supplier</option></Select></Field>
+        <Field label="I want to start as" hint="One account does everything: you can buy, and apply to sell, at any time."><Select value={form.accountType} onChange={(e) => setForm({ ...form, accountType: e.target.value })}><option value="CUSTOMER">Customer / buyer</option><option value="ORGANIZATION">Organization (company, school, NGO, office)</option><option value="VENDOR">Seller / supplier (you can also buy)</option></Select></Field>
         <Field label="Full name" error={act.fieldErrors.name}><Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoComplete="name" /></Field>
         <Field label="Email" error={act.fieldErrors.email}><Input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" /></Field>
         <Field label="Mobile number" error={act.fieldErrors.phone}><Input type="tel" required placeholder="+977 98XXXXXXXX" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} autoComplete="tel" /></Field>
@@ -140,7 +140,7 @@ export function VerifyEmail() {
   }, [sp, refresh]);
   return (
     <Shell title="Email verification">
-      {state === 'busy' ? <p className="text-sm text-slate-500">Verifying…</p> : state === 'ok' ? <div className="text-center"><CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" /><p className="mt-2 font-semibold text-navy-900">Your email is verified.</p><Link to="/account" className="mt-4 inline-block font-semibold text-brand-700">Go to your dashboard</Link></div> : <ErrorBox message={state} />}
+      {state === 'busy' ? <p className="text-sm text-slate-500">Verifying…</p> : state === 'ok' ? <div className="text-center"><CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" /><p className="mt-2 font-semibold text-navy-900">Your email is verified.</p><Link to="/dashboard" className="mt-4 inline-block font-semibold text-brand-700">Go to your dashboard</Link></div> : <ErrorBox message={state} />}
     </Shell>
   );
 }

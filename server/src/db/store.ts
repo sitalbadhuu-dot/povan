@@ -17,6 +17,8 @@ export const COLLECTIONS = [
   'constructionRequirements', 'constructionPrivate', 'constructionQuotes', 'constructionMessages', 'constructionAwards',
   // Homepage management and sponsored advertisements.
   'homeBanners', 'homeLayouts', 'promotions', 'promoPlacements', 'promoStats', 'promoSeen',
+  // Unified accounts: dashboard choice and interests, recent activity, anonymous demand counters, bulk price negotiation.
+  'userPreferences', 'userActivity', 'demandStats', 'bulkOffers',
 ] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 

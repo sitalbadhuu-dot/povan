@@ -1,4 +1,6 @@
 import type { Role } from './roles';
+import type { SuspendedCapabilities } from './accounts';
+import type { BulkDeal } from './bulk';
 import type { CommissionSnapshot, FinanceSettings, InvoiceSettings, RefundLine } from './finance';
 
 /** Every stored document carries these fields. Timestamps are ISO-8601 strings set by the server. */
@@ -33,6 +35,8 @@ export interface User extends BaseDoc {
   firebaseUid?: string;
   addresses: Address[];
   wishlist: string[];
+  /** Capabilities an admin has suspended on this account (the rest of the account keeps working). */
+  suspendedCapabilities?: SuspendedCapabilities;
 }
 export type PublicUser = Omit<User, 'passwordHash' | 'tokenVersion' | 'failedLoginCount' | 'lockedUntil'>;
 
@@ -127,6 +131,8 @@ export interface Vendor extends BaseDoc {
   description?: string;
   /** Company logo (PUBLIC file id), shown where the supplier is featured. */
   logoFileId?: string;
+  /** Seller setting: stock at or below this counts as low (default 5). */
+  lowStockAt?: number;
 }
 export interface VendorDocument extends BaseDoc {
   vendorId: string;
@@ -149,6 +155,11 @@ export interface Category extends BaseDoc {
   vertical?: 'SHOP' | 'CONSTRUCTION';
   /** Category image (PUBLIC file id). */
   imageFileId?: string;
+  /** Shown first among categories. */
+  featured?: boolean;
+  /** Missing = eligible. Hidden categories are never recommended. */
+  recommendToBuyers?: boolean;
+  recommendToSellers?: boolean;
 }
 export interface Brand extends BaseDoc {
   name: string;
@@ -180,6 +191,8 @@ export interface Product extends BaseDoc {
   priceTiers?: { minQty: number; unitPrice: number }[];
   /** Minimum order quantity (defaults to 1). */
   minOrderQty?: number;
+  /** Set when the seller offers this product as a bulk listing. */
+  bulkDeal?: BulkDeal | null;
   discountPercent: number;
   taxPercent: number;
   stock: number;
@@ -221,6 +234,8 @@ export interface CartItem {
   productId: string;
   variantId?: string;
   quantity: number;
+  /** An accepted bulk offer: fixes the price for exactly this quantity. */
+  bulkOfferId?: string;
 }
 export interface Cart extends BaseDoc {
   userId: string;
@@ -266,6 +281,7 @@ export interface OrderItem {
   taxPercent?: number;
   weightKg?: number;
   commission?: CommissionSnapshot;
+  bulkOfferId?: string;
 }
 export interface Order extends BaseDoc {
   orderNumber: string;

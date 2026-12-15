@@ -60,7 +60,7 @@ export function HowItWorks() {
       ]} />
       <div className="mt-10 grid gap-4 md:grid-cols-2">
         <Card title="Rules that keep it fair"><ul className="list-disc space-y-1 pl-5 text-sm text-slate-600"><li>Sealed bids stay sealed until the deadline. Suppliers never see each other’s prices.</li><li>Administrators cannot edit a supplier’s quotation or the evaluation result.</li><li>Every award, rejection and negotiation round is recorded in the audit trail.</li></ul></Card>
-        <Card title="Get started"><div className="flex flex-wrap gap-2"><Link to="/shop"><Button variant="secondary">Shop products</Button></Link><Link to="/procurement/new"><Button variant="red">Post a requirement</Button></Link><Link to="/register?type=VENDOR"><Button>Become a supplier</Button></Link></div></Card>
+        <Card title="Get started"><div className="flex flex-wrap gap-2"><Link to="/shop"><Button variant="secondary">Shop products</Button></Link><Link to="/procurement/new"><Button variant="red">Post a requirement</Button></Link><Link to="/account/sell"><Button>Become a seller</Button></Link></div></Card>
       </div>
     </Page>
   );
@@ -132,16 +132,18 @@ export function Policy({ kind }: { kind: 'terms' | 'privacy' | 'returns' }) {
 
 export function Categories() {
   const { data, loading, error } = useApi<Category[]>('/categories');
-  const tops = (data ?? []).filter((c) => !c.parentId).sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+  const shown = (data ?? []).filter((c) => c.active !== false);
+  const tops = shown.filter((c) => !c.parentId).sort((a, b) => Number(b.featured ?? false) - Number(a.featured ?? false) || (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
   return (
     <Page title="All categories" subtitle="Browse products by category, or post a bulk requirement in any of them.">
       <ErrorBox message={error} />
       {loading ? <Spinner /> : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {tops.map((c) => {
-            const subs = (data ?? []).filter((s) => s.parentId === c.id).sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+            const subs = shown.filter((s) => s.parentId === c.id).sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
             return (
               <div key={c.id} className="card p-5">
+                {c.imageFileId && <img src={`/api/files/${c.imageFileId}`} alt="" loading="lazy" className="mb-3 h-28 w-full rounded-lg object-cover" />}
                 <Link to={`/shop?category=${c.id}`} className="flex items-center justify-between font-semibold text-navy-900 hover:text-brand-700">{c.name}<ChevronRight className="h-4 w-4" /></Link>
                 {subs.length > 0 && <ul className="mt-2 space-y-1 text-sm">{subs.map((s) => <li key={s.id}><Link to={`/shop?category=${s.id}`} className="text-slate-600 hover:text-brand-700">{s.name}</Link></li>)}</ul>}
                 <Link to={`/procurement/new?category=${c.id}`} className="mt-3 inline-block text-xs font-semibold text-accent-600">Request bulk quotation →</Link>
@@ -161,17 +163,17 @@ export function BulkProcurement() {
   const [f, setF] = useState({ q: '', category: '', location: '', sort: 'newest' });
   const [page, setPage] = useState(1);
   const { data, loading, error } = useApi<Paginated<PublicReq>>(`/public/requirements${qs({ ...f, page, pageSize: 12 })}`);
-  const { user, can } = useAuth();
+  const { user, can, account } = useAuth();
   return (
     <Page title="Bulk Procurement" subtitle="Open purchase requirements from buyers across Nepal. Verified suppliers can submit sealed quotations.">
       <PromoSlot placement="PROCUREMENT" className="mb-6" />
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         <div className="card flex items-center justify-between gap-3 p-5"><div><p className="font-semibold text-navy-900">Need to buy in bulk?</p><p className="text-sm text-slate-600">Post one requirement and receive competing quotations.</p></div><Link to="/procurement/new"><Button variant="red">Post a requirement</Button></Link></div>
-        <div className="card flex items-center justify-between gap-3 p-5"><div><p className="font-semibold text-navy-900">Are you a supplier?</p><p className="text-sm text-slate-600">Get verified to quote on these opportunities.</p></div><Link to={user && can('vendor:bid') ? '/vendor/opportunities' : '/register?type=VENDOR'}><Button>{user && can('vendor:bid') ? 'My opportunities' : 'Become a supplier'}</Button></Link></div>
+        <div className="card flex items-center justify-between gap-3 p-5"><div><p className="font-semibold text-navy-900">Are you a supplier?</p><p className="text-sm text-slate-600">Get verified to quote on these opportunities.</p></div><Link to={account?.seller.open ? '/vendor/opportunities' : '/account/sell'}><Button>{account?.seller.open ? 'My opportunities' : 'Become a seller'}</Button></Link></div>
       </div>
       <div className="mb-4 flex flex-wrap gap-2">
         <Input placeholder="Search requirements" value={f.q} onChange={(e) => { setF({ ...f, q: e.target.value }); setPage(1); }} className="max-w-xs" aria-label="Search requirements" />
-        <Select value={f.category} onChange={(e) => { setF({ ...f, category: e.target.value }); setPage(1); }} className="max-w-[220px]" aria-label="Category"><option value="">All categories</option>{cats.data?.filter((c) => !c.parentId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
+        <Select value={f.category} onChange={(e) => { setF({ ...f, category: e.target.value }); setPage(1); }} className="max-w-[220px]" aria-label="Category"><option value="">All categories</option>{cats.data?.filter((c) => !c.parentId && c.active !== false).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
         <Input placeholder="Location / district" value={f.location} onChange={(e) => { setF({ ...f, location: e.target.value }); setPage(1); }} className="max-w-[200px]" aria-label="Location" />
         <Select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} className="max-w-[180px]" aria-label="Sort"><option value="newest">Newest</option><option value="deadline">Closing soon</option><option value="budget">Largest budget</option></Select>
       </div>

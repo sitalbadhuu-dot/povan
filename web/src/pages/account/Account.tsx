@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ClipboardList, Heart, MapPin, ShoppingBag, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
-import { date, money } from '../../lib/format';
-import { ProductCard, recentlyViewedIds } from '../../components/product';
-import { Button, Card, Empty, ErrorBox, Field, Input, Notice, PageHeader, Spinner, Stat, StatusBadge, useConfirm, useToast } from '../../components/ui';
-import type { Order, Paginated, Product, PublicUser, Requirement, Review } from '@shared/types';
-import { ROLE_LABELS } from '@shared/roles';
+import { date } from '../../lib/format';
+import { ProductCard } from '../../components/product';
+import { Button, Card, Empty, ErrorBox, Field, Input, Notice, PageHeader, Spinner, useConfirm, useToast } from '../../components/ui';
+import type { Paginated, Product, PublicUser, Review } from '@shared/types';
 import { formatAddress } from '@shared/nepal';
 import { LocationFields } from '../../components/nepal';
+import { CapabilityList } from '../../components/capabilities';
 
 export function VerifyBanner() {
   const { user, resendVerification } = useAuth();
@@ -24,36 +24,6 @@ export function VerifyBanner() {
       {link && <> · <a className="font-semibold underline" href={link}>Open dev verification link</a></>}
       {link === '' && ' · Sent.'}
     </Notice>
-  );
-}
-
-export function AccountOverview() {
-  const { user } = useAuth();
-  const orders = useApi<Paginated<Order>>('/orders?pageSize=5');
-  const reqs = useApi<Paginated<Requirement & { bidCount: number }>>('/requirements?pageSize=5');
-  return (
-    <div>
-      <PageHeader title={`Welcome, ${user?.name.split(' ')[0]}`} subtitle={user?.roles.map((r) => ROLE_LABELS[r]).join(' · ')} actions={<Link to="/procurement/new"><Button variant="accent">Post a purchase requirement</Button></Link>} />
-      <VerifyBanner />
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat label="Orders" value={orders.data?.total ?? '—'} icon={<ShoppingBag className="h-5 w-5" />} />
-        <Stat label="Requirements" value={reqs.data?.total ?? '—'} icon={<ClipboardList className="h-5 w-5" />} />
-        <Stat label="Wishlist" value={user?.wishlist.length ?? 0} icon={<Heart className="h-5 w-5" />} />
-        <Stat label="Addresses" value={user?.addresses.length ?? 0} icon={<MapPin className="h-5 w-5" />} />
-      </div>
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card title="Recent orders" actions={<Link to="/account/orders" className="text-xs font-semibold text-brand-700">View all</Link>}>
-          {orders.loading ? <Spinner /> : orders.data?.items.length ? (
-            <ul className="divide-y text-sm">{orders.data.items.map((o) => <li key={o.id}><Link to={`/account/orders/${o.id}`} className="flex items-center justify-between py-2 hover:text-brand-700"><span><b>{o.orderNumber}</b> · {date(o.createdAt)}</span><span className="flex items-center gap-2">{money(o.total)}<StatusBadge status={o.status} /></span></Link></li>)}</ul>
-          ) : <Empty title="No orders yet"><Link to="/shop" className="text-brand-700">Start shopping</Link></Empty>}
-        </Card>
-        <Card title="My purchase requirements" actions={<Link to="/procurement/requirements" className="text-xs font-semibold text-brand-700">View all</Link>}>
-          {reqs.loading ? <Spinner /> : reqs.data?.items.length ? (
-            <ul className="divide-y text-sm">{reqs.data.items.map((r) => <li key={r.id}><Link to={`/procurement/requirements/${r.id}`} className="flex items-center justify-between gap-2 py-2 hover:text-brand-700"><span className="truncate"><b>{r.reference}</b> · {r.title}</span><span className="flex shrink-0 items-center gap-2 text-xs">{r.bidCount} bids<StatusBadge status={r.status} /></span></Link></li>)}</ul>
-          ) : <Empty title="No requirements yet">Post what you need and let verified vendors quote.</Empty>}
-        </Card>
-      </div>
-    </div>
   );
 }
 
@@ -125,7 +95,7 @@ export function Profile() {
   const { confirm, dialog } = useConfirm();
   return (
     <div className="max-w-2xl space-y-6">
-      <PageHeader title="Profile & security" />
+      <PageHeader title="Profile & settings" />
       <VerifyBanner />
       <Card title="Profile">
         <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); const r = await act.run(() => api.patch<{ user: PublicUser }>('/auth/me', f)); if (r) { setUser(r.user); toast('Profile updated'); } }}>
@@ -136,6 +106,7 @@ export function Profile() {
           <Button busy={act.busy}>Save</Button>
         </form>
       </Card>
+      <CapabilityList />
       <Card title="Sessions">
         <p className="mb-3 text-sm text-slate-600">Signed in on a shared computer? Sign out everywhere to revoke every active session.</p>
         <Button variant="secondary" onClick={async () => { if (await confirm({ title: 'Sign out of all devices?', body: 'You will need to sign in again on every device.' })) { await api.post('/auth/logout-all'); await logout(); } }}>Sign out of all devices</Button>
@@ -160,18 +131,6 @@ export function MyReviews() {
             <p className="mt-1 text-slate-700">{r.comment}</p>
           </div>
         ))}</div>
-      )}
-    </div>
-  );
-}
-export function RecentlyViewed() {
-  const ids = recentlyViewedIds();
-  const { data, loading } = useApi<Paginated<Product>>(ids.length ? `/products?ids=${ids.join(',')}&pageSize=12` : null);
-  return (
-    <div>
-      <PageHeader title="Recently viewed" subtitle="Stored in this browser only." actions={ids.length > 0 && <Button variant="secondary" onClick={() => { localStorage.removeItem('by_recent'); window.location.reload(); }}>Clear</Button>} />
-      {!ids.length ? <Empty title="Nothing viewed yet"><Link to="/shop" className="text-brand-700">Browse products</Link></Empty> : loading ? <Spinner /> : (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{ids.map((id) => data?.items.find((p) => p.id === id)).filter(Boolean).map((p) => <ProductCard key={p!.id} p={p!} />)}</div>
       )}
     </div>
   );

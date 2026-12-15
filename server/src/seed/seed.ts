@@ -100,7 +100,7 @@ export async function seedDemo() {
     bankDetails: { bankName: 'Nabil Bank', accountName: name, accountNumberMasked: `••••${4000 + i}` }, status: key === 'annapurna' ? 'SUBMITTED' : 'VERIFIED', rating, ratingCount: Math.round(contracts * 1.5), yearsInBusiness: years, completedContracts: contracts,
     province: district === 'Kaski' ? 'Gandaki' : 'Bagmati', district, municipality, vendorType: vendorType as Vendor['vendorType'], slug: key, description: `${name} supplies ${brandNames.join(', ')} products to businesses, schools and offices across ${areas.join(', ')}.`, ...base(),
   }));
-  for (const v of vendors) users.push(mkUser(`vendor_${v.slug}`, v.ownerName, ['VENDOR'], { vendorId: v.id, email: v.email }));
+  for (const v of vendors) users.push(mkUser(`vendor_${v.slug}`, v.ownerName, ['CUSTOMER', 'VENDOR'], { vendorId: v.id, email: v.email }));
 
   // ── Products ──
   type P = [string, string, string, string, string, number, number, number, string, [string, string][]];

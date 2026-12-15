@@ -233,7 +233,7 @@ export function Pagination({ page, pageSize, total, onPage }: { page: number; pa
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: ReactNode }[]; value: T; onChange: (t: T) => void }) {
   return (
-    <div className="mb-5 flex gap-1 overflow-x-auto border-b border-slate-200" role="tablist">
+    <div className="mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200" role="tablist">
       {tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)} className={cx('-mb-px border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap transition', value === t.id ? 'border-brand-600 text-navy-900' : 'border-transparent text-slate-500 hover:text-slate-800')}>
           {t.label}

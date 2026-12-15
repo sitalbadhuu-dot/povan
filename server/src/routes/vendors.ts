@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../db';
-import { isAdmin, requireAuth, requirePerm } from '../auth/auth';
+import { can, isAdmin, requireAuth, requirePerm } from '../auth/auth';
 import { ah, badRequest, conflict, forbidden, newId, notFound, nowIso, paginate, parse, stamp } from '../lib/core';
 import { audit, notify, usersWithRole } from '../lib/services';
 import { publicVendor } from './catalog';
@@ -21,6 +21,7 @@ r.get('/vendors/me', requireAuth, ah(async (req, res) => {
 
 r.post('/vendors', requirePerm('vendor:register'), ah(async (req, res) => {
   if (req.user!.vendorId) throw conflict('You already have a vendor profile.');
+  if (req.user!.suspendedCapabilities?.SELLER) throw forbidden('Selling is suspended on your account. Contact support.');
   const { bankDetails, ...input } = parse(vendorSchema, req.body);
   const dup = await db().list<Vendor>('vendors', { where: [['registrationNumber', '==', input.registrationNumber]], limit: 1 });
   if (dup.length) throw conflict('A vendor with this registration number already exists.');
@@ -92,6 +93,15 @@ r.put('/vendors/me', requireAuth, ah(async (req, res) => {
   res.json(updated);
 }));
 
+/** Day-to-day seller settings that need no verification. Owner and staff may change them. */
+r.patch('/vendors/me/settings', requireAuth, ah(async (req, res) => {
+  const { lowStockAt } = parse(z.object({ lowStockAt: z.coerce.number().int().min(0).max(100_000) }), req.body);
+  if (!req.user!.vendorId || !can(req.user, 'product:manage_own')) throw forbidden();
+  const updated = await db().update<Vendor>('vendors', req.user!.vendorId, { lowStockAt, updatedAt: nowIso() });
+  await audit(req, 'vendor.settings', 'vendors', updated.id, { lowStockAt });
+  res.json({ lowStockAt: updated.lowStockAt });
+}));
+
 r.post('/vendors/me/documents', requireAuth, ah(async (req, res) => {
   const { type, fileId } = parse(z.object({ type: z.string().trim().min(2).max(80), fileId: z.string().min(1).max(60) }), req.body);
   const vendorId = req.user!.vendorId;
@@ -109,6 +119,8 @@ r.post('/vendors/me/submit', requireAuth, ah(async (req, res) => {
   const vendor = req.user!.vendorId ? await db().get<Vendor>('vendors', req.user!.vendorId) : null;
   if (!vendor) throw notFound('Vendor profile not found');
   if (!['DRAFT', 'REJECTED', 'DOCUMENTS_REQUESTED'].includes(vendor.status)) throw badRequest(`Your profile is already ${vendor.status.toLowerCase().replace('_', ' ')}.`);
+  if (vendor.ownerUserId !== req.user!.id) throw forbidden('Only the vendor owner can submit the application.');
+  if (req.user!.suspendedCapabilities?.SELLER) throw forbidden('Selling is suspended on your account. Contact support.');
   if (!req.user!.emailVerified) throw badRequest('Verify your email address before submitting for verification.');
   const docs = await db().list<VendorDocument>('vendorDocuments', { where: [['vendorId', '==', vendor.id]] });
   if (!docs.length) throw badRequest('Upload at least your business registration document.');

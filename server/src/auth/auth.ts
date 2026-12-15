@@ -2,7 +2,9 @@ import jwt from 'jsonwebtoken';
 import type { NextFunction, Request, Response } from 'express';
 import { config } from '../config';
 import { db } from '../db';
+import { currentControl, loadControl } from '../lib/accounts';
 import { forbidden, HttpError, stamp } from '../lib/core';
+import { effectivePermissions } from '../../../shared/accounts';
 import { hasPermission, type Permission, type Role } from '../../../shared/roles';
 import type { PublicUser, User } from '../../../shared/types';
 
@@ -67,7 +69,10 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
       user = await db().get<User>('users', payload.sub);
       if (user && user.tokenVersion !== payload.tv) user = null; // session revoked
     }
-    if (user) req.user = user;
+    if (user) {
+      await loadControl(); // module access set by admins; `can` reads it
+      req.user = user;
+    }
   } catch {
     // invalid/expired token → treated as anonymous; protected routes return 401
   }
@@ -84,12 +89,14 @@ export function requirePerm(...perms: Permission[]) {
   return (req: Request, res: Response, next: NextFunction) => {
     requireAuth(req, res, (err?: unknown) => {
       if (err) return next(err);
-      const ok = perms.some((p) => hasPermission(req.user!.roles, p));
-      if (!ok) return next(forbidden());
-      next();
+      if (perms.some((p) => can(req.user, p))) return next();
+      // The role would allow it: tell the person it was switched off rather than "not allowed".
+      const heldByRole = perms.some((p) => hasPermission(req.user!.roles, p));
+      next(heldByRole ? forbidden('This feature is switched off or suspended for your account. Contact support if you think this is a mistake.') : forbidden());
     });
   };
 }
 
-export const can = (u: User | undefined, p: Permission) => Boolean(u && hasPermission(u.roles, p));
+/** What the account may do now: its roles, minus modules switched off and capabilities suspended by an admin. */
+export const can = (u: User | undefined, p: Permission) => Boolean(u && effectivePermissions(u, currentControl().modules).has(p));
 export const isAdmin = (u: User | undefined) => Boolean(u && (u.roles.includes('SUPER_ADMIN') || u.roles.includes('ADMIN')));

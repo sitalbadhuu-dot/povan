@@ -36,6 +36,10 @@ export async function migrate() {
     const addresses = (u.addresses ?? []).map(upgradeAddress);
     if (addresses.some((a, i) => a !== u.addresses[i])) { await db().update<User>('users', u.id, { addresses }); changed++; }
   }
+  // One login for buying and selling: accounts registered only as sellers gain the buyer role. Nothing is removed.
+  for (const u of await db().list<User>('users', { where: [['roles', 'array-contains', 'VENDOR']] })) {
+    if (!u.roles.includes('CUSTOMER')) { await db().update<User>('users', u.id, { roles: ['CUSTOMER', ...u.roles], updatedAt: nowIso() }); changed++; }
+  }
   for (const org of await db().list<Organization>('organizations')) {
     if (!org.verificationStatus) { await db().update<Organization>('organizations', org.id, { verificationStatus: 'UNVERIFIED' }); changed++; }
   }

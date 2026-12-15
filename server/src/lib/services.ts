@@ -80,7 +80,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   ],
   policies: {
     terms: 'These terms govern use of the Byapari marketplace. By creating an account you agree to provide accurate information, to use the platform lawfully, and to honour orders and quotations you submit. Sellers are responsible for the accuracy of their listings and quotations. Byapari may suspend accounts that breach these terms. Replace this text with terms reviewed by your legal adviser before launch.',
-    privacy: 'Byapari collects the information needed to operate the marketplace: account details, delivery addresses, order and procurement records, and uploaded business documents. Quotations are visible only to the buyer and authorised staff. We do not sell personal data. Replace this text with a privacy policy reviewed by your legal adviser before launch.',
+    privacy: 'Byapari collects the information needed to operate the marketplace: account details, delivery addresses, order and procurement records, and uploaded business documents. While personalization is on, it also keeps the products you viewed and searched for, to make suggestions; you can clear this history or turn it off in your account. Quotations are visible only to the buyer and authorised staff. We do not sell personal data. Replace this text with a privacy policy reviewed by your legal adviser before launch.',
     returns: 'Delivered products can be returned within the return window shown on the order if they are damaged, defective or not as described. Request a return from My Orders; refunds are issued to the original payment method or by bank transfer after the seller confirms the return. Replace this text with your final return and refund policy before launch.',
   },
   returnWindowDays: 7,
