@@ -68,7 +68,7 @@ Do **not** add any `FIREBASE_` values: without them Byapari keeps its data in a 
 
 ### Step 3: Check it
 
-1. Open `https://<your-name>.onrender.com/api/health`. It should show `"ok":true` and `"dataMode":"local"`. (The version shows `0.0.3`; that number was not changed for v0.0.4.)
+1. Open `https://<your-name>.onrender.com/api/health`. It should show `"ok":true` and `"dataMode":"local"`. It also shows the version number, for example `0.0.5`.
 2. Open the site. The sign-in page shows **demo sign-in** buttons for each role.
 3. Try, with the demo accounts:
    - [ ] a customer buys with Cash on Delivery

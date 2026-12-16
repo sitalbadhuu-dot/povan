@@ -1,7 +1,7 @@
 {
   "name": "byapari",
   "private": true,
-  "version": "0.0.3",
+  "version": "0.0.5",
   "description": "Integrated multi-vendor e-commerce marketplace with reverse bidding and procurement management",
   "workspaces": [
     "server",

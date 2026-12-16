@@ -260,7 +260,7 @@ No system is completely secure. These steps make attacks much harder and let you
 
 1. Test on your own computer, then run `npm run typecheck` and `npm test`.
 2. Push to `main`. Render builds and restarts by itself. If the build fails, the old version keeps running.
-3. Check that `/api/health` answers `"ok":true`. (Its version number comes from `package.json`, which still says `0.0.3` in release v0.0.4.)
+3. Check that `/api/health` answers `"ok":true` and shows the new version number (from `package.json`).
 4. **If the new version is bad:** in Render choose **Events**, pick the last good deploy and **Rollback**.
 
 ## Plan B: without Firebase

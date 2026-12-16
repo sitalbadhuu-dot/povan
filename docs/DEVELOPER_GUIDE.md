@@ -171,7 +171,6 @@ Run **one server instance only**: background jobs (bid deadlines, payment checks
 - **Email (SMTP)** has not been tested with a real provider.
 - Sign-in token is stored in `localStorage` (planned: httpOnly cookies). No MFA for staff. No virus scanning of uploads.
 - No independent security review. Terms, privacy and returns texts are placeholders until legal review.
-- `package.json` still says version `0.0.3`, so `/api/health` reports `0.0.3`.
 - Open minor issue: bid-line validation messages appear under "Product offered" instead of the field at fault.
 
 Full detail: [TESTING_REPORT.md](TESTING_REPORT.md), [docs/SECURITY.md](SECURITY.md) and the Roadmap in the [README](../README.md).

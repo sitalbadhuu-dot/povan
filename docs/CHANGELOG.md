@@ -5,6 +5,7 @@ All notable changes to Byapari are recorded here. Versions follow [Semantic Vers
 ## Unreleased - Easier seller onboarding
 
 ### Added
+- Version numbers in `package.json` (root, server, web) and `package-lock.json` set to 0.0.5, so `/api/health` reports the right version. Guides no longer mention the old 0.0.3 number.
 - `docs/DEVELOPER_GUIDE.md`: onboarding guide for the development team (setup, code layout, rules, workflow, what is unfinished). README and root SECURITY.md now say v0.0.4 and list the new guides.
 - `docs/FREE_TEST_GUIDE.md` (and a PDF in `docs/print`): two free ways to put a test site online, Render free plan with demo data, or your own computer with a Cloudflare tunnel.
 - **Buyer | Seller switch in the top bar** on every page for approved sellers (tablet and desktop widths). People who may apply see **Become a Seller** or **Seller application** there instead.
