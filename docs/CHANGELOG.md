@@ -5,6 +5,8 @@ All notable changes to Byapari are recorded here. Versions follow [Semantic Vers
 ## Unreleased - Easier seller onboarding
 
 ### Added
+- `docs/DEVELOPER_GUIDE.md`: onboarding guide for the development team (setup, code layout, rules, workflow, what is unfinished). README and root SECURITY.md now say v0.0.4 and list the new guides.
+- `docs/FREE_TEST_GUIDE.md` (and a PDF in `docs/print`): two free ways to put a test site online, Render free plan with demo data, or your own computer with a Cloudflare tunnel.
 - **Buyer | Seller switch in the top bar** on every page for approved sellers (tablet and desktop widths). People who may apply see **Become a Seller** or **Seller application** there instead.
 - **Four-step checklist on the seller application**: verify email, save business details, upload a document, submit. It shows which steps are done, has its own **Submit for verification** button, and can send the verification email again (in development without email delivery it shows the link itself).
 - **New features guide (PDF)**: `docs/print/Byapari-New-Features-Guide-v0.0.4.pdf`, with its HTML source.

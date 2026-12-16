@@ -1,6 +1,6 @@
 # Byapari
 
-**Version 0.0.1:** initial development (alpha) release. Not production-ready; see [Roadmap](#roadmap).
+**Version 0.0.4:** development (alpha) release. Not production-ready; see [Roadmap](#roadmap).
 
 Byapari is a Nepal-focused platform that combines two separate ways of buying:
 
@@ -149,7 +149,7 @@ npm run typecheck
 npm test
 ```
 
-`npm test` runs 39 Vitest tests: unit tests, plus API integration tests covering authentication, permissions, checkout, payments, procurement end to end, organizations, tickets and seller staff. There is no lint script in v0.0.1. Results are in [TESTING_REPORT.md](docs/TESTING_REPORT.md).
+`npm test` runs about 160 Vitest tests: unit tests, plus API integration tests covering authentication, permissions, checkout, payments, procurement end to end, organizations, tickets and seller staff. There is no lint script yet. Results are in [TESTING_REPORT.md](docs/TESTING_REPORT.md).
 
 ## Deployment
 
@@ -208,6 +208,9 @@ Byapari has **not** had an independent security review. The known limitations an
 
 | Document | Contents |
 |---|---|
+| [DEVELOPER_GUIDE.md](docs/DEVELOPER_GUIDE.md) | Start here if you are a developer: setup, structure, rules, workflow |
+| [CLOUD_GUIDE.md](docs/CLOUD_GUIDE.md) | Put the real site online with Firebase and Render, and keep it secure |
+| [FREE_TEST_GUIDE.md](docs/FREE_TEST_GUIDE.md) | Free test site for testers |
 | [SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) | Architecture, components, workflows, Mermaid diagrams |
 | [DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md) | Collections, fields, relationships, ER diagram, rules |
 | [API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) | All 152 endpoints |
