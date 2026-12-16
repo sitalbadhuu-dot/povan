@@ -77,6 +77,56 @@ describe('one account, from buyer to seller', () => {
     expect((await api('customer').get('/api/me/buyer/overview')).status).toBe(200);
   });
 
+  it('takes a brand-new account from draft to the review queue, then lets it list a product and send a bid', async () => {
+    const reg = await request(app).post('/api/auth/register').send({ name: 'Ram Supplier', email: 'ram@example.com', phone: '+977 9800002222', password: 'secret123', accountType: 'CUSTOMER' });
+    expect(reg.status).toBe(201);
+    const auth = { Authorization: `Bearer ${reg.body.token}` };
+    const as = (method: 'get' | 'post' | 'put', url: string) => request(app)[method](url).set(auth);
+    const WAITING = '/api/vendors?status=SUBMITTED,UNDER_REVIEW,DOCUMENTS_REQUESTED';
+
+    const created = await as('post', '/api/vendors').send({ ...BUSINESS, registrationNumber: 'REG-RAM-1', categories: ['c_furniture', 'c_laptops'] });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const vendorId = created.body.id as string;
+    const up = await as('post', '/api/files').attach('file', PDF, { filename: 'reg.pdf', contentType: 'application/pdf' });
+    expect((await as('post', '/api/vendors/me/documents').send({ type: 'Company registration', fileId: up.body.id })).status).toBe(201);
+
+    // Saved but not sent: the reviewer sees it only as a draft, and why it is stuck.
+    const early = await as('post', '/api/vendors/me/submit');
+    expect(early.status).toBe(400);
+    expect(early.body.error ?? early.body.message).toMatch(/verify your email/i);
+    expect((await api('admin').get(WAITING)).body.items.some((v: Vendor) => v.id === vendorId)).toBe(false);
+    const drafts = (await api('admin').get('/api/vendors?status=DRAFT')).body.items as (Vendor & { ownerEmailVerified: boolean })[];
+    expect(drafts.find((v) => v.id === vendorId)).toMatchObject({ ownerEmailVerified: false });
+
+    const token = new URL(reg.body.devVerificationLink).searchParams.get('token');
+    expect((await request(app).post('/api/auth/verify-email').send({ token })).status).toBe(200);
+    expect((await as('post', '/api/vendors/me/submit')).status).toBe(200);
+    expect((await api('admin').get(WAITING)).body.items.some((v: Vendor) => v.id === vendorId)).toBe(true);
+
+    // Before approval: no products and no bids.
+    const product = { name: 'Ergonomic mesh chair', sku: 'RAM-CHAIR-1', categoryId: 'c_furniture', price: 18000, stock: 40 };
+    expect((await as('post', '/api/products').send(product)).status).toBe(403);
+    expect((await api('admin').post(`/api/vendors/${vendorId}/status`, { status: 'VERIFIED' })).status).toBe(200);
+
+    // After approval, the same login lists a product and quotes on a purchase requirement.
+    const listed = await as('post', '/api/products').send(product);
+    expect(listed.status, JSON.stringify(listed.body)).toBe(201);
+    expect((await as('get', '/api/products?mine=1')).body.items.map((p: Product) => p.id)).toContain(listed.body.id);
+    const opp = (await as('get', '/api/opportunities')).body as { id: string; eligible: boolean }[];
+    expect((Array.isArray(opp) ? opp : (opp as unknown as { items: typeof opp }).items).find((o) => o.id === 'rq_office_kit')).toMatchObject({ eligible: true });
+    const lines = [
+      { itemId: 'item1', productOffered: 'Mesh chair', brand: 'Godrej', model: 'M1', compliance: 'FULL', quantity: 20, availableStock: 50, unitPrice: 16000 },
+      { itemId: 'item2', productOffered: 'Desk 1.6m', brand: 'Godrej', model: 'D160', compliance: 'FULL', quantity: 10, availableStock: 12, unitPrice: 29000 },
+      { itemId: 'item3', productOffered: 'A4 paper', brand: 'Deli', model: '80gsm', compliance: 'FULL', quantity: 40, availableStock: 300, unitPrice: 3200 },
+    ];
+    const bid = await as('put', '/api/requirements/rq_office_kit/my-bid').send({ discount: 0, taxPercent: 13, shipping: 0, additionalCosts: 0, warrantyMonths: 24, deliveryDays: 10, paymentTerms: '30 days', validityDays: 60, documents: [], lines, submit: true });
+    expect(bid.status, JSON.stringify(bid.body)).toBeLessThan(300);
+    expect(bid.body.status).toBe('SUBMITTED');
+    // Buying still works for the same account.
+    expect((await as('get', '/api/me/buyer/overview')).status).toBe(200);
+    expect((await as('get', '/api/me/account')).body).toMatchObject({ seller: { open: true } });
+  });
+
   it('switches dashboards in the same session and remembers the choice', async () => {
     const a = api('vendor_technova');
     expect((await a.put('/api/me/dashboard', { dashboard: 'seller' })).status).toBe(200);

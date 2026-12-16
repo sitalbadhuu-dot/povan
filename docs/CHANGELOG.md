@@ -2,7 +2,23 @@
 
 All notable changes to Byapari are recorded here. Versions follow [Semantic Versioning](https://semver.org). Releases before 1.0.0 are development releases and may change without notice.
 
-## Unreleased - One account, buyer and seller dashboards
+## Unreleased - Easier seller onboarding
+
+### Added
+- **Buyer | Seller switch in the top bar** on every page for approved sellers (tablet and desktop widths). People who may apply see **Become a Seller** or **Seller application** there instead.
+- **Four-step checklist on the seller application**: verify email, save business details, upload a document, submit. It shows which steps are done, has its own **Submit for verification** button, and can send the verification email again (in development without email delivery it shows the link itself).
+- **New features guide (PDF)**: `docs/print/Byapari-New-Features-Guide-v0.0.4.pdf`, with its HTML source.
+
+### Changed
+- **Vendor verification** opens on a new **Waiting for decision** tab (submitted, under review and documents requested together). The draft tab is named **Not submitted (drafts)** and says why a draft is stuck, including when the owner has not verified their email. `GET /api/vendors?status=` accepts several statuses separated by commas, and each row includes `ownerEmailVerified`.
+
+### Fixed
+- New accounts that saved a seller application but could not submit it (the email was not verified, so the submit button stayed disabled) now see why, and what to do next.
+
+### Tests
+- New test: a brand-new account registers, cannot submit before verifying its email, reaches the review queue after submitting, is approved, then lists a product and submits a quotation on a purchase requirement with the same login.
+
+## 0.0.4 - 2026-12-15 - One account, buyer and seller dashboards
 
 ### Added
 - **One login for buying and selling.** An approved seller keeps the same account, orders and buyer pages. Capabilities (buyer, wholesale buyer, seller, wholesale seller, construction customer, construction vendor, engineering professional, contractor) are worked out from existing approval records, so there is no second list to keep in step.

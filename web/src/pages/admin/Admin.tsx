@@ -123,10 +123,12 @@ export function AdminOrgs() {
   );
 }
 
+const WAITING = 'SUBMITTED,UNDER_REVIEW,DOCUMENTS_REQUESTED';
+
 export function AdminVendors() {
-  const [status, setStatus] = useState('SUBMITTED');
+  const [status, setStatus] = useState(WAITING);
   const [page, setPage] = useState(1);
-  const { data, loading, error, reload } = useApi<Paginated<Vendor>>(`/vendors${qs({ status, page })}`);
+  const { data, loading, error, reload } = useApi<Paginated<Vendor & { ownerEmailVerified?: boolean }>>(`/vendors${qs({ status, page })}`);
   const [view, setView] = useState<string | null>(null);
   const detail = useApi<{ vendor: Vendor; documents: VendorDocument[] }>(view ? `/vendors/${view}` : null);
   const act = useAction();
@@ -144,12 +146,13 @@ export function AdminVendors() {
   return (
     <div>
       <PageHeader title="Vendor verification" subtitle="Only verified vendors may list products and take part in official bidding by default." />
-      <Tabs value={status} onChange={(s) => { setStatus(s); setPage(1); }} tabs={[...VENDOR_STATUSES.map((s) => ({ id: s as string, label: label(s) })), { id: '', label: 'All' }]} />
+      <Tabs value={status} onChange={(s) => { setStatus(s); setPage(1); }} tabs={[{ id: WAITING, label: 'Waiting for decision' }, ...VENDOR_STATUSES.map((s) => ({ id: s as string, label: s === 'DRAFT' ? 'Not submitted (drafts)' : label(s) })), { id: '', label: 'All' }]} />
+      {status === 'DRAFT' && <Notice>Drafts were saved but not sent. The applicant must verify their email, upload a document and press Submit for verification before you can decide.</Notice>}
       <Card>
         <ErrorBox message={error ?? act.error} onRetry={reload} />
         {loading ? <Spinner /> : !data?.items.length ? <Empty title="No vendors in this state" /> : (
           <div className="overflow-x-auto"><table className="table-base"><thead><tr><th>Business</th><th>Registration</th><th>Categories</th><th>Service areas</th><th>Updated</th><th>Status</th><th /></tr></thead>
-            <tbody>{data.items.map((v) => <tr key={v.id}><td><button className="font-medium text-navy-900 hover:text-brand-700" onClick={() => setView(v.id)}>{v.businessName}</button><p className="text-xs text-slate-500">{v.ownerName} · {v.email}</p></td><td className="text-xs">{v.registrationNumber}<br />PAN {v.panVat ?? '—'}</td><td className="text-xs">{v.categories.length}</td><td className="text-xs">{v.serviceAreas.join(', ')}</td><td className="text-xs">{dateTime(v.updatedAt)}</td><td><StatusBadge status={v.status} /></td><td className="space-x-1 whitespace-nowrap">{actions[v.status]?.map((n) => <Button key={n} size="sm" variant={n === 'VERIFIED' ? 'accent' : n === 'REJECTED' || n === 'SUSPENDED' ? 'secondary' : 'primary'} onClick={() => setVendorStatus(v, n)}>{actionLabel(n)}</Button>)}</td></tr>)}</tbody>
+            <tbody>{data.items.map((v) => <tr key={v.id}><td><button className="font-medium text-navy-900 hover:text-brand-700" onClick={() => setView(v.id)}>{v.businessName}</button><p className="text-xs text-slate-500">{v.ownerName} · {v.email}</p></td><td className="text-xs">{v.registrationNumber}<br />PAN {v.panVat ?? '—'}</td><td className="text-xs">{v.categories.length}</td><td className="text-xs">{v.serviceAreas.join(', ')}</td><td className="text-xs">{dateTime(v.updatedAt)}</td><td><StatusBadge status={v.status} />{v.status === 'DRAFT' && <p className="mt-1 text-xs text-slate-500">Not sent yet{v.ownerEmailVerified === false ? ' · email not verified' : ''}</p>}</td><td className="space-x-1 whitespace-nowrap">{actions[v.status]?.map((n) => <Button key={n} size="sm" variant={n === 'VERIFIED' ? 'accent' : n === 'REJECTED' || n === 'SUSPENDED' ? 'secondary' : 'primary'} onClick={() => setVendorStatus(v, n)}>{actionLabel(n)}</Button>)}</td></tr>)}</tbody>
           </table></div>
         )}
         {data && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}

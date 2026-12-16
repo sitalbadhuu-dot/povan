@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FileText, Upload } from 'lucide-react';
+import { Check, FileText, Upload } from 'lucide-react';
 import { api, download, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
@@ -43,11 +43,34 @@ export default function VendorProfile({ view = 'store' }: { view?: 'application'
     if (r) { toast(v ? 'Profile saved' : 'Business details saved. Now upload your documents'); await refresh(); await reloadAccount(); me.reload(); }
   };
 
+  // Until it is submitted, an application is only a draft that administrators do not review.
+  const canSubmit = Boolean(v && isOwner && ['DRAFT', 'REJECTED', 'DOCUMENTS_REQUESTED'].includes(v.status));
+  const docCount = me.data?.documents.length ?? 0;
+  const ready = Boolean(user?.emailVerified && v && docCount > 0);
+  const submit = async () => {
+    if (await confirm({ title: 'Submit for verification?', body: 'An administrator will review your business details and documents.' })) {
+      const ok = await act.run(() => api.post('/vendors/me/submit'));
+      if (ok) { toast('Submitted for verification'); await reloadAccount(); me.reload(); }
+    }
+  };
+  const submitButton = <Button variant="accent" busy={act.busy} disabled={!ready} onClick={submit}>Submit for verification</Button>;
+  const showSteps = view !== 'store' && isOwner && (!v || canSubmit);
+
   return (
     <div className="max-w-5xl">
       <PageHeader title={view === 'application' ? 'Application form' : view === 'verification' ? 'Business verification' : 'Store profile'} subtitle={v ? <span className="flex items-center gap-2">Status <StatusBadge status={v.status} /> · updated {dateTime(v.updatedAt)}</span> : 'Register your business to sell and bid.'}
-        actions={v && isOwner && ['DRAFT', 'REJECTED', 'DOCUMENTS_REQUESTED'].includes(v.status) && <Button variant="accent" busy={act.busy} disabled={!user?.emailVerified} onClick={async () => { if (await confirm({ title: 'Submit for verification?', body: 'An administrator will review your business details and documents.' })) { const ok = await act.run(() => api.post('/vendors/me/submit')); if (ok) { toast('Submitted for verification'); await reloadAccount(); me.reload(); } } }}>Submit for verification</Button>} />
-      <VerifyBanner />
+        actions={canSubmit && !showSteps && submitButton} />
+      {showSteps ? (
+        <Card title="Send your application in 4 steps" className="mb-4">
+          <ol className="space-y-2 text-sm">
+            <Step done={Boolean(user?.emailVerified)} n={1} text="Verify your email address">{!user?.emailVerified && <VerifyLink />}</Step>
+            <Step done={Boolean(v)} n={2} text="Fill in your business details below and save them" />
+            <Step done={docCount > 0} n={3} text="Upload at least your company registration document" />
+            <Step done={false} n={4} text="Press Submit for verification. Until then your application is a draft that the team cannot see." />
+          </ol>
+          {canSubmit && <div className="mt-4 flex flex-wrap items-center gap-3">{submitButton}{!ready && <span className="text-xs text-slate-500">Finish steps {[!user?.emailVerified && 1, !v && 2, docCount === 0 && 3].filter(Boolean).join(', ')} first.</span>}</div>}
+        </Card>
+      ) : <VerifyBanner />}
       {view === 'verification' && v && <Card title="Verified details" className="my-4"><dl className="grid gap-3 text-sm sm:grid-cols-2">{([['Business name', v.businessName], ['Registration number', v.registrationNumber], ['PAN / VAT', v.panVat || '—'], ['Owner', v.ownerName], ['Bank account', v.bankDetails ? `${v.bankDetails.bankName} ${v.bankDetails.accountNumberMasked}` : '—'], ['Status', label(v.status)]] as const).map(([k, x]) => <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd className="font-medium text-navy-900">{x}</dd></div>)}</dl></Card>}
       {!isOwner && <Notice>You are seller staff for this business. Only the owner can change the business profile, documents and staff.</Notice>}
       {v?.status === 'REJECTED' && <Notice tone="amber">Your application was rejected: {v.statusReason}. Update your details and resubmit.</Notice>}
@@ -102,12 +125,37 @@ export default function VendorProfile({ view = 'store' }: { view?: 'application'
                 <input type="file" className="sr-only" accept=".pdf,.png,.jpg,.jpeg,.webp" onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; const ok = await act.run(async () => { const up = await uploadFile(file); await api.post('/vendors/me/documents', { type: docType, fileId: up.id }); return true; }); if (ok) { toast('Document uploaded'); me.reload(); } e.target.value = ''; }} />
               </label>
             </div>
+            {canSubmit && <div className="mt-4 flex justify-end border-t pt-4">{submitButton}</div>}
           </Card>
         )}
         {view === 'store' && v && v.ownerUserId === user?.id && <StaffCard />}
       </div>
       {dialog}
     </div>
+  );
+}
+
+function Step({ done, n, text, children }: { done: boolean; n: number; text: string; children?: React.ReactNode }) {
+  return (
+    <li className="flex items-start gap-3">
+      <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold ${done ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-700'}`}>{done ? <Check className="h-3.5 w-3.5" /> : n}</span>
+      <div className={done ? 'text-slate-500' : 'text-navy-900'}><p className={done ? '' : 'font-medium'}>{text}{done && ' (done)'}</p>{children}</div>
+    </li>
+  );
+}
+
+/** Sends the verification email again. Without email delivery (development only) the server returns the link itself. */
+function VerifyLink() {
+  const { resendVerification } = useAuth();
+  const [link, setLink] = useState<string | null>(null);
+  const act = useAction();
+  return (
+    <p className="mt-1 text-xs">
+      <button className="font-semibold text-brand-700 underline" disabled={act.busy} onClick={async () => { const r = await act.run(resendVerification); if (r) setLink(r.devVerificationLink ?? ''); }}>Send the verification email</button>
+      {link && <> · <a className="font-semibold text-brand-700 underline" href={link}>Open the verification link (development only)</a></>}
+      {link === '' && ' · Sent. Open the link in the email.'}
+      {act.error && <span className="text-rose-600"> · {act.error}</span>}
+    </p>
   );
 }
 

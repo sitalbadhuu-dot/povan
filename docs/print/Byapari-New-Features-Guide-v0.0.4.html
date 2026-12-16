@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Byapari New Features Guide – BYP-NF-GD-004 v1.0</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm 16mm;
+    @bottom-left { content: "BYP-NF-GD-004 · New Features Guide v1.0 · Byapari v0.0.4"; font: 8pt "Segoe UI", Arial, sans-serif; color: #718096; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt "Segoe UI", Arial, sans-serif; color: #718096; }
+  }
+  @page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+  :root { --navy: #173B65; --blue: #2878B5; --red: #DC4545; --ink: #263445; --muted: #718096; --line: #D5DCE6; --soft: #F2F5F9; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font: 9.6pt/1.45 "Segoe UI", Arial, sans-serif; color: var(--ink); }
+  h1, h2, h3, h4 { color: var(--navy); line-height: 1.2; break-after: avoid; }
+  h1 { font-size: 21pt; margin: 0 0 4mm; padding-bottom: 2mm; border-bottom: 2.5pt solid var(--red); }
+  h2 { font-size: 13.5pt; margin: 7mm 0 2.5mm; }
+  h3 { font-size: 11pt; margin: 5mm 0 2mm; color: var(--blue); }
+  h4 { font-size: 9.8pt; margin: 3.5mm 0 1.5mm; }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 2.6mm; padding-left: 5.5mm; }
+  li { margin-bottom: 0.8mm; }
+  code, .mono { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.6pt; }
+  code { background: var(--soft); padding: 0 1mm; border-radius: 1mm; }
+  .chapter { break-before: page; }
+  .lead { font-size: 10.6pt; color: #3c4b5e; }
+  .muted { color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; margin: 1.5mm 0 4mm; font-size: 8.7pt; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  th { background: var(--navy); color: #fff; text-align: left; font-weight: 600; padding: 1.6mm 2mm; }
+  td { border-bottom: 0.6pt solid var(--line); padding: 1.4mm 2mm; vertical-align: top; }
+  tbody tr:nth-child(even) td { background: #F8FAFC; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  table.wrap td.path { white-space: normal; }
+  td.path { font-family: Consolas, monospace; font-size: 8.2pt; white-space: nowrap; color: var(--navy); }
+  .figure { break-inside: avoid; margin: 3mm 0 5mm; border: 0.6pt solid var(--line); border-radius: 2mm; padding: 3mm; }
+  .figure svg { width: 100%; height: auto; display: block; }
+  .caption { font-size: 8.3pt; color: var(--muted); margin-top: 2mm; text-align: center; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3mm; }
+  .card { border: 0.6pt solid var(--line); border-radius: 2mm; padding: 3mm; break-inside: avoid; background: #fff; }
+  .card h4 { margin-top: 0; }
+  .kpi { border-left: 2.5pt solid var(--blue); background: var(--soft); padding: 2.4mm 3mm; border-radius: 0 2mm 2mm 0; }
+  .kpi b { display: block; font-size: 15pt; color: var(--navy); }
+  .kpi span { font-size: 8.3pt; color: var(--muted); }
+  .note { border-left: 2.5pt solid #E9A23B; background: #FFF8EC; padding: 2.4mm 3mm; margin: 2mm 0 4mm; break-inside: avoid; }
+  .tag { display: inline-block; font-size: 7.6pt; font-weight: 600; padding: 0.3mm 1.6mm; border-radius: 3mm; margin-right: 1mm; }
+  .t-done { background: #E3F4EA; color: #1C7A45; } .t-block { background: #FDECEC; color: #B42318; } .t-part { background: #FFF3DF; color: #9A5B00; }
+  /* cover */
+  .cover { page: cover; height: 297mm; position: relative; background: var(--navy); color: #fff; overflow: hidden; }
+  .cover .band { position: absolute; left: 0; right: 0; bottom: 0; height: 92mm; background: #fff; }
+  .cover .inner { position: absolute; left: 22mm; right: 22mm; top: 40mm; }
+  .cover .logo { display: inline-flex; align-items: center; gap: 4mm; font-size: 20pt; font-weight: 700; }
+  .cover .logo i { display: inline-grid; place-items: center; width: 13mm; height: 13mm; background: var(--red); border-radius: 3mm; font-style: normal; font-size: 18pt; }
+  .cover h1 { color: #fff; border: 0; font-size: 31pt; margin: 22mm 0 4mm; padding: 0; }
+  .cover .sub { font-size: 13pt; color: #C9D6E6; max-width: 150mm; }
+  .cover .meta { position: absolute; left: 22mm; right: 22mm; bottom: 22mm; color: var(--ink); font-size: 9.5pt; }
+  .cover .meta table { font-size: 9.5pt; }
+  .cover .meta td { border: 0; background: none !important; padding: 1mm 0; }
+  .cover .meta td:first-child { color: var(--muted); width: 45mm; }
+  .cover .stripe { position: absolute; left: 22mm; bottom: 100mm; width: 40mm; height: 2.5mm; background: var(--red); }
+  /* contents */
+  .toc { columns: 1; }
+  .toc a { color: var(--ink); text-decoration: none; }
+  .toc ol { list-style: none; padding: 0; margin: 0; }
+  .toc > ol > li { margin: 2.2mm 0; font-weight: 600; color: var(--navy); font-size: 10.5pt; }
+  .toc ol ol { margin: 1mm 0 0 7mm; font-weight: 400; font-size: 9.2pt; color: var(--ink); }
+  .toc ol ol li { margin: 0.6mm 0; }
+  svg text { font-family: "Segoe UI", Arial, sans-serif; }
+
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5mm; margin-bottom: 4mm; }
+  .fcard { position: relative; border: 0.6pt solid var(--line); border-top: 2.5pt solid var(--blue); border-radius: 2mm; padding: 2.4mm 2.6mm; break-inside: avoid; background: #fff; min-height: 19mm; }
+  .fcard.root { border-top-color: var(--navy); background: var(--soft); }
+  .fcard b { display: block; color: var(--navy); font-size: 8.8pt; line-height: 1.25; margin-bottom: 1mm; }
+  .fcard span { font-size: 7.9pt; color: #4a596c; line-height: 1.3; display: block; }
+  .fcard em.crit { display: inline-block; margin-top: 1mm; font-style: normal; font-size: 6.8pt; font-weight: 700; color: #B42318; background: #FDECEC; padding: 0.2mm 1.4mm; border-radius: 2mm; }
+  .aud { border-radius: 2mm; padding: 2.2mm; text-align: center; font-weight: 600; font-size: 8.8pt; break-inside: avoid; }
+  .a1 { background: #173B65; color: #fff; } .a2 { background: #E3F4EA; color: #1C7A45; } .a3 { background: #FFF3DF; color: #9A5B00; }
+  .dot { display: inline-block; width: 3mm; height: 3mm; border-radius: 50%; margin-right: 1.5mm; vertical-align: -0.3mm; }
+  .rule { border: 0.6pt solid var(--line); border-radius: 2mm; padding: 3mm; break-inside: avoid; position: relative; padding-left: 13mm; min-height: 22mm; }
+  .rule b { position: absolute; left: 3mm; top: 3mm; width: 7mm; height: 7mm; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: 10pt; }
+  .rule h4 { margin: 0 0 1mm; }
+  td.c, th.c { text-align: center; } td.y { color: #1C7A45; font-weight: 600; } td.n { color: #B42318; }
+  table.sign td { height: 11mm; }
+  table.check td:first-child { font-size: 12pt; text-align: center; }
+</style>
+
+</head>
+<body>
+<!-- ═════════════ COVER ═════════════ -->
+<section class="cover">
+  <div class="inner">
+    <div class="logo"><i>B</i>Byapari</div>
+    <h1>New Features Guide</h1>
+    <div class="sub">One login for buying and selling, the Buyer/Seller switch, the new dashboards, recommendations, bulk deals and account management for administrators. Release v0.0.4.</div>
+  </div>
+  <div class="band"></div>
+  <div class="stripe"></div>
+  <div class="meta">
+    <table>
+      <tr><td>Document number</td><td><b>BYP-NF-GD-004</b></td></tr>
+      <tr><td>Version</td><td>1.0 (first issue)</td></tr>
+      <tr><td>Date of issue</td><td>15 December 2026</td></tr>
+      <tr><td>Software release</td><td>Byapari v0.0.4 (development release, alpha, not production-ready)</td></tr>
+      <tr><td>Readers</td><td>Buyers, sellers and platform administrators</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ═════════════ CONTENTS ═════════════ -->
+<section class="chapter">
+  <h1>Contents</h1>
+  <div class="toc">
+    <ol>
+      <li>1. What is new in v0.0.4</li>
+      <li>2. Before you start</li>
+      <li>3. One account, many roles</li>
+      <li>4. Switching between Buyer and Seller</li>
+      <li>5. Becoming a seller</li>
+      <li>6. The buyer dashboard</li>
+      <li>7. Personalization and your history</li>
+      <li>8. The seller dashboard</li>
+      <li>9. Bulk deals and offers</li>
+      <li>10. Recommendations</li>
+      <li>11. Administrator guide: Account &amp; Role Management</li>
+      <li>12. Try everything in 15 minutes</li>
+      <li>13. Known limits and questions</li>
+    </ol>
+  </div>
+
+  <h2>Revision history</h2>
+  <table>
+    <thead><tr><th style="width:12%">Version</th><th style="width:20%">Date</th><th>Change</th></tr></thead>
+    <tbody>
+      <tr><td>1.0</td><td>15 Dec 2026</td><td>First issue, for software release v0.0.4.</td></tr>
+      <tr><td>&nbsp;</td><td></td><td></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═════════════ 1 ═════════════ -->
+<section class="chapter">
+  <h1>1. What is new in v0.0.4</h1>
+  <p class="lead">Until now, a person who wanted to both buy and sell needed separate accounts. From v0.0.4, one login does everything the person has been approved for, and they move between a buyer view and a seller view with one click.</p>
+
+  <div class="grid3">
+    <div class="card"><h4>One login</h4><p>The same email and password for shopping, selling, bulk deals and construction. No second account when a buyer starts selling.</p></div>
+    <div class="card"><h4>Buyer/Seller switch</h4><p>Move between the two dashboards without signing out. Byapari opens the one you used last.</p></div>
+    <div class="card"><h4>Become a Seller</h4><p>Apply from your buyer account, upload documents and follow the status until you are approved.</p></div>
+    <div class="card"><h4>New dashboards</h4><p>A full buyer dashboard and a full seller dashboard, each with its own menu.</p></div>
+    <div class="card"><h4>Recommendations</h4><p>Suggestions for buyers and, separately, for sellers, based only on real activity. Each one says why it is shown.</p></div>
+    <div class="card"><h4>Bulk deals</h4><p>Wholesale prices with offers and counter-offers. An agreed price is ordered through the normal checkout.</p></div>
+  </div>
+  <div class="card" style="margin-top:3mm"><h4>Account &amp; Role Management (administrators)</h4><p>One place to see every account, review seller applications, suspend a single ability without deleting anything, and switch whole features on or off.</p></div>
+</section>
+
+<!-- ═════════════ 2 ═════════════ -->
+<section class="chapter">
+  <h1>2. Before you start</h1>
+  <h2>Opening Byapari on your computer</h2>
+  <ol>
+    <li>Open a terminal in the project folder and run <code>npm run dev</code>.</li>
+    <li>Open <code>http://localhost:5173</code> in your browser.</li>
+    <li>Sign in. With local demo data, the login page has one-click <b>demo sign-in</b> buttons for each role (customer, vendor, administrator).</li>
+  </ol>
+  <div class="note"><b>Keep your data.</b> Do not run <code>npm run seed</code> unless you want to start again: it replaces everything in <code>data/db.json</code> with the demo data. When the server starts, older seller-only accounts are given buyer access automatically; nothing is deleted.</div>
+
+  <h2>Words used in this guide</h2>
+  <table>
+    <thead><tr><th style="width:28%">Word</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Capability</td><td>Something an account is allowed to do, such as buy, sell, sell wholesale or quote on construction work.</td></tr>
+      <tr><td>Dashboard</td><td>The page you work in after signing in: the buyer dashboard (<code>/account</code>) or the seller dashboard (<code>/vendor</code>).</td></tr>
+      <tr><td>Bulk deal</td><td>A wholesale price a seller publishes for buying at least a set quantity.</td></tr>
+      <tr><td>Offer / counter-offer</td><td>A price per unit proposed by the buyer, or a different price sent back by the seller (or buyer).</td></tr>
+      <tr><td>Module</td><td>A whole area of the marketplace, such as Shopping, Bulk deals or Construction, that an administrator can switch on or off for everyone.</td></tr>
+      <tr><td>Super Admin</td><td>The highest administrator role. Only a Super Admin can change module, dashboard and recommendation switches.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═════════════ 3 ═════════════ -->
+<section class="chapter">
+  <h1>3. One account, many roles</h1>
+  <p>Every person has one account. What the account may do is worked out from what has been approved for it, so there is nothing to set up by hand.</p>
+  <table>
+    <thead><tr><th style="width:30%">Capability</th><th>What it allows</th><th style="width:30%">How it is gained</th></tr></thead>
+    <tbody>
+      <tr><td>Customer / buyer</td><td>Shop, order and pay</td><td>Every account</td></tr>
+      <tr><td>Wholesale buyer</td><td>Make bulk offers and post purchase requirements</td><td>Every buyer account</td></tr>
+      <tr><td>Product seller</td><td>List products, take orders and quote</td><td>Seller application approved</td></tr>
+      <tr><td>Wholesale seller</td><td>Publish bulk deals and answer bulk offers</td><td>Seller application approved</td></tr>
+      <tr><td>Construction customer</td><td>Post construction requirements</td><td>Every buyer account (when the module is on)</td></tr>
+      <tr><td>Construction vendor, engineering professional, contractor</td><td>Send construction quotations</td><td>Construction profile approved</td></tr>
+    </tbody>
+  </table>
+  <h3>Seeing your own capabilities</h3>
+  <p>Open <b>Profile &amp; Settings</b> in the buyer dashboard. Each capability shows whether it is active, waiting for a decision, suspended or not applied, with the reason if an administrator suspended it.</p>
+  <div class="note">Approval as a seller adds abilities; it never removes buying. Your orders, wishlist and addresses stay exactly as they were.</div>
+</section>
+
+<!-- ═════════════ 4 ═════════════ -->
+<section class="chapter">
+  <h1>4. Switching between Buyer and Seller</h1>
+  <p>At the top of the dashboard menu there is a two-part switch: <b>Buyer</b> and <b>Seller</b>. It works the same on a phone.</p>
+  <div class="figure">
+    <svg viewBox="0 0 720 150" xmlns="http://www.w3.org/2000/svg">
+      <rect x="20" y="20" width="300" height="46" rx="10" fill="#F1F5F9"/>
+      <rect x="26" y="26" width="142" height="34" rx="7" fill="#173B65"/><text x="97" y="48" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Buyer</text>
+      <text x="245" y="48" text-anchor="middle" fill="#263445" font-size="13" font-weight="600">Seller</text>
+      <text x="20" y="92" font-size="11" fill="#263445">Approved seller: both parts are links.</text>
+      <rect x="400" y="20" width="300" height="46" rx="10" fill="#F1F5F9"/>
+      <rect x="406" y="26" width="142" height="34" rx="7" fill="#173B65"/><text x="477" y="48" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Buyer</text>
+      <rect x="554" y="26" width="140" height="34" rx="7" fill="none" stroke="#94A3B8" stroke-dasharray="4 3"/><text x="624" y="48" text-anchor="middle" fill="#2878B5" font-size="12" font-weight="600">Become a Seller</text>
+      <text x="400" y="92" font-size="11" fill="#263445">Not yet a seller: the second part opens the application.</text>
+      <text x="20" y="128" font-size="10.5" fill="#718096">While an application is in progress, the second part shows its status, for example "Seller application: under review".</text>
+    </svg>
+    <div class="caption">Figure 1. The Buyer/Seller switch</div>
+  </div>
+  <ul>
+    <li><b>Same session.</b> Switching does not sign you out and does not ask for your password.</li>
+    <li><b>Remembered.</b> Byapari opens the dashboard you used last, even after signing out and in again.</li>
+    <li><b>Also in the account menu.</b> Click your initial at the top right; both dashboards are listed under <i>Dashboards</i>.</li>
+    <li><b>Administrators</b> without a seller business do not see the switch.</li>
+  </ul>
+  <div class="note">If a buyer who is not approved opens <code>/vendor</code> directly, they are taken to the seller application instead. The server also refuses every seller action for such an account, so hiding the menu is not the only protection.</div>
+</section>
+
+<!-- ═════════════ 5 ═════════════ -->
+<section class="chapter">
+  <h1>5. Becoming a seller</h1>
+  <ol>
+    <li>Sign in with your normal account and press <b>Become a Seller</b> in the switch.</li>
+    <li>Fill in your business details and press save.</li>
+    <li>Upload your documents (for example PAN or VAT certificate and company registration).</li>
+    <li>Press <b>Submit for verification</b>.</li>
+    <li>Watch the status on the same page. You also receive a notification when it changes.</li>
+    <li>When it shows <b>Approved</b>, press <b>Open seller dashboard</b> or use the switch. No new login is needed.</li>
+  </ol>
+  <div class="figure">
+    <svg viewBox="0 0 720 190" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#718096"/></marker></defs>
+      <g font-size="11" text-anchor="middle" font-weight="600">
+        <rect x="10" y="20" width="120" height="40" rx="8" fill="#E6EBF2"/><text x="70" y="44" fill="#263445">Not applied</text>
+        <rect x="160" y="20" width="120" height="40" rx="8" fill="#FFF3DF"/><text x="220" y="44" fill="#9A5B00">Submitted</text>
+        <rect x="310" y="20" width="120" height="40" rx="8" fill="#FFF3DF"/><text x="370" y="44" fill="#9A5B00">Under review</text>
+        <rect x="460" y="20" width="120" height="40" rx="8" fill="#E3F4EA"/><text x="520" y="44" fill="#1C7A45">Approved</text>
+        <rect x="610" y="20" width="100" height="40" rx="8" fill="#FDECEC"/><text x="660" y="44" fill="#B42318">Suspended</text>
+        <rect x="235" y="115" width="200" height="40" rx="8" fill="#FFF3DF"/><text x="335" y="139" fill="#9A5B00">Additional documents required</text>
+        <rect x="470" y="115" width="110" height="40" rx="8" fill="#FDECEC"/><text x="525" y="139" fill="#B42318">Rejected</text>
+      </g>
+      <g stroke="#718096" stroke-width="1.4" fill="none" marker-end="url(#a)">
+        <path d="M130 40 H157"/><path d="M280 40 H307"/><path d="M430 40 H457"/><path d="M580 40 H607"/>
+        <path d="M360 60 V112"/><path d="M400 60 L500 112"/>
+        <path d="M235 135 H205 V63" stroke-dasharray="4 3"/>
+      </g>
+      <text x="10" y="178" font-size="10" fill="#718096">Dashed arrow: after uploading the missing documents, or correcting a rejected application, submit again.</text>
+    </svg>
+    <div class="caption">Figure 2. Seller application statuses</div>
+  </div>
+  <table>
+    <thead><tr><th style="width:30%">Status</th><th>What it means for you</th></tr></thead>
+    <tbody>
+      <tr><td>Not applied</td><td>Nothing sent yet. A saved draft shows as "Finish your seller application".</td></tr>
+      <tr><td>Submitted / Under review</td><td>Our team is checking your details and documents.</td></tr>
+      <tr><td>Additional documents required</td><td>The team's message says what is missing. Upload it and submit again.</td></tr>
+      <tr><td>Approved</td><td>You can sell. Buying is unchanged.</td></tr>
+      <tr><td>Rejected</td><td>The reason is shown. Correct the details and submit again.</td></tr>
+      <tr><td>Suspended</td><td>You cannot publish anything new, but you can still buy and finish open orders in the seller dashboard.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═════════════ 6 ═════════════ -->
+<section class="chapter">
+  <h1>6. The buyer dashboard</h1>
+  <p>Open it with <b>Buyer</b> in the switch, or go to <code>/account</code>. The overview shows total, pending and completed orders, active bids, saved products, pending quotations, what is waiting for you and your recent orders.</p>
+  <table class="wrap">
+    <thead><tr><th style="width:24%">Menu item</th><th>What you do there</th></tr></thead>
+    <tbody>
+      <tr><td colspan="2"><b>Shopping</b></td></tr>
+      <tr><td>My Orders</td><td>All orders, with filters by status. Open an order for details, invoice, return request or review.</td></tr>
+      <tr><td>Track Orders</td><td>Orders not yet delivered, with the courier details the seller entered.</td></tr>
+      <tr><td>Wishlist</td><td>Products you saved.</td></tr>
+      <tr><td>Recently Viewed</td><td>Products you opened. Only you can see this list.</td></tr>
+      <tr><td>Recommended Products / Vendors</td><td>Suggestions based on your activity (see section 10).</td></tr>
+      <tr><td>Reviews &amp; Ratings</td><td>Reviews you wrote and products waiting for a review.</td></tr>
+      <tr><td colspan="2"><b>Wholesale</b></td></tr>
+      <tr><td>Bulk Deals</td><td>Browse wholesale prices (see section 9).</td></tr>
+      <tr><td>My Bulk Bids</td><td>Your offers, counter-offers from sellers, and agreed prices ready for the cart.</td></tr>
+      <tr><td>My Purchase Requirements</td><td>Requirements you posted for sellers to quote on (reverse bidding, unchanged).</td></tr>
+      <tr><td colspan="2"><b>Construction</b> (only when the module is switched on)</td></tr>
+      <tr><td>Construction Marketplace, My Construction Requirements, My Quotations</td><td>Post construction requirements and compare the quotations you receive.</td></tr>
+      <tr><td colspan="2"><b>Account</b></td></tr>
+      <tr><td>Messages</td><td>Product questions, bulk bids, construction messages and support in one list. Open a conversation to reply.</td></tr>
+      <tr><td>Returns &amp; Refunds</td><td>Returns and refunds in progress. To start a return, open the delivered order and choose Request return.</td></tr>
+      <tr><td>Invoices &amp; Payments</td><td>Invoices for your shopping orders.</td></tr>
+      <tr><td>Support &amp; Disputes, Notifications, Addresses</td><td>As before.</td></tr>
+      <tr><td>Personalization</td><td>What recommendations may use, and your history (section 7).</td></tr>
+      <tr><td>Profile &amp; Settings</td><td>Your details and your capabilities.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═════════════ 7 ═════════════ -->
+<section class="chapter">
+  <h1>7. Personalization and your history</h1>
+  <p>Open <b>Personalization</b> in the buyer dashboard. Your history is never shown to sellers or other users.</p>
+  <div class="grid2">
+    <div class="card"><h4>Recommendations</h4><p>Turn personal recommendations on or off.</p></div>
+    <div class="card"><h4>District</h4><p>Optional. Choose a district to see vendors near you. Byapari does not read your device location.</p></div>
+    <div class="card"><h4>Favourite categories</h4><p>Categories you want to see more of.</p></div>
+    <div class="card"><h4>Do not recommend</h4><p>Categories whose products should never be suggested to you.</p></div>
+    <div class="card"><h4>Price range (NPR)</h4><p>Optional From and To prices for suggestions.</p></div>
+    <div class="card"><h4>My history</h4><p>Press <b>Clear history</b> to delete what you viewed and searched. Suggestions start again from zero.</p></div>
+  </div>
+  <p style="margin-top:3mm">Press <b>Save preferences</b> after changing anything in the first five boxes.</p>
+</section>
+
+<!-- ═════════════ 8 ═════════════ -->
+<section class="chapter">
+  <h1>8. The seller dashboard</h1>
+  <p>Open it with <b>Seller</b> in the switch, or go to <code>/vendor</code>. The <b>Seller Overview</b> shows total sales, pending and completed orders, active and low-stock products, pending and accepted bids, available balance, pending settlements, recent orders and suggestions. Sellers only ever see their own products, orders and customers.</p>
+  <table class="wrap">
+    <thead><tr><th style="width:26%">Menu item</th><th>What you do there</th></tr></thead>
+    <tbody>
+      <tr><td>Store Profile, Business Verification</td><td>Your public store and your verification documents.</td></tr>
+      <tr><td colspan="2"><b>Catalog</b></td></tr>
+      <tr><td>My Products, Add Product</td><td>Create and edit listings.</td></tr>
+      <tr><td>Inventory Management</td><td>Tabs for all, low-stock and out-of-stock products. Update stock in place.</td></tr>
+      <tr><td>Discounts</td><td>Set a discount on a product. It shows at once and applies to every order.</td></tr>
+      <tr><td>Promotions</td><td>Sponsored campaigns. These still need administrator approval before they appear.</td></tr>
+      <tr><td colspan="2"><b>Orders</b></td></tr>
+      <tr><td>Customer Orders</td><td>All orders for your products.</td></tr>
+      <tr><td>Order Fulfilment</td><td>Work through orders step by step: To confirm, To prepare, To ship and so on. The customer is notified at each step.</td></tr>
+      <tr><td>Customer Reviews, Messages, Product Questions</td><td>Read reviews and answer customers.</td></tr>
+      <tr><td colspan="2"><b>Wholesale</b></td></tr>
+      <tr><td>Bulk Listings</td><td>Put a wholesale price on a product (section 9).</td></tr>
+      <tr><td>Bulk Bids Received, Bid Negotiations</td><td>Answer offers from buyers.</td></tr>
+      <tr><td>Purchase Requirements, My Quotations, Purchase Orders</td><td>Reverse bidding on buyers' requirements (unchanged).</td></tr>
+      <tr><td colspan="2"><b>Insights</b></td></tr>
+      <tr><td>Sales Analytics</td><td>Sales, orders, average order, units sold and cancellations for a chosen period, with daily charts, sales by category and best sellers.</td></tr>
+      <tr><td>Product Performance</td><td>How each product is selling.</td></tr>
+      <tr><td>Recommendations</td><td>What to restock and which categories shoppers are looking at (section 10).</td></tr>
+      <tr><td colspan="2"><b>Money</b></td></tr>
+      <tr><td>Commission History, Settlements &amp; Payouts, Invoices &amp; Payments, Reports</td><td>The platform commission on each order and what you earn.</td></tr>
+      <tr><td>Seller Settings</td><td><b>Stock alerts:</b> set "Low stock at or below". Products at or under that number are flagged as low stock.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ═════════════ 9 ═════════════ -->
+<section class="chapter">
+  <h1>9. Bulk deals and offers</h1>
+  <p>Bulk deals are wholesale prices for buying at least a set quantity. They are separate from reverse bidding: in a bulk deal the seller publishes a price and the buyer accepts it or makes an offer.</p>
+
+  <h2>For sellers: publishing a bulk deal</h2>
+  <ol>
+    <li>Open <b>Seller → Bulk Listings</b> and choose a product.</li>
+    <li>Enter the minimum quantity and the <b>Price each (NPR, excl. VAT)</b>.</li>
+    <li>Choose whether buyers may make offers or the price is fixed. Optionally add an end date and a note for buyers.</li>
+    <li>Save. The deal appears on the product page and on the <b>Bulk deals</b> page.</li>
+  </ol>
+
+  <h2>For buyers: making an offer</h2>
+  <ol>
+    <li>Open <b>Bulk Deals</b> (<code>/bulk-deals</code>) or a product page that shows a bulk deal box.</li>
+    <li>Press <b>Make an offer</b> (or <b>Get this deal</b> for a fixed price).</li>
+    <li>Enter the quantity and your price per unit, add an optional message and press <b>Send offer</b>.</li>
+    <li>Follow it in <b>My Bulk Bids</b>.</li>
+  </ol>
+
+  <div class="figure">
+    <svg viewBox="0 0 720 160" xmlns="http://www.w3.org/2000/svg">
+      <defs><marker id="b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#718096"/></marker></defs>
+      <g font-size="11" text-anchor="middle" font-weight="600">
+        <rect x="10" y="40" width="120" height="44" rx="8" fill="#EEF4FB" stroke="#2878B5"/><text x="70" y="60" fill="#173B65">Buyer sends</text><text x="70" y="74" fill="#173B65">offer</text>
+        <rect x="170" y="40" width="130" height="44" rx="8" fill="#FFF3DF"/><text x="235" y="60" fill="#9A5B00">Seller accepts,</text><text x="235" y="74" fill="#9A5B00">rejects or counters</text>
+        <rect x="340" y="40" width="130" height="44" rx="8" fill="#FFF3DF"/><text x="405" y="60" fill="#9A5B00">Buyer accepts</text><text x="405" y="74" fill="#9A5B00">or counters</text>
+        <rect x="510" y="40" width="90" height="44" rx="8" fill="#E3F4EA"/><text x="555" y="66" fill="#1C7A45">Agreed</text>
+        <rect x="625" y="40" width="85" height="44" rx="8" fill="#173B65"/><text x="667" y="60" fill="#fff">Cart and</text><text x="667" y="74" fill="#fff">checkout</text>
+      </g>
+      <g stroke="#718096" stroke-width="1.4" fill="none" marker-end="url(#b)">
+        <path d="M130 62 H167"/><path d="M300 62 H337"/><path d="M470 62 H507"/><path d="M600 62 H622"/>
+        <path d="M405 40 C405 10 235 10 235 37"/>
+      </g>
+      <text x="320" y="16" font-size="10" fill="#718096" text-anchor="middle">counter-offers can go back and forth</text>
+      <text x="10" y="120" font-size="10.5" fill="#263445">Offering the published price is agreed at once. Open offers lapse after 7 days.</text>
+      <text x="10" y="138" font-size="10.5" fill="#263445">An agreed price must be added to the cart before its expiry date shown in My Bulk Bids.</text>
+    </svg>
+    <div class="caption">Figure 3. How a bulk offer moves</div>
+  </div>
+
+  <h2>Finishing the order</h2>
+  <p>In <b>My Bulk Bids</b>, open the agreed offer and press <b>Add to cart at this price</b>. Checkout is the normal one. The agreed price is checked again by the server, so it cannot be changed in the browser. You can also <b>Withdraw</b> an open offer.</p>
+</section>
+
+<!-- ═════════════ 10 ═════════════ -->
+<section class="chapter">
+  <h1>10. Recommendations</h1>
+  <p>Buyers and sellers get different suggestions from different rules. Both use only real activity on Byapari; nothing is made up, and each suggestion says why it is shown.</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>For buyers</h4>
+      <ul>
+        <li>Products like the ones you viewed, saved or bought</li>
+        <li>Popular items in your favourite categories</li>
+        <li>Approved vendors, and vendors near the district you chose</li>
+        <li>Hidden categories and your price range are respected</li>
+      </ul>
+      <p class="muted">Where: Recommended Products, Recommended Vendors.</p>
+    </div>
+    <div class="card">
+      <h4>For sellers</h4>
+      <ul>
+        <li>Products running low that are selling</li>
+        <li>Categories shoppers are viewing and searching</li>
+        <li>Category insights for your own categories</li>
+      </ul>
+      <p class="muted">Where: Seller → Recommendations, and Suggestions on the overview.</p>
+    </div>
+  </div>
+  <h3>How shopper interest is counted</h3>
+  <ul>
+    <li>Interest is stored as daily counts with no names or user IDs attached.</li>
+    <li>A shopper counts once per day, however many times they look.</li>
+    <li>A demand figure is shown only after at least <b>3</b> shoppers have shown interest.</li>
+    <li>The daily counts are deleted after 90 days.</li>
+  </ul>
+  <div class="note">An empty Recommendations page usually means there is not enough activity yet. Browse a few products as a buyer and it fills in.</div>
+</section>
+
+<!-- ═════════════ 11 ═════════════ -->
+<section class="chapter">
+  <h1>11. Administrator guide: Account &amp; Role Management</h1>
+  <p>Open <b>Admin → Account &amp; Role Management</b> (<code>/admin/accounts</code>). Switching something off or suspending it never deletes orders, products, quotations or financial records.</p>
+  <table class="wrap">
+    <thead><tr><th style="width:22%">Tab</th><th>What you can do</th><th style="width:20%">Who</th></tr></thead>
+    <tbody>
+      <tr><td>Accounts</td><td>Search and filter accounts. Open one to see its capabilities and activity history. Suspend or reactivate a single capability with a reason, suspend or reactivate the whole account, or change roles.</td><td>Administrators</td></tr>
+      <tr><td>Applications</td><td>Seller and construction applications waiting for a decision. <b>Start review</b>, <b>Request documents</b> (list what is missing), <b>Approve</b> or <b>Reject</b>. The applicant is notified each time. Tick "Show decided applications too" to see older ones.</td><td>Administrators</td></tr>
+      <tr><td>Modules &amp; roles</td><td>Switch whole areas on or off for everyone: Shopping, Bulk deals and offers, Procurement and bidding, Construction marketplace, Selling products, Seller advertising. The server refuses actions in a module that is off.</td><td>Super Admin</td></tr>
+      <tr><td>Dashboards</td><td>Hide menu items in the buyer or seller dashboard. Items marked as required cannot be hidden.</td><td>Super Admin</td></tr>
+      <tr><td>Recommendations</td><td>Switch buyer and seller recommendations on or off.</td><td>Super Admin</td></tr>
+    </tbody>
+  </table>
+  <p>After changing a switch, press <b>Save changes</b> (or <b>Discard</b>).</p>
+
+  <h3>Category settings</h3>
+  <p>In <b>Admin → Categories</b>, edit a category to set: <i>Visible to shoppers</i>, <i>Featured (shown first)</i>, an image, <i>Recommend to buyers</i> and <i>Recommend to sellers</i>.</p>
+
+  <div class="note"><b>Dashboard switches are not security.</b> Hiding a menu item only tidies the dashboard. To actually stop people doing something, switch off its module or suspend the capability: those are checked by the server.</div>
+
+  <h3>What a suspended seller can still do</h3>
+  <p>They can still buy, open the seller dashboard, finish open orders and read past records. They cannot add or publish products, bulk deals or promotions.</p>
+</section>
+
+<!-- ═════════════ 12 ═════════════ -->
+<section class="chapter">
+  <h1>12. Try everything in 15 minutes</h1>
+  <p>Use two browsers (or one normal and one private window) so two people can be signed in at once.</p>
+  <table class="check">
+    <thead><tr><th style="width:7%">✓</th><th style="width:8%">Step</th><th>Do this</th><th style="width:32%">You should see</th></tr></thead>
+    <tbody>
+      <tr><td>☐</td><td>1</td><td>Browser A: register a new account and sign in.</td><td>Buyer dashboard; switch shows Become a Seller.</td></tr>
+      <tr><td>☐</td><td>2</td><td>Press Become a Seller, fill in details, save, upload a document, submit.</td><td>Status: Submitted.</td></tr>
+      <tr><td>☐</td><td>3</td><td>Browser B: sign in as an administrator, open Account &amp; Role Management → Applications, approve it.</td><td>The application leaves the waiting list.</td></tr>
+      <tr><td>☐</td><td>4</td><td>Browser A: refresh. Press Seller in the switch.</td><td>Seller dashboard, same login.</td></tr>
+      <tr><td>☐</td><td>5</td><td>Browser A: add a product, then put a bulk deal on it in Bulk Listings (open to offers).</td><td>Deal on the Bulk deals page.</td></tr>
+      <tr><td>☐</td><td>6</td><td>Browser B: sign out, use the customer demo sign-in, open Bulk deals, make an offer below the price.</td><td>Offer in My Bulk Bids, open.</td></tr>
+      <tr><td>☐</td><td>7</td><td>Browser A: Bulk Bids Received → counter-offer.</td><td>Offer moves to Bid Negotiations.</td></tr>
+      <tr><td>☐</td><td>8</td><td>Browser B: accept the counter-offer, press Add to cart at this price, check out.</td><td>Order at the agreed price.</td></tr>
+      <tr><td>☐</td><td>9</td><td>Browser A: switch to Buyer and add any product to the cart.</td><td>Buying still works for the seller.</td></tr>
+      <tr><td>☐</td><td>10</td><td>Browser B: Personalization → hide a category, Clear history.</td><td>Those products leave the suggestions.</td></tr>
+    </tbody>
+  </table>
+  <h3>Automated checks</h3>
+  <p>For developers: <code>npm run typecheck</code> and <code>npm test</code>. At release v0.0.4 the typecheck passed and all 159 tests passed, including 18 new tests for these features.</p>
+</section>
+
+<!-- ═════════════ 13 ═════════════ -->
+<section class="chapter">
+  <h1>13. Known limits and questions</h1>
+  <h2>Known limits in v0.0.4</h2>
+  <ul>
+    <li>This is a development release (alpha). It is not production-ready.</li>
+    <li>Not yet tested against a real Firebase/Firestore project.</li>
+    <li>Sign-in is by email only; there is no phone-number sign-in.</li>
+    <li>Messages is one inbox that links to each conversation; it is not live chat.</li>
+    <li>Online payments (eSewa, Khalti) are not configured or tested.</li>
+    <li>Construction pages work only when an administrator switches the Construction module on.</li>
+    <li>Nearby vendors use the district you choose, not your device location.</li>
+  </ul>
+  <h2>Common questions</h2>
+  <h4>I was approved but I don't see Seller.</h4>
+  <p>Refresh the page. If it still shows the application status, ask an administrator to check the Applications tab.</p>
+  <h4>Will becoming a seller change my orders or wishlist?</h4>
+  <p>No. Everything you had as a buyer stays.</p>
+  <h4>Why is a demand number missing on Recommendations?</h4>
+  <p>Figures appear only after at least 3 shoppers have shown interest, to protect their privacy.</p>
+  <h4>Can a seller see what I viewed?</h4>
+  <p>No. Sellers only see anonymous daily counts.</p>
+  <h4>Can an administrator change a bid?</h4>
+  <p>No. Administrators cannot alter bids.</p>
+  <h4>How do I sign in to the demo accounts?</h4>
+  <p>Use the demo sign-in buttons on the login page. Demo accounts exist only in local demo data and are labelled Sample data. Real administrator accounts are created with <code>npm run create-admin</code>.</p>
+</section>
+
+</body>
+</html>

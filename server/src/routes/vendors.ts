@@ -146,10 +146,15 @@ r.get('/vendors/directory', ah(async (req, res) => {
 // ── Admin ────────────────────────────────────────────────
 r.get('/vendors', requirePerm('vendor:verify'), ah(async (req, res) => {
   let items = await db().list<Vendor>('vendors');
-  if (req.query.status) items = items.filter((v) => v.status === req.query.status);
+  // One status, or several separated by commas ("SUBMITTED,UNDER_REVIEW").
+  const wanted = String(req.query.status ?? '').split(',').filter(Boolean);
+  if (wanted.length) items = items.filter((v) => wanted.includes(v.status));
   if (req.query.q) items = items.filter((v) => v.businessName.toLowerCase().includes(String(req.query.q).toLowerCase()));
   items.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  res.json(paginate(items, req.query));
+  const page = paginate(items, req.query);
+  // Drafts cannot be submitted until the owner verifies their email: show the reviewer why a draft is stuck.
+  const owners = await Promise.all(page.items.map((v) => db().get<User>('users', v.ownerUserId)));
+  res.json({ ...page, items: page.items.map((v, i) => ({ ...v, ownerEmailVerified: Boolean(owners[i]?.emailVerified) })) });
 }));
 
 r.get('/vendors/:id', requireAuth, ah(async (req, res) => {

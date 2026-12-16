@@ -191,6 +191,23 @@ export function DashboardSwitcher({ current, className }: { current?: string; cl
   );
 }
 
+/** Buyer / Seller switch in the top bar, on every page, for people who can sell (or may apply to). */
+function HeaderSwitch() {
+  const { user, account } = useAuth();
+  const loc = useLocation();
+  if (!user || !account || (isPlatformAdmin(user.roles) && !account.seller.open)) return null;
+  if (!account.seller.open) return <Link to="/account/sell" className="hidden rounded-lg border border-white/30 px-3 py-2 text-xs font-semibold text-white hover:bg-white/10 lg:block">{account.application.status === 'NOT_APPLIED' ? 'Become a Seller' : 'Seller application'}</Link>;
+  const onSeller = loc.pathname === '/vendor' || loc.pathname.startsWith('/vendor/');
+  const onBuyer = loc.pathname === '/account' || loc.pathname.startsWith('/account/');
+  const seg = (on: boolean) => cx('flex items-center gap-1 rounded-md px-2.5 py-1.5 transition', on ? 'bg-white text-navy-900 shadow-sm' : 'text-white hover:bg-white/10');
+  return (
+    <nav aria-label="Switch dashboard (top bar)" className="hidden items-center gap-0.5 rounded-lg bg-white/10 p-0.5 text-xs font-semibold sm:flex">
+      <Link to="/account" aria-current={onBuyer ? 'page' : undefined} className={seg(onBuyer)}><ShoppingBag className="h-3.5 w-3.5" />Buyer</Link>
+      <Link to="/vendor" aria-current={onSeller ? 'page' : undefined} className={seg(onSeller)}><Store className="h-3.5 w-3.5" />Seller</Link>
+    </nav>
+  );
+}
+
 function AccountMenu() {
   const { user, logout, can, account } = useAuth();
   const [open, setOpen] = useState(false);
@@ -298,7 +315,7 @@ function Header({ onMenu }: { onMenu?: () => void }) {
             <ShoppingCart className="h-5 w-5" />
             {count > 0 && <span className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-accent-600 px-1 text-[10px] font-bold text-white">{count}</span>}
           </Link>
-          {user ? (<><NotificationBell /><AccountMenu /></>) : (
+          {user ? (<><HeaderSwitch /><NotificationBell /><AccountMenu /></>) : (
             <>
               <Link to="/login" className="rounded-lg px-3 py-2 text-sm font-medium text-white hover:bg-white/10">Login</Link>
               <Link to="/register" className="hidden rounded-lg border border-white/30 px-3 py-2 text-sm font-medium text-white hover:bg-white/10 sm:block">Register</Link>

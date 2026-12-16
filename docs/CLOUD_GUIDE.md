@@ -1,8 +1,10 @@
 # Put Byapari online, step by step
 
-For v0.0.3. No earlier cloud experience is needed. Commands are for Windows PowerShell, run in the project folder.
+For v0.0.4. No earlier cloud experience is needed. Commands are for Windows PowerShell, run in the project folder.
 
-> **Please read first.** v0.0.3 is a development (alpha) release. Use this guide to put up a **test site**. Firebase mode is written and its sign-in connection was checked with a fake key, but it has **never been run against a real Firebase project**, and eSewa, Khalti and email have never been tested with real accounts. Do not take real customers or real money until the [checklist](#part-7-before-real-customers) is finished.
+> **Please read first.** v0.0.4 is a development (alpha) release. Use this guide to put up a **test site**. Firebase mode is written and its sign-in connection was checked with a fake key, but it has **never been run against a real Firebase project**, and eSewa, Khalti and email have never been tested with real accounts. Do not take real customers or real money until the [checklist](#part-7-before-real-customers) and [Part 8](#part-8-keep-the-database-and-backend-secure) are finished.
+>
+> **Render builds what is on GitHub.** Commit and push your latest work before Part 3, or the site will run an older version.
 
 ## What the yellow bar means
 
@@ -84,7 +86,7 @@ Do this before going online, because mistakes are easier to see here.
    `server\.env` is never uploaded to GitHub.
 
 4. In Firebase, open **Authentication → Settings → Authorized domains** and check that `localhost` is listed. Add it if not.
-5. Upload the safety rules and the search index. The first command opens a browser for you to sign in.
+5. Upload the safety rules and the search index. The rules block **all** direct access to the database and file storage from browsers; only the Byapari server (with the service-account key) can read and write. The first command opens a browser for you to sign in.
 
    ```powershell
    npx firebase-tools login
@@ -163,10 +165,12 @@ Do this before going online, because mistakes are easier to see here.
 3. Sign in as administrator. Open **Admin → Settings** and set commission, delivery fees, VAT, support contacts, bank details and policies.
 4. Go through one full round with test accounts:
    - [ ] register, verify the email, reset a password
-   - [ ] a seller applies, uploads a document and you verify them
+   - [ ] a seller applies, uploads a document and submits; it appears in **Admin → Vendor verification → Waiting for decision**, and you verify them
+   - [ ] that seller uses the **Buyer | Seller** switch without signing out, and can still buy
    - [ ] the seller adds a product with a picture and you approve it
    - [ ] a customer orders it with cash on delivery, and the seller delivers it
    - [ ] a customer posts a requirement, a seller quotes and the customer awards it
+   - [ ] a seller publishes a bulk deal, a buyer makes an offer, they agree and the buyer checks out
    - [ ] a coupon, a homepage banner and a seller advertisement
 5. **Data check:** in Render choose **Manual Deploy → Restart service** and confirm that the order and the picture are still there.
 
@@ -198,13 +202,65 @@ Both are optional for a test site. Add the values in Render's environment variab
 - [ ] Strong administrator password, and 2-step verification on your Google, GitHub and Render accounts
 - [ ] The service-account key exists only in your private folder and in Render
 - [ ] An uptime monitor watches `/api/health`
+- [ ] Everything in [Part 8](#part-8-keep-the-database-and-backend-secure)
 - [ ] The rest of the [production checklist](DEPLOYMENT_GUIDE.md#10-production-checklist)
+
+## Part 8: Keep the database and backend secure
+
+### What Byapari already does
+
+You do not need to build these; check that the settings below keep them switched on.
+
+| Protection | How it works |
+|---|---|
+| No direct database access | Firestore and Storage rules deny every browser request (`allow read, write: if false`). All data goes through the server, which checks who you are, your role and what you own |
+| Server decides prices and totals | Cart, order, bid, bulk-offer and commission amounts are worked out on the server; prices sent from a browser are ignored |
+| Payment checked with the gateway | An order is marked paid only after the server confirms it with eSewa or Khalti, never because the browser says so |
+| Sign-in | Firebase checks passwords and email verification. The server checks every token and refuses revoked ones |
+| Too many requests | Each IP address may make up to 600 API requests a minute, and 30 sign-in attempts per 15 minutes |
+| Browser safety headers | In production: strict security headers and a content security policy, and only your own `APP_URL` may call the API |
+| Uploads | Only PDF, PNG, JPEG, WEBP, XLSX and DOCX, checked by their content, up to `MAX_UPLOAD_MB` (10 MB); files are downloaded through the server, which checks who may see them |
+| Unsafe start-up refused | In production the server refuses to start with demo data or a weak secret |
+| Audit trail | Approvals, status changes, role changes and money actions are recorded with who did them |
+
+### What you must do
+
+1. **Guard the service-account key.** It must exist only in your private folder and in Render's environment variables. Never commit it; `server\.env` and `data\` are already ignored by Git. If it may have leaked, delete it in **Firebase → Project settings → Service accounts**, make a new one and update Render.
+2. **Upload and check the rules.** After step 5 of Part 2, open **Firestore Database → Rules** and **Storage → Rules** in Firebase and confirm both show `allow read, write: if false;`. Run the deploy command again whenever `firestore.rules` or `storage.rules` change.
+3. **Turn on backups.**
+   - In the [Google Cloud console](https://console.cloud.google.com/firestore), open the database → **Disaster recovery**: create a **daily backup schedule** (keep at least 7 days) and turn on **point-in-time recovery**, which lets you go back to any minute of the last 7 days.
+   - In **Cloud Storage → Buckets**, open your bucket and check that **soft delete** is on, so deleted pictures and documents can be brought back.
+   - **Practise a restore once** into a test database before you need it.
+4. **Lock down the accounts that control everything.**
+   - Turn on 2-step verification for your Google, GitHub and Render accounts.
+   - In **Google Cloud → IAM**, give the Owner role to as few people as possible (ideally 1 or 2).
+   - In Byapari, give **Super Admin** to as few people as possible; staff get **Admin** or a narrower role.
+   - In **Firebase → Authentication → Settings**, turn on **email enumeration protection** and a **password policy** if your console offers them.
+5. **Run exactly one server instance.** Background jobs (bid deadlines, payment checks, emails) and the request limits run inside the server. Two instances would run every job twice. Set the number of instances to 1, with no automatic scaling.
+6. **Watch it.**
+   - An uptime monitor (for example UptimeRobot or Better Stack) checks `https://<your-site>/api/health` every 5 minutes and emails you if it fails.
+   - Keep the Firebase **budget alert** from Part 1, and look at **Firestore → Usage** weekly at first.
+   - Read Render's **Logs** after every update.
+7. **Keep it updated.** Every month run `npm audit` and update packages on your computer, then `npm run typecheck` and `npm test` before you push.
+8. **Optional: a key with fewer powers** (not yet tried with Byapari, so test it on a test project first). Instead of the default Firebase key, create a service account in **Google Cloud → IAM → Service accounts** with only these roles: **Cloud Datastore User**, **Storage Object Admin** and **Firebase Authentication Viewer**. Make a key for it and use that in Render. If sign-in or uploads then fail with "permission denied", go back to the default key.
+
+### Known limits (be honest with yourself)
+
+These are listed in [SECURITY.md](SECURITY.md) and are not fixed yet:
+
+- The sign-in session is kept in the browser's local storage, so a cross-site-scripting bug could steal it.
+- There is no two-step sign-in inside Byapari for administrators.
+- Uploaded files are not scanned for viruses.
+- No independent security test (penetration test) has been done. Have one before real customers and real money.
+- The terms, privacy and returns texts are placeholders until a lawyer reviews them.
+
+No system is completely secure. These steps make attacks much harder and let you recover if something goes wrong.
 
 ## Updating the site later
 
 1. Test on your own computer, then run `npm run typecheck` and `npm test`.
 2. Push to `main`. Render builds and restarts by itself. If the build fails, the old version keeps running.
-3. Check `/api/health` for the new version number.
+3. Check that `/api/health` answers `"ok":true`. (Its version number comes from `package.json`, which still says `0.0.3` in release v0.0.4.)
 4. **If the new version is bad:** in Render choose **Events**, pick the last good deploy and **Rollback**.
 
 ## Plan B: without Firebase

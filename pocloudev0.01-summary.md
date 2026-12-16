@@ -89,6 +89,8 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
     - A suspended seller keeps the dashboard to finish orders, but cannot publish.
     - Start-up migration gives older seller accounts the buyer role.
 
+- **15 Dec 2026, after v0.0.4:** seller onboarding fixes. The owner could not see the new features because an old v0.0.3 copy (Desktop\bypari v.3) was still serving ports 4000 and 5173. New applications stayed drafts because submitting needs a verified email and SMTP is not configured locally; the application page now has a 4-step checklist with a verification link, Vendor verification opens on "Waiting for decision", and a Buyer | Seller switch was added to the top bar. A new test proves a new account can be approved, list a product and submit a quotation. 160/160 tests pass. Not committed at the time of writing.
+
 ## 3. Current status (honest)
 
 | Area | Status |
