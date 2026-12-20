@@ -1,6 +1,6 @@
 # Put Byapari online for free, for testing
 
-For v0.0.4. Two free ways to let other people try Byapari from their own phone or computer. Neither is for real customers or real money: use [CLOUD_GUIDE.md](CLOUD_GUIDE.md) for that.
+For v4. Two free ways to let other people try Byapari from their own phone or computer. Neither is for real customers or real money: use [CLOUD_GUIDE.md](CLOUD_GUIDE.md) for that.
 
 > **What "test site" means here.** These sites run with **demo data**. The demo accounts share a password that is published in the project's code, so anyone with the link can sign in as the demo administrator. Never put real customer details, real business documents or real passwords into a test site.
 
@@ -18,7 +18,7 @@ For v0.0.4. Two free ways to let other people try Byapari from their own phone o
 
 **Why new accounts cannot verify their email on Render's free plan:** Byapari sends email over SMTP, and Render's free plan blocks outgoing SMTP. In production mode the on-screen verification link is also hidden. New accounts can still shop, but cannot apply as a seller, quote or post requirements until their email is verified. Test those with the **demo accounts**, or use Way 2.
 
-**Why not Firebase for free?** Firebase's free (Spark) plan no longer includes file storage: Firebase now needs the paid Blaze plan, with a card, before any file can be stored. Without it, product pictures and seller documents cannot be uploaded. Byapari's Firebase mode has also never been tried against a real Firebase project. Leave Firebase for the real launch in [CLOUD_GUIDE.md](CLOUD_GUIDE.md).
+**Why not Firebase for free?** Firebase's free (Spark) plan no longer includes file storage: Firebase now needs the paid Blaze plan, with a card, before any file can be stored. Without it, product pictures and seller documents cannot be uploaded. Byapari's Firebase mode has also only had a first connection test so far. Leave Firebase for the real launch in [CLOUD_GUIDE.md](CLOUD_GUIDE.md).
 
 ## Way 1: Render free plan
 
@@ -68,7 +68,7 @@ Do **not** add any `FIREBASE_` values: without them Byapari keeps its data in a 
 
 ### Step 3: Check it
 
-1. Open `https://<your-name>.onrender.com/api/health`. It should show `"ok":true` and `"dataMode":"local"`. It also shows the version number, for example `0.0.5`.
+1. Open `https://<your-name>.onrender.com/api/health`. It should show `"ok":true` and `"dataMode":"local"`. It also shows the version number, for example `4.0.0`.
 2. Open the site. The sign-in page shows **demo sign-in** buttons for each role.
 3. Try, with the demo accounts:
    - [ ] a customer buys with Cash on Delivery

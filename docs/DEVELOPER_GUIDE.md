@@ -1,6 +1,6 @@
 # Byapari developer guide
 
-For developers joining the project. Software release **v0.0.4** (development, alpha). It is **not production-ready**: see [What is not finished](#what-is-not-finished).
+For developers joining the project. Software release **v4** (4.0.0, the version after v0.0.5) (development, alpha). It is **not production-ready**: see [What is not finished](#what-is-not-finished).
 
 Byapari is a Nepal marketplace with four parts that share one account system:
 
@@ -29,7 +29,7 @@ npm run dev
 
 ### Demo accounts
 
-The sign-in page has a one-click button for each. To type them in instead, every demo account uses the same password, the `DEMO_PASSWORD` constant in `server/src/seed/seed.ts`. They exist only in demo data, never in a real database.
+The sign-in page has one-click buttons for 8 of these accounts. Type in the others. Every demo account uses the same password, the `DEMO_PASSWORD` constant in `server/src/seed/seed.ts`. They exist only in demo data, never in a real database.
 
 | Email | Role | Use it to test |
 |---|---|---|
@@ -52,6 +52,8 @@ The sign-in page has a one-click button for each. To type them in instead, every
 | `vendor_annapurna@byapari.test` | Seller, **waiting for verification** | Annapurna Electronics: test the admin's verify and reject steps |
 
 All seller accounts can also buy, using the **Buyer | Seller** switch in the top bar.
+
+Demo accounts work only in local mode. If `server/.env` has Firebase values, set `DATA_MODE=local` and `AUTH_MODE=local` there to use them, or set both to `firebase` to use Firebase, then restart.
 
 No `.env` file is needed for local work. To change settings, copy `.env.example` to `server\.env`. Never commit `.env` files.
 
@@ -166,7 +168,7 @@ Run **one server instance only**: background jobs (bid deadlines, payment checks
 
 ## 8. What is not finished
 
-- **Firebase mode** is written and unit-tested but has never run against a real Firebase project.
+- **Firebase mode** is written. The server has started and read data against a real Firebase test project, but registration, sign-in, uploads and the rules deployment have not been tested there.
 - **eSewa and Khalti** are implemented with server-side verification but have not been tested with merchant accounts. Fonepay and cards are not implemented.
 - **Email (SMTP)** has not been tested with a real provider.
 - Sign-in token is stored in `localStorage` (planned: httpOnly cookies). No MFA for staff. No virus scanning of uploads.

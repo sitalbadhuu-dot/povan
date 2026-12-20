@@ -1,8 +1,8 @@
 # Put Byapari online, step by step
 
-For v0.0.4. No earlier cloud experience is needed. Commands are for Windows PowerShell, run in the project folder.
+For v4. No earlier cloud experience is needed. Commands are for Windows PowerShell, run in the project folder.
 
-> **Please read first.** v0.0.4 is a development (alpha) release. Use this guide to put up a **test site**. Firebase mode is written and its sign-in connection was checked with a fake key, but it has **never been run against a real Firebase project**, and eSewa, Khalti and email have never been tested with real accounts. Do not take real customers or real money until the [checklist](#part-7-before-real-customers) and [Part 8](#part-8-keep-the-database-and-backend-secure) are finished.
+> **Please read first.** v4 is a development (alpha) release. Use this guide to put up a **test site**. Firebase mode is written and the server has connected to a real Firebase test project, but **registration, sign-in and uploads on Firebase have not been tested**, and eSewa, Khalti and email have never been tested with real accounts. Do not take real customers or real money until the [checklist](#part-7-before-real-customers) and [Part 8](#part-8-keep-the-database-and-backend-secure) are finished.
 >
 > **Render builds what is on GitHub.** Commit and push your latest work before Part 3, or the site will run an older version.
 

@@ -2,7 +2,18 @@
 
 All notable changes to Byapari are recorded here. Versions follow [Semantic Versioning](https://semver.org). Releases before 1.0.0 are development releases and may change without notice.
 
-## Unreleased - Easier seller onboarding
+## 4.0.0 (v4) - 2026-12-20 - Version naming and local testing notes
+
+The owner chose the name v4 for the version after 0.0.5. It is still a development (alpha) release and **not production-ready**; the number does not mean that Firebase uploads and sign-in, eSewa, Khalti or email have been tested. There are no application code changes since 0.0.5.
+
+### Changed
+- Version set to 4.0.0 in `package.json` (root, server, web) and `package-lock.json`; `/api/health` reports it.
+- Developer guide: how to switch between local demo mode and Firebase with `DATA_MODE` and `AUTH_MODE`, and a corrected note on the one-click demo buttons.
+
+### Checked
+- First connection to a real Firebase test project: the server starts and reads from Firestore. Registration, sign-in and uploads on Firebase are not tested yet.
+
+## 0.0.5 - 2026-12-16 - Easier seller onboarding
 
 ### Added
 - Version numbers in `package.json` (root, server, web) and `package-lock.json` set to 0.0.5, so `/api/health` reports the right version. Guides no longer mention the old 0.0.3 number.

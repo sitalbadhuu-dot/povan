@@ -1,6 +1,6 @@
 # Byapari
 
-**Version 0.0.4:** development (alpha) release. Not production-ready; see [Roadmap](#roadmap).
+**Version 4.0.0 (v4):** development (alpha) release. Not production-ready; see [Roadmap](#roadmap).
 
 Byapari is a Nepal-focused platform that combines two separate ways of buying:
 
