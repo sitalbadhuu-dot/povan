@@ -1,11 +1,12 @@
-import { useEffect, useState, type MouseEvent } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { BadgeCheck, GitCompare, Heart, MessageCircleQuestion, RotateCcw, ShieldCheck, Truck } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, money } from '../../lib/format';
-import { addToCompare, finalPrice, ProductCard, ProductImage, Stars, trackRecentlyViewed } from '../../components/product';
+import { addToCompare, finalPrice, ProductCard, Stars, trackRecentlyViewed } from '../../components/product';
+import { Gallery } from '../../components/gallery';
 import { PromoSlot } from '../../components/promo';
 import { BulkDealBox } from '../../components/bulk';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Select, Spinner, Tabs, Textarea, useToast } from '../../components/ui';
@@ -13,22 +14,6 @@ import type { Brand, Category, Product, ProductQuestion, PublicUser, Review } fr
 import { tierUnitPrice } from '@shared/calc';
 
 interface Detail { product: Product; vendor: { id: string; businessName: string; slug: string; rating: number; yearsInBusiness: number; status: string } | null; reviews: Review[]; related: Product[]; brand: Brand | null; category: Category | null; questions?: ProductQuestion[] }
-
-/** Image gallery with hover zoom (desktop) and thumbnails. Falls back to the category illustration. */
-function Gallery({ p }: { p: Product }) {
-  const [i, setI] = useState(0);
-  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
-  const img = p.images[i];
-  const move = (e: MouseEvent<HTMLDivElement>) => { const r = e.currentTarget.getBoundingClientRect(); setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 }); };
-  return (
-    <div>
-      <div className="relative overflow-hidden rounded-2xl bg-white" onMouseMove={img ? move : undefined} onMouseLeave={() => setZoom(null)}>
-        {img ? <img src={img} alt={p.name} className="aspect-square w-full object-contain" style={zoom ? { transform: 'scale(2)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined} /> : <ProductImage product={p} className="aspect-square w-full" large />}
-      </div>
-      {p.images.length > 1 && <div className="mt-3 flex gap-2 overflow-x-auto">{p.images.map((src, k) => <button key={src} onClick={() => setI(k)} aria-label={`Image ${k + 1}`} className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${k === i ? 'border-brand-600' : 'border-transparent'}`}><img src={src} alt="" className="h-full w-full object-cover" /></button>)}</div>}
-    </div>
-  );
-}
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -67,12 +52,12 @@ export default function ProductDetail() {
     <div className="wrap py-8">
       <nav className="mb-4 text-sm text-slate-500"><Link to="/shop" className="hover:text-navy-900">Shop</Link> / {category && <Link to={`/shop?category=${category.id}`} className="hover:text-navy-900">{category.name}</Link>} / <span className="text-slate-700">{p.name}</span></nav>
       <div className="grid gap-8 lg:grid-cols-2">
-        <Gallery p={p} />
+        <Gallery key={p.id} p={p} />
         <div>
           <div className="flex flex-wrap items-center gap-2">{brand && <Badge color="navy">{brand.name}</Badge>}<span className="text-xs text-slate-500">SKU {p.sku}</span></div>
           <h1 className="mt-2 text-[clamp(30px,3.4vw,44px)] font-bold text-navy-900">{p.name}</h1>
           <div className="mt-2"><Stars value={p.rating} count={p.ratingCount} /></div>
-          <div className="mt-4 flex items-baseline gap-3">
+          <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 whitespace-nowrap">
             <span className="num text-[38px] leading-none font-bold text-navy-900">{money(price)}</span>
             {p.discountPercent > 0 && <><span className="text-slate-400 line-through">{money(p.price + (v?.priceDelta ?? 0))}</span><Badge color="red">Save {p.discountPercent}%</Badge></>}
             {price < base && <Badge color="blue">Bulk price for {qtyEff}+</Badge>}

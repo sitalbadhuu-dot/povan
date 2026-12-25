@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Check, ImagePlus, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { api, qs, uploadFile } from '../../lib/api';
+import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
+import { api, qs } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { money } from '../../lib/format';
 import { Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, PageHeader, Pagination, Select, Spinner, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { PhotoPicker } from '../../components/gallery';
+import { ProductImage } from '../../components/product';
 import { FeeNotice } from '../../components/fees';
 import { useAuth } from '../../lib/auth';
 import type { Brand, Category, Paginated, Product, Vendor } from '@shared/types';
@@ -17,6 +19,7 @@ export function ProductEditor({ product, open, onClose, onSaved }: { product: Pr
   const [f, setF] = useState(blank);
   const [specText, setSpecText] = useState('');
   const act = useAction();
+  const [uploading, setUploading] = useState(false);
   const toast = useToast();
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const key = product?.id ?? 'new';
@@ -28,7 +31,7 @@ export function ProductEditor({ product, open, onClose, onSaved }: { product: Pr
   const fe = act.fieldErrors;
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setF({ ...f, [k]: ['price', 'discountPercent', 'taxPercent', 'stock', 'minOrderQty', 'weightKg'].includes(k) ? Number(e.target.value) : e.target.value });
   return (
-    <Modal open={open} onClose={() => { setLoadedFor(null); onClose(); }} wide title={product ? `Edit ${product.name}` : 'Add product'} footer={<><Button variant="secondary" onClick={() => { setLoadedFor(null); onClose(); }}>Cancel</Button><Button busy={act.busy} onClick={async () => {
+    <Modal open={open} onClose={() => { setLoadedFor(null); onClose(); }} wide title={product ? `Edit ${product.name}` : 'Add product'} footer={<><Button variant="secondary" onClick={() => { setLoadedFor(null); onClose(); }}>Cancel</Button><Button busy={act.busy || uploading} onClick={async () => {
       const body = { ...f, brandId: f.brandId || undefined, model: f.model || undefined, manufacturer: f.manufacturer || undefined, priceTiers: f.priceTiers.filter((t) => t.minQty > 1 && t.unitPrice > 0), specifications: specText.split('\n').map((l) => l.split(':')).filter((p) => p[0]?.trim()).map(([k, ...v]) => ({ key: k.trim(), value: v.join(':').trim() })) };
       const ok = await act.run(() => (product ? api.put(`/products/${product.id}`, body) : api.post('/products', body)));
       if (ok) { toast((ok as Product).status === 'PENDING_REVIEW' ? 'Saved. The listing is waiting for admin approval.' : 'Product saved'); setLoadedFor(null); onSaved(); }
@@ -64,11 +67,7 @@ export function ProductEditor({ product, open, onClose, onSaved }: { product: Pr
           </div>
         </div>
         <div className="md:col-span-2">
-          <span className="label">Images (up to 10, shown in the product gallery)</span>
-          <div className="flex flex-wrap gap-2">
-            {f.images.map((src) => <div key={src} className="relative h-20 w-20 overflow-hidden rounded-lg border"><img src={src} alt="" className="h-full w-full object-cover" /><button aria-label="Remove image" className="absolute top-0.5 right-0.5 rounded-full bg-white/90 p-0.5" onClick={() => setF({ ...f, images: f.images.filter((x) => x !== src) })}><X className="h-3 w-3" /></button></div>)}
-            {f.images.length < 10 && <label className="grid h-20 w-20 cursor-pointer place-items-center rounded-lg border-2 border-dashed border-slate-300 text-slate-400 hover:border-brand-500"><ImagePlus className="h-5 w-5" /><input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={async (e) => { const file = e.target.files?.[0]; if (!file) return; const up = await act.run(() => uploadFile(file, 'PUBLIC')); if (up) setF((x) => ({ ...x, images: [...x.images, `/api/files/${up.id}`] })); e.target.value = ''; }} /></label>}
-          </div>
+          <PhotoPicker images={f.images} onChange={(update) => setF((x) => ({ ...x, images: update(x.images) }))} onBusy={setUploading} />
         </div>
         <Field label="Description" className="md:col-span-2"><Textarea value={f.description} onChange={set('description')} /></Field>
         <Field label="Specifications" hint="One per line, e.g. RAM: 16GB" className="md:col-span-2"><Textarea value={specText} onChange={(e) => setSpecText(e.target.value)} /></Field>
@@ -105,7 +104,7 @@ export function ProductsTable({ mine, adding }: { mine: boolean; adding?: boolea
             <thead><tr><th>Product</th><th>SKU</th>{!mine && <th>Vendor</th>}<th className="text-right">Price</th><th>Stock</th><th>Sold</th><th>Status</th><th /></tr></thead>
             <tbody>{data.items.map((p) => (
               <tr key={p.id}>
-                <td><Link to={`/product/${p.slug}`} className="font-medium text-navy-900 hover:text-brand-700">{p.name}</Link></td>
+                <td><Link to={`/product/${p.slug}`} className="flex min-w-56 items-center gap-3 font-medium text-navy-900 hover:text-brand-700"><ProductImage product={p} className="h-12 w-[60px] shrink-0 rounded-lg" />{p.name}</Link></td>
                 <td className="text-xs">{p.sku}</td>
                 {!mine && <td className="text-xs">{p.vendorName}</td>}
                 <td className="text-right">{money(p.price)}{p.discountPercent > 0 && <div className="text-xs text-emerald-700">-{p.discountPercent}%</div>}</td>

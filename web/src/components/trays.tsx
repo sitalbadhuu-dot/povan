@@ -104,7 +104,7 @@ function QuotesPanel() {
   return (
     <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-10">
       <section className="relative overflow-hidden rounded-2xl p-8 pb-24" style={{ background: 'var(--sky, var(--main))', color: 'var(--hero-ink, #fff)' }}>
-        <div className="hero-scene hills" aria-hidden />
+        <div className="hero-scene" aria-hidden />
         <div className="relative">
           <h2 className="text-[32px] leading-tight font-bold">Buying in bulk? Get quotes</h2>
           <ol className="mt-6 mb-7 flex items-start">

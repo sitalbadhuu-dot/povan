@@ -49,6 +49,13 @@ export function standardCategories(stamp: { createdAt: string; updatedAt: string
   return cats;
 }
 
+/** SKU: photo name and how many. Files are web/public/img/products/<name>-<n>.webp, best one first. */
+const PHOTOS: Record<string, [string, number]> = {
+  'DL-5440-I5': ['latitude', 4], 'LN-E14G5': ['thinkpad', 2], 'DL-OPT7010': ['optiplex', 2], 'HP-PB440G10': ['probook', 3], 'CN-MF264DW': ['canon', 3], 'HP-M404DN': ['laserjet', 2], 'AS-VB15-OLED': ['vivobook', 2], 'AP-MBA-M3': ['macbook', 4],
+  'LN-IPS3': ['ideapad', 2], 'TP-SG1024D': ['switch', 3], 'TP-EAP225': ['accesspoint', 3], 'GJ-MESH-01': ['chair', 3], 'GJ-DESK-160': ['desk', 3], 'DL-A4-80': ['paper', 3], 'DL-STPL': ['stapler', 2], 'DL-P2423H': ['monitor', 2],
+};
+export const demoPhotos = (sku: string) => Array.from({ length: PHOTOS[sku]?.[1] ?? 0 }, (_, i) => `/img/products/${PHOTOS[sku][0]}-${i + 1}.webp`);
+
 export async function seedDemo() {
   const s = db();
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
@@ -124,7 +131,7 @@ export async function seedDemo() {
   ];
   const products: Product[] = pdefs.map(([vk, name, cat, brand, sku, price, disc, stock, warranty, spec], i) => ({
     id: `p_${sku.toLowerCase().replace(/\W/g, '')}`, vendorId: `v_${vk}`, name, slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`, sku, description: `${name}. Genuine product with official warranty, supplied by a verified vendor. Suitable for offices, schools and enterprises.`,
-    brandId: brand, manufacturer: brands.find((b) => b.id === brand)?.name, categoryId: cat, images: [], specifications: spec.map(([key, value]) => ({ key, value })), variants: [], unit: 'pcs', price, discountPercent: disc, taxPercent: 13, stock,
+    brandId: brand, manufacturer: brands.find((b) => b.id === brand)?.name, categoryId: cat, images: demoPhotos(sku), specifications: spec.map(([key, value]) => ({ key, value })), variants: [], unit: 'pcs', price, discountPercent: disc, taxPercent: 13, stock,
     warranty, returnPolicy: '7-day replacement for manufacturing defects', shippingInfo: 'Delivered in 2–4 business days inside Kathmandu Valley', status: stock === 0 ? 'OUT_OF_STOCK' : 'ACTIVE', featured: i % 3 === 0, rating: [4.6, 4.4, 4.2, 4.5, 4.3, 4.0, 4.1, 4.8, 3.9, 4.4, 4.6, 4.7, 4.2, 4.5, 4.0, 4.3][i], ratingCount: 5 + ((i * 7) % 40), soldCount: 10 + ((i * 13) % 90), ...base(iso(-24 * (30 - i))),
   }));
   const tiers: Record<string, Pick<Product, 'priceTiers' | 'minOrderQty'>> = {
@@ -134,7 +141,7 @@ export async function seedDemo() {
     p_dlstpl: { minOrderQty: 2 },
   };
   for (const p of products) Object.assign(p, tiers[p.id] ?? {});
-  products.push({ ...products[1], id: 'p_pending_demo', name: 'Lenovo ThinkCentre Neo 50s (awaiting approval)', slug: 'lenovo-thinkcentre-neo-50s', sku: 'LN-NEO50S', vendorId: 'v_digitalbazaar', price: 79000, discountPercent: 0, stock: 10, featured: false, rating: 0, ratingCount: 0, soldCount: 0, status: 'PENDING_REVIEW', ...base(iso(-5)) });
+  products.push({ ...products[1], id: 'p_pending_demo', images: [], name: 'Lenovo ThinkCentre Neo 50s (awaiting approval)', slug: 'lenovo-thinkcentre-neo-50s', sku: 'LN-NEO50S', vendorId: 'v_digitalbazaar', price: 79000, discountPercent: 0, stock: 10, featured: false, rating: 0, ratingCount: 0, soldCount: 0, status: 'PENDING_REVIEW', ...base(iso(-5)) });
   const coupons: Coupon[] = [{ id: 'cp_welcome', code: 'WELCOME10', type: 'PERCENT', value: 10, minSubtotal: 2000, active: true, ...base() }, { id: 'cp_office', code: 'OFFICE500', type: 'FIXED', value: 500, minSubtotal: 10000, active: true, ...base() }];
 
   for (const x of users) await s.set('users', x);

@@ -15,7 +15,7 @@ export function DoorLayout() {
   const mail = config?.support?.email;
   return (
     <div className="door">
-      <div className="hero-scene hills" aria-hidden />
+      <div className="hero-scene" aria-hidden />
       <header className="wrap relative py-5"><Logo light /></header>
       <main className="relative flex-1"><Outlet /></main>
       <footer className="relative bg-navy-950 text-foot"><div className="wrap flex flex-wrap items-center gap-x-6 gap-y-1 py-4 text-sm">

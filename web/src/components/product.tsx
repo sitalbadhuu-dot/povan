@@ -8,19 +8,13 @@ import { useAuth } from '../lib/auth';
 import { categoryIcon } from './categoryIcons';
 import { cx, Badge, useToast } from './ui';
 
-/** Drawings for the demonstration products, which have no photos. Real products show their own photo or a category icon. */
-const SAMPLE_ART: Record<string, string> = {
-  p_dl5440i5: 'laptop-latitude', p_lne14g5: 'laptop-thinkpad', p_dlopt7010: 'desktop', p_hppb440g10: 'laptop-probook', p_cnmf264dw: 'printer-mfp', p_hpm404dn: 'printer-laser', p_asvb15oled: 'laptop-vivobook', p_apmbam3: 'laptop-macbook',
-  p_lnips3: 'laptop-ideapad', p_tpsg1024d: 'switch', p_tpeap225: 'access-point', p_gjmesh01: 'chair', p_gjdesk160: 'desk', p_dla480: 'paper', p_dlstpl: 'stapler', p_dlp2423h: 'monitor',
-};
 const TINTS = ['tint-lap', 'tint-furn', 'tint-net', 'tint-print', 'tint-paper'];
 const TINT: Record<string, string> = { c_laptops: 'tint-lap', c_electronics: 'tint-lap', c_network: 'tint-net', c_printers: 'tint-print', c_furniture: 'tint-furn', c_stationery: 'tint-paper' };
 const tintFor = (key: string) => TINT[key] ?? TINTS[key.split('').reduce((s, c) => s + c.charCodeAt(0), 0) % TINTS.length];
 
+/** The main photo, or the category picture for a product without photos. */
 export function ProductImage({ product, className, large }: { product: Pick<Product, 'id' | 'images' | 'categoryId' | 'name' | 'manufacturer'>; className?: string; large?: boolean }) {
   if (product.images?.[0]) return <img src={product.images[0]} alt={product.name} className={cx('object-cover', className)} loading="lazy" />;
-  const art = SAMPLE_ART[product.id];
-  if (art) return <span className={cx('block overflow-hidden', tintFor(product.categoryId || 'c_laptops'), className)}><img src={`/img/products/${art}.svg`} alt={product.name} loading="lazy" className="h-full w-full object-contain p-[9%]" /></span>;
   const Icon = categoryIcon(product.categoryId);
   return (
     <div className={cx('relative flex flex-col items-center justify-center', tintFor(product.categoryId), className)} role="img" aria-label={product.name}>
@@ -68,6 +62,7 @@ export function ProductCard({ p, onWish, wished, onCompare }: { p: Product & { v
   const loc = useLocation();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const [peek, setPeek] = useState(false);
   const signIn = () => nav(`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`);
   const saved = wished ?? Boolean(user?.wishlist.includes(p.id));
   const wish = onWish ?? (async () => {
@@ -88,9 +83,11 @@ export function ProductCard({ p, onWish, wished, onCompare }: { p: Product & { v
   const price = finalPrice(p);
   const tier = p.priceTiers?.[0];
   return (
-    <article className="group relative flex h-full flex-col">
-      <Link to={`/product/${p.slug}`} tabIndex={-1} aria-hidden className="block overflow-hidden rounded-[14px]">
+    <article className="group relative flex h-full flex-col" onPointerEnter={(e) => e.pointerType === 'mouse' && setPeek(true)}>
+      <Link to={`/product/${p.slug}`} tabIndex={-1} aria-hidden className="relative block overflow-hidden rounded-[14px]">
         <ProductImage product={p} className="aspect-[4/3.2] w-full transition duration-300 group-hover:scale-[1.03]" />
+        {/* The second photo is only fetched once the mouse is on the card. */}
+        {peek && p.images?.[1] && <img src={p.images[1]} alt="" className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-300 group-hover:opacity-100" />}
       </Link>
       <div className="pointer-events-none absolute top-3 left-3 flex max-w-[calc(100%-4.5rem)] flex-wrap gap-1">
         {p.discountPercent > 0 && <span className="rounded-[7px] bg-accent-600 px-2.5 pt-0.5 font-head text-[15px] font-semibold text-on-accent">{p.discountPercent}% off</span>}
