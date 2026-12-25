@@ -151,13 +151,15 @@
   .hero-photo { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; --hero-ink: #fff; --hero-soft: #eef3f7; }
   .hero-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .hero-photo::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--deep) 92%, transparent), color-mix(in srgb, var(--deep) 68%, transparent) 50%, color-mix(in srgb, var(--deep) 22%, transparent)); }
-  .hero-top { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / 1.35fr 1fr; gap: 12px; aspect-ratio: 1.5; }
-  .hero-top li:first-child { grid-row: span 2; }
-  .hero-top a { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 14px; box-shadow: 0 10px 30px rgb(0 0 0 / .3); }
-  .hero-top img { width: 100%; height: 100%; object-fit: cover; transition: scale .3s; }
-  .hero-top a:hover img { scale: 1.04; }
-  .hero-top a > span { position: absolute; inset: auto 0 0; padding: 44px 14px 12px; background: linear-gradient(transparent, rgb(0 0 0 / .82)); line-height: 1.25; }
-  .hero-top b { font-weight: 600; }
+  /* Trending products on the first slide: small and see-through, so the shop picture stays the main thing */
+  .hero-trend { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .hero-trend a { display: flex; align-items: center; gap: 12px; padding: 7px; border-radius: 12px; background: rgb(10 18 28 / .68); font-size: 14px; line-height: 1.35; transition: background .2s; }
+  .hero-trend a:hover { background: rgb(10 18 28 / .85); }
+  .hero-trend img { width: 46px; height: 46px; flex: none; border-radius: 8px; object-fit: cover; }
+  /* A row of cards that slides. On phones it runs to the edge of the screen, so the next card is seen to continue. */
+  .slide-row { display: grid; grid-auto-flow: column; gap: 22px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; padding-block: 4px 8px; }
+  .slide-row > * { scroll-snap-align: start; }
+  @media (max-width: 767px) { .slide-row { gap: 14px; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; } }
   .hero-slide { position: relative; grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; transition: opacity .6s, visibility 0s .6s; }
   .hero-slide[data-on="true"] { visibility: visible; opacity: 1; transition: opacity .6s; }
   /* The drawn hills behind the sign-in pages and the quotations tray */
@@ -192,12 +194,9 @@
   .hero-text { min-height: 0; padding-bottom: 84px; }
   .hero-scene { background-size: auto 440px; }
   .hero-photo::before { background: linear-gradient(color-mix(in srgb, var(--deep) 86%, transparent), color-mix(in srgb, var(--deep) 66%, transparent)); }
-  .hero-top { aspect-ratio: 1.7; max-width: 640px; }
 }
 @media (max-width: 767px) {
   .hero-scene { background-size: auto 370px; }
-  .hero-top { aspect-ratio: 1.25; gap: 8px; font-size: 14px; }
-  .hero-top a > span { padding: 32px 10px 9px; }
   .hero .btn-big { padding-inline: 18px; }
   .hero-lead { font-size: 18px; }
   .sheet { box-shadow: none; }

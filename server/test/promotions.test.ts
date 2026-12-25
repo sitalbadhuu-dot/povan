@@ -321,6 +321,13 @@ describe('homepage section builder', () => {
   const types = async () => (await home()).sections.map((s) => s.id);
   const save = (version: number, sections: unknown) => api(A).put('/api/admin/home-layout', { version, sections });
 
+  it('starts product sections as one sliding row and leaves the rest as they were', () => {
+    const layout = (id: string) => DEFAULT_SECTIONS.find((s) => s.id === id)!.layout;
+    for (const id of ['best', 'new', 'offers', 'featured', 'sponsored-products', 'recent']) expect(layout(id), id).toBe('CAROUSEL');
+    for (const id of ['categories', 'suppliers', 'brands']) expect(layout(id), id).toBe('GRID');
+    expect(newSection('CUSTOM_CONTENT', 'x').layout).toBe('TEXT');
+  });
+
   it('keeps drafts private until published, and reorders, disables and removes sections', async () => {
     const start = await types();
     expect(start).toEqual(DEFAULT_SECTIONS.map((s) => s.id));

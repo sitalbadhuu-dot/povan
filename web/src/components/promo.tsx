@@ -1,6 +1,6 @@
 // Sponsored advertisements and homepage banners as visitors see them. The same components render the admin and seller
 // previews (inside <PreviewContext.Provider value>), where nothing is counted and nothing is clickable.
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, ChevronLeft, ChevronRight, MapPin, Star } from 'lucide-react';
 import { api, qs } from '../lib/api';
@@ -206,14 +206,33 @@ const COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'g
 const WIDE_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-2 lg:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4', 5: 'sm:grid-cols-2 lg:grid-cols-5', 6: 'sm:grid-cols-2 lg:grid-cols-6' };
 /** A grid, or a swipeable row with arrows. `wide` is for items that need a full row on phones. */
 export function Items({ columns, carousel, wide, children }: { columns: number; carousel?: boolean; wide?: boolean; children: ReactNode[] }) {
+  if (carousel) return <Row columns={columns} wide={wide}>{children}</Row>;
+  return <div className={cx('grid', wide ? 'gap-5' : 'gap-x-[22px] gap-y-[34px]', (wide ? WIDE_COLS : COLS)[columns])}>{children}</div>;
+}
+
+/** One row that slides left and right: with a finger on phones, with the arrows elsewhere. An arrow disappears at its end of the row. */
+function Row({ columns, wide, children }: { columns: number; wide?: boolean; children: ReactNode[] }) {
   const ref = useRef<HTMLDivElement>(null);
-  if (!carousel) return <div className={cx('grid', wide ? 'gap-5' : 'gap-x-[22px] gap-y-[34px]', (wide ? WIDE_COLS : COLS)[columns])}>{children}</div>;
-  const move = (dir: number) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.9, behavior: 'smooth' });
-  const arrow = 'absolute top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-200 bg-white p-2 text-navy-900 shadow-md hover:bg-slate-50';
+  const [more, setMore] = useState({ left: false, right: false });
+  const look = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const left = el.scrollLeft > 8, right = el.scrollLeft + el.clientWidth < el.scrollWidth - 8;
+    setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+  }, []);
+  useEffect(() => {
+    look();
+    const size = new ResizeObserver(look);
+    size.observe(ref.current!);
+    return () => size.disconnect();
+  }, [look, children.length]);
+  const move = (dir: number) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.9, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const arrow = 'absolute top-[38%] z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white text-navy-900 shadow-lg ring-1 ring-slate-200 transition hover:bg-navy-900 hover:text-white max-md:hidden';
   return (
     <div className="relative">
-      <div ref={ref} style={{ '--col': `calc((100% - ${(columns - 1)}rem) / ${columns})` } as React.CSSProperties} className={cx('grid snap-x snap-mandatory grid-flow-col gap-4 pt-1 overflow-x-auto pb-2 *:snap-start md:auto-cols-[31%] lg:auto-cols-[var(--col)]', wide ? 'auto-cols-[80%]' : 'auto-cols-[46%]')}>{children}</div>
-      {children.length > columns && <><button type="button" aria-label="Previous" onClick={() => move(-1)} className={cx(arrow, '-left-2')}><ChevronLeft className="h-4 w-4" /></button><button type="button" aria-label="Next" onClick={() => move(1)} className={cx(arrow, '-right-2')}><ChevronRight className="h-4 w-4" /></button></>}
+      <div ref={ref} onScroll={look} style={{ '--col': `calc((100% - ${(columns - 1) * 22}px) / ${columns})` } as React.CSSProperties} className={cx('slide-row md:auto-cols-[31%] lg:auto-cols-[var(--col)]', wide ? 'auto-cols-[80%]' : 'auto-cols-[62%] sm:auto-cols-[42%]')}>{children}</div>
+      {more.left && <button type="button" aria-label="Previous" onClick={() => move(-1)} className={cx(arrow, '-left-4')}><ChevronLeft className="h-5 w-5" /></button>}
+      {more.right && <button type="button" aria-label="Next" onClick={() => move(1)} className={cx(arrow, '-right-4')}><ChevronRight className="h-5 w-5" /></button>}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 // Renders the homepage from the layout an admin published. The section builder uses the same component for its preview.
-import { useContext, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, FileCheck2, FileText, Lock, MapPin, Pause, Play, Scale, Star, TrendingUp, Truck, Users } from 'lucide-react';
+import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, FileCheck2, Lock, MapPin, Pause, Play, Scale, Star, TrendingUp, Truck, Users } from 'lucide-react';
 import { useApi } from '../lib/hooks';
 import { useAuth } from '../lib/auth';
 import { money } from '../lib/format';
@@ -25,7 +25,7 @@ function PhotoSlide({ src, children }: { src: string; children: ReactNode }) {
 }
 /** The first slide: the shop, with the products selling best right now. */
 function ShopSlide() {
-  const { data, loading } = useApi<P[]>('/home/products', { remember: true });
+  const { data } = useApi<P[]>('/home/products', { remember: true });
   const top = data ?? [];
   return (
     <PhotoSlide src="/img/hero-store.webp">
@@ -34,10 +34,10 @@ function ShopSlide() {
         <p className="hero-lead">Laptops, furniture, supplies and more, delivered to your home or office.</p>
         <div className="flex flex-wrap gap-3"><Link to="/shop" className="btn btn-red btn-big">Shop products</Link><Link to="/bulk-deals" className="btn btn-glass btn-big">See bulk deals</Link></div>
       </div>
-      {(loading || top.length === 3) && (
-        <div className="mt-9 min-[1101px]:mt-0">
-          <p className="mb-3 flex w-fit items-center gap-2 rounded-full bg-navy-950/75 px-3.5 py-1.5 font-semibold"><TrendingUp className="h-5 w-5" />Trending now</p>
-          <ul className="hero-top">{loading ? [0, 1, 2].map((i) => <li key={i} className="bone bone-dark !rounded-[14px]" />) : top.map((p) => <li key={p.id}><Link to={`/product/${p.slug}`}><img src={p.images[0]} alt="" /><span><b className="line-clamp-2">{p.name}</b><span className="num">{money(finalPrice(p))}</span></span></Link></li>)}</ul>
+      {top.length === 3 && (
+        <div className="mt-10 min-w-0 min-[1101px]:mt-0 min-[1101px]:w-[300px] min-[1101px]:self-end min-[1101px]:justify-self-end">
+          <p className="mb-2 flex items-center gap-1.5 text-sm font-medium opacity-90"><TrendingUp className="h-4 w-4" />Trending now</p>
+          <ul className="hero-trend">{top.map((p) => <li key={p.id}><Link to={`/product/${p.slug}`}><img src={p.images[0]} alt="" /><span className="min-w-0"><span className="block truncate font-medium">{p.name}</span><span className="num block opacity-85">{money(finalPrice(p))}</span></span></Link></li>)}</ul>
         </div>
       )}
     </PhotoSlide>
@@ -114,11 +114,9 @@ function Hero({ banners, promos }: { banners: PublicBanner[]; promos: PublicProm
 
 function TrustStrip() {
   return (
-    <div className="border-b bg-white">
-      <ul className="wrap grid grid-cols-2 gap-x-7 gap-y-2 py-[18px] font-medium md:flex md:flex-wrap md:justify-between">
-        {([[BadgeCheck, 'Verified sellers and suppliers'], [Truck, 'Delivery across Nepal'], [Lock, 'Quotes stay sealed until opening'], [FileText, 'Every action recorded']] as const).map(([I, t]) => <li key={t} className="flex items-center gap-2.5"><I className="h-5 w-5 shrink-0 text-brand-600" />{t}</li>)}
-      </ul>
-    </div>
+    <ul className="wrap flex flex-wrap justify-center gap-x-3 gap-y-1 pt-4 text-xs text-muted sm:gap-x-9 sm:text-sm">
+      {([[BadgeCheck, 'Verified sellers'], [Truck, 'All of Nepal'], [Lock, 'Sealed quotes']] as const).map(([I, t]) => <li key={t} className="flex items-center gap-1.5"><I className="h-4 w-4 shrink-0" aria-hidden />{t}</li>)}
+    </ul>
   );
 }
 
@@ -212,7 +210,21 @@ function Cards({ s }: { s: PublicSection }) {
   );
 }
 
-const CAT_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'sm:grid-cols-2', 3: 'grid-cols-2 lg:grid-cols-3', 4: 'grid-cols-2 lg:grid-cols-4', 5: 'grid-cols-2 lg:grid-cols-5', 6: 'grid-cols-2 lg:grid-cols-6' };
+const CAT_COLS: Record<number, string> = { 1: '', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-2 lg:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4', 5: 'sm:grid-cols-2 lg:grid-cols-5', 6: 'sm:grid-cols-2 lg:grid-cols-6' };
+/** One category per row on phones, where the first ones are shown and the rest open on request. */
+function Categories({ s }: { s: PublicSection }) {
+  const FIRST = 6;
+  const [all, setAll] = useState(false);
+  const list = s.categories!;
+  return (
+    <Frame s={s}>
+      <ul className={cx('cats grid gap-x-10', CAT_COLS[cols(s)])}>
+        {list.map((c, i) => { const I = categoryIcon(c.id); return <li key={c.id} className={!all && i >= FIRST ? 'max-sm:hidden' : undefined}><Link to={`/shop?category=${c.id}`}><I className="h-6 w-6 shrink-0 text-brand-600" />{c.name}</Link></li>; })}
+      </ul>
+      {!all && list.length > FIRST && <button type="button" className="btn btn-line mt-4 w-full sm:hidden" onClick={() => setAll(true)}>Show all {list.length} categories</button>}
+    </Frame>
+  );
+}
 
 /** Suppliers as a plain list, used when the section has one column. */
 function SupplierRows({ s }: { s: PublicSection }) {
@@ -242,9 +254,7 @@ function Section({ s }: { s: PublicSection }) {
     case 'SPONSORED_PRODUCTS': return <Frame s={s}><SponsoredProducts items={s.promos!} placement="HOME_PRODUCTS" columns={cols(s)} carousel={s.layout === 'CAROUSEL'} /></Frame>;
     case 'AD_BANNERS': return <Frame s={s}><PromoGroup items={s.promos!} placement="HOME_PROMO" template={s.template as Template} /></Frame>;
     case 'FEATURED_SUPPLIERS': return cols(s) === 1 ? <Frame s={s}><SupplierRows s={s} /></Frame> : <Frame s={s}><Items columns={cols(s)} wide>{[...s.promos!.map((p) => <TrackedSupplier key={p.id} p={p} />), ...s.suppliers!.map((v) => <SupplierCard key={v.id} v={v} />)]}</Items></Frame>;
-    case 'CATEGORY_GRID': return (
-      <Frame s={s}><ul className={cx('cats grid gap-x-10', CAT_COLS[cols(s)])}>{s.categories!.map((c) => { const I = categoryIcon(c.id); return <li key={c.id}><Link to={`/shop?category=${c.id}`}><I className="h-6 w-6 shrink-0 text-brand-600" />{c.name}</Link></li>; })}</ul></Frame>
-    );
+    case 'CATEGORY_GRID': return <Categories s={s} />;
     case 'BRANDS': return <Frame s={s}><div className="flex flex-wrap gap-2">{s.brands!.map((b) => <Link key={b.id} to={`/shop?brand=${b.id}`} className="rounded-lg bg-brand-50 px-4 py-2.5 font-medium text-navy-900 hover:bg-brand-100">{b.name}</Link>)}</div></Frame>;
     default: return <Products s={s} items={s.products ?? []} />;
   }
