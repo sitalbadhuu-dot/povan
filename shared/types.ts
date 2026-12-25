@@ -9,7 +9,7 @@ export interface BaseDoc {
   createdAt: string;
   updatedAt: string;
   createdBy?: string;
-  /** true for records created by the demo seed, so the UI can label them as sample data. */
+  /** true for records created by the demo seed. */
   sample?: boolean;
 }
 

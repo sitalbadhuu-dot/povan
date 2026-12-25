@@ -3,7 +3,7 @@
 import { db } from '../db';
 import { nowIso } from './core';
 import { provinceOfDistrict } from '../../../shared/nepal';
-import { importSettingsBanners } from './promotions';
+import { hideStarterBanners, importSettingsBanners } from './promotions';
 import { backfillOrderFinance, ensurePlatformCommissionRule } from './finance';
 import type { Address, Order, Organization, User } from '../../../shared/types';
 
@@ -48,6 +48,7 @@ export async function migrate() {
   for (const o of await db().list<Order>('orders')) if (await backfillOrderFinance(o)) changed++;
   // Homepage banners moved from the platform settings to their own collection.
   changed += await importSettingsBanners();
+  changed += await hideStarterBanners();
   if (changed) console.log(`Migrated ${changed} record(s) to the current data model.`);
   return changed;
 }

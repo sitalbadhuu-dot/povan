@@ -6,7 +6,7 @@ import { useAction, useApi, useNow } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { countdown, date, dateTime, label, money } from '../../lib/format';
 import { calcBidPricing, calcBidPricingLines } from '@shared/calc';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Notice, PageHeader, SampleTag, Select, Spinner, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Notice, PageHeader, Select, Spinner, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
 import { FeeNotice } from '../../components/fees';
 import { VerifyBanner } from '../account/Account';
 import type { Bid, BidLine, BidRevision, Clarification, Requirement, RequirementAmendment, RequirementItem } from '@shared/types';
@@ -120,13 +120,13 @@ export default function OpportunityDetail() {
 
   return (
     <div>
-      <PageHeader back="/vendor/opportunities" title={<span className="flex flex-wrap items-center gap-2">{r.title}<StatusBadge status={r.status} /><SampleTag show={r.sample} /></span>} subtitle={<>{r.reference} · {r.categoryName} · {label(r.method)}</>} />
+      <PageHeader back="/vendor/opportunities" title={<span className="flex flex-wrap items-center gap-2">{r.title}<StatusBadge status={r.status} /></span>} subtitle={<>{r.reference} · {r.categoryName} · {label(r.method)}</>} />
       <VerifyBanner />
       <div className="mb-5 grid gap-3 sm:grid-cols-4">
-        <div className="card p-4"><p className="text-xs text-slate-500 uppercase">Closes in</p><p className="flex items-center gap-1 text-lg font-bold text-navy-900"><Clock className="h-4 w-4" />{countdown(r.bidDeadline, serverNow)}</p><p className="text-xs text-slate-500">{dateTime(r.bidDeadline)} (server time)</p></div>
-        <div className="card p-4"><p className="text-xs text-slate-500 uppercase">Quantity</p><p className="text-lg font-bold text-navy-900">{multi ? `${r.items!.length} items` : `${r.quantity} ${r.unit}`}</p></div>
-        <div className="card p-4"><p className="text-xs text-slate-500 uppercase">Budget</p><p className="text-lg font-bold text-navy-900">{r.estimatedBudget ? money(r.estimatedBudget) : 'Not disclosed'}</p></div>
-        <div className="card p-4"><p className="text-xs text-slate-500 uppercase">Your bid</p><p className="text-lg font-bold text-navy-900">{bid ? <span className="flex items-center gap-2">{money(bid.pricing.total)} <StatusBadge status={bid.status} /></span> : 'Not started'}</p>{bid && <p className="text-xs text-slate-500">v{bid.version} · {bid.quotationRef}</p>}</div>
+        <div className="card p-4"><p className="text-xs text-slate-500">Closes in</p><p className="flex items-center gap-1 text-lg font-bold text-navy-900"><Clock className="h-4 w-4" />{countdown(r.bidDeadline, serverNow)}</p><p className="text-xs text-slate-500">{dateTime(r.bidDeadline)} (server time)</p></div>
+        <div className="card p-4"><p className="text-xs text-slate-500">Quantity</p><p className="text-lg font-bold text-navy-900">{multi ? `${r.items!.length} items` : `${r.quantity} ${r.unit}`}</p></div>
+        <div className="card p-4"><p className="text-xs text-slate-500">Budget</p><p className="text-lg font-bold text-navy-900">{r.estimatedBudget ? money(r.estimatedBudget) : 'Not disclosed'}</p></div>
+        <div className="card p-4"><p className="text-xs text-slate-500">Your bid</p><p className="text-lg font-bold text-navy-900">{bid ? <span className="flex items-center gap-2">{money(bid.pricing.total)} <StatusBadge status={bid.status} /></span> : 'Not started'}</p>{bid && <p className="text-xs text-slate-500">v{bid.version} · {bid.quotationRef}</p>}</div>
       </div>
       {!eligible && <Notice tone="amber">{ineligibleReason}</Notice>}
       {invitation?.status === 'SENT' && open && (
@@ -156,9 +156,9 @@ export default function OpportunityDetail() {
       {auctionLive && bid?.status === 'SUBMITTED' && mine.data?.auction && (
         <Card className="my-5 border-brand-500" title={<span className="flex items-center gap-2"><Gavel className="h-4 w-4 text-brand-600" />Live reverse auction · ends in {countdown(r.auction!.endAt, serverNow)}</span>}>
           <div className="grid gap-4 sm:grid-cols-4">
-            <div><p className="text-xs text-slate-500 uppercase">Your rank</p><p className="text-3xl font-extrabold text-navy-900">#{mine.data.auction.myRank} <span className="text-sm font-normal text-slate-500">of {mine.data.auction.participants}</span></p></div>
-            <div><p className="text-xs text-slate-500 uppercase">Current best total</p><p className="text-xl font-bold text-navy-900">{money(mine.data.auction.lowestTotal)}</p></div>
-            <div><p className="text-xs text-slate-500 uppercase">Your total</p><p className="text-xl font-bold text-navy-900">{money(bid.pricing.total)}</p><p className="text-xs text-slate-500">Min decrement {money(r.auction!.minDecrement)}</p></div>
+            <div><p className="text-xs text-slate-500">Your rank</p><p className="text-3xl font-extrabold text-navy-900">#{mine.data.auction.myRank} <span className="text-sm font-normal text-slate-500">of {mine.data.auction.participants}</span></p></div>
+            <div><p className="text-xs text-slate-500">Current best total</p><p className="text-xl font-bold text-navy-900">{money(mine.data.auction.lowestTotal)}</p></div>
+            <div><p className="text-xs text-slate-500">Your total</p><p className="text-xl font-bold text-navy-900">{money(bid.pricing.total)}</p><p className="text-xs text-slate-500">Min decrement {money(r.auction!.minDecrement)}</p></div>
             <div className="flex items-end gap-2">
               <Field label="New unit price"><Input type="number" value={newPrice} onChange={(e) => setNewPrice(Number(e.target.value))} /></Field>
               <Button variant="accent" busy={act.busy} onClick={async () => { const ok = await act.run(() => api.post(`/requirements/${r.id}/my-bid/decrement`, { unitPrice: newPrice })); if (ok) { toast('New offer placed'); mine.reload(); } }}><TrendingDown className="h-4 w-4" />Bid</Button>
@@ -175,7 +175,7 @@ export default function OpportunityDetail() {
           <div className="space-y-6">
             <Card title="Description"><p className="text-sm whitespace-pre-line text-slate-700">{r.description}</p></Card>
             {multi && <Card title="Items requested"><table className="table-base"><thead><tr><th>Item</th><th>Quantity</th><th>Specifications</th><th>Est. unit price</th></tr></thead><tbody>{r.items!.map((i) => <tr key={i.id}><td className="font-medium">{i.name}{i.preferredBrand && <div className="text-xs text-slate-500">Preferred: {i.preferredBrand}</div>}</td><td>{i.quantity} {i.unit}</td><td>{i.specifications}</td><td>{i.estimatedUnitPrice ? money(i.estimatedUnitPrice) : '—'}</td></tr>)}</tbody></table></Card>}
-            {r.specifications.length > 0 && <Card title="Technical specifications"><table className="table-base"><tbody>{r.specifications.map((s) => <tr key={s.key}><th className="w-1/3 !bg-white !normal-case !text-slate-500">{s.key}</th><td>{s.value}</td></tr>)}</tbody></table></Card>}
+            {r.specifications.length > 0 && <Card title="Technical specifications"><table className="table-base"><tbody>{r.specifications.map((s) => <tr key={s.key}><th className="w-1/3 !bg-white !text-slate-500">{s.key}</th><td>{s.value}</td></tr>)}</tbody></table></Card>}
             {(r.preferredBrand || r.minimumSpecifications) && <Card title="Brand & minimum specifications"><KeyValue items={[['Preferred brand', r.preferredBrand ? `${r.preferredBrand}${r.alternativeBrandsAllowed ? ' (equivalent alternatives accepted)' : ' only'}` : 'Any'], ['Minimum specifications', r.minimumSpecifications ?? '—']]} /></Card>}
             {r.specialConditions && <Card title="Special conditions"><p className="text-sm text-slate-700">{r.specialConditions}</p></Card>}
           </div>

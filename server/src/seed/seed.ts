@@ -1,4 +1,4 @@
-// Demonstration data. Every record is flagged `sample: true` so the UI can label it.
+// Demonstration data. Every record is flagged `sample: true`.
 // Demo accounts share one password (local auth only) — see README "Demo accounts".
 import bcrypt from 'bcryptjs';
 import { db } from '../db';

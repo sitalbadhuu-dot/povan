@@ -49,9 +49,14 @@ describe('links', () => {
 
 describe('homepage banners', () => {
   it('imports the old settings banners once', async () => {
-    const before = (await home()).banners;
-    expect(before.length).toBeGreaterThan(0);
-    for (const b of (await api(A).get('/api/admin/home-banners')).body) await api(A).delete(`/api/admin/home-banners/${b.id}`);
+    const imported = (await api(A).get('/api/admin/home-banners')).body as { id: string; enabled: boolean }[];
+    expect(imported.length).toBeGreaterThan(0);
+    // Untouched starters are hidden once, because the slideshow has its own first two slides. An admin can bring them back.
+    expect(imported.every((b) => !b.enabled)).toBe(true);
+    await api(A).put(`/api/admin/home-banners/${imported[0].id}`, banner()).expect(200);
+    await migrate();
+    expect((await home()).banners.map((b) => b.id)).toEqual([imported[0].id]);
+    for (const b of imported) await api(A).delete(`/api/admin/home-banners/${b.id}`);
     await migrate();
     expect((await home()).banners).toHaveLength(0);
   });
@@ -261,7 +266,8 @@ describe('seller advertising', () => {
     expect((await set({ paymentRequired: true })).status).toBe(422); // needs instructions
     await set({ paymentRequired: true, paymentInstructions: 'Pay by bank transfer and quote the title' });
     await api(A).put('/api/admin/promo-placements/HOME_PRODUCTS', { enabled: true, maxAds: 8, template: 'THREE_COLUMN', sellerAllowed: true, dailyRate: 100 }).expect(200);
-    const { id } = (await api(S).post('/api/promotions/mine', await sponsored({ startAt: at(0), endAt: at(10) }))).body;
+    const startAt = at(0); // one clock reading, so the campaign is exactly ten days
+    const { id } = (await api(S).post('/api/promotions/mine', await sponsored({ startAt, endAt: new Date(Date.parse(startAt) + 10 * DAY).toISOString() }))).body;
     const sub = await api(S).post(`/api/promotions/mine/${id}/submit`);
     expect(sub.body.payment).toMatchObject({ status: 'UNPAID', amount: 1000 });
     expect((await api(A).post(`/api/admin/promotions/${id}/approve`)).status).toBe(400);

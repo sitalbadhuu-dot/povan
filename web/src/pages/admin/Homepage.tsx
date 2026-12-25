@@ -97,7 +97,7 @@ export function BannerManagement() {
   }
   return (
     <div>
-      <PageHeader title="Banner Management" subtitle="Rotating banners at the top of the homepage, shown in this order." actions={<Button onClick={() => { act.setError(null); setEdit({ value: emptyBanner }); }}><Plus className="h-4 w-4" />New banner</Button>} />
+      <PageHeader title="Banner Management" subtitle="The homepage slideshow opens with Shop, then Post a requirement. Banners you add here follow in this order, five seconds each." actions={<Button onClick={() => { act.setError(null); setEdit({ value: emptyBanner }); }}><Plus className="h-4 w-4" />New banner</Button>} />
       <ErrorBox message={act.error ?? list.error} />
       {list.loading && !list.data ? <Spinner /> : !rows.length ? <Card><Empty title="No banners">The homepage shows its default headline until you add one.</Empty></Card> : (
         <ul className="space-y-3">{rows.map((b, i) => (
@@ -110,7 +110,7 @@ export function BannerManagement() {
               <Button size="sm" variant="ghost" onClick={() => setPreview({ kind: 'banner', banner: toPublic(b) })}>Preview</Button>
               <Button size="sm" variant="secondary" onClick={() => { act.setError(null); setEdit({ id: b.id, value: pickInput(b) }); }}>Edit</Button>
               <Button size="sm" variant="secondary" busy={act.busy} onClick={() => run(() => api.put(`/admin/home-banners/${b.id}`, { ...pickInput(b), enabled: !b.enabled }), b.enabled ? 'Banner disabled' : 'Banner enabled')}>{b.enabled ? 'Disable' : 'Enable'}</Button>
-              <Button size="sm" variant="ghost" className="text-accent-700" onClick={async () => { if (await confirm({ title: 'Delete banner?', body: `“${b.title}” will be deleted. This cannot be undone.`, confirmLabel: 'Delete banner', danger: true })) run(() => api.delete(`/admin/home-banners/${b.id}`), 'Banner deleted'); }}>Delete</Button>
+              <Button size="sm" variant="ghost" className="text-rose-700" onClick={async () => { if (await confirm({ title: 'Delete banner?', body: `“${b.title}” will be deleted. This cannot be undone.`, confirmLabel: 'Delete banner', danger: true })) run(() => api.delete(`/admin/home-banners/${b.id}`), 'Banner deleted'); }}>Delete</Button>
             </div>
           </li>
         ))}</ul>
@@ -244,7 +244,7 @@ export function SectionBuilder() {
               <button type="button" aria-expanded={open} onClick={() => setOpenId(open ? '' : s.id)} className="flex min-w-40 flex-1 items-center gap-2 text-left"><ChevronDown className={cx('h-4 w-4 shrink-0 transition', open && 'rotate-180')} /><span className="min-w-0"><span className="block truncate font-semibold text-navy-900">{name}</span><span className="text-xs text-slate-600">{SECTION_INFO[s.type].label}{s.width === 'HALF' && ' · half width'}</span></span></button>
               {!s.enabled && <Badge>Hidden</Badge>}
               <Button size="sm" variant="secondary" aria-label={`${s.enabled ? 'Disable' : 'Enable'} ${name}`} onClick={() => set(s.id, { enabled: !s.enabled })}>{s.enabled ? 'Disable' : 'Enable'}</Button>
-              <Button size="sm" variant="ghost" className="text-accent-700" aria-label={`Remove ${name}`} onClick={() => setSections(sections.filter((x) => x.id !== s.id))}>Remove</Button>
+              <Button size="sm" variant="ghost" className="text-rose-700" aria-label={`Remove ${name}`} onClick={() => setSections(sections.filter((x) => x.id !== s.id))}>Remove</Button>
             </div>
             {open && <div className="border-t border-slate-100 p-4"><SectionEditor s={s} onChange={(p) => set(s.id, p)} cats={cats.data ?? []} /></div>}
           </li>

@@ -7,20 +7,14 @@ const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).jo
 export { cx };
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'accent' | 'red';
-const variants: Record<Variant, string> = {
-  primary: 'bg-navy-900 text-white hover:bg-navy-800 shadow-sm',
-  accent: 'bg-brand-600 text-white hover:bg-brand-700 shadow-sm',
-  secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50',
-  ghost: 'text-slate-600 hover:bg-slate-100',
-  danger: 'bg-accent-600 text-white hover:bg-accent-700',
-  red: 'bg-accent-600 text-white hover:bg-accent-700 shadow-sm',
-};
+/** `red` is the theme's action colour: one main action per page. Everything else is primary, secondary or ghost. */
+const variants: Record<Variant, string> = { primary: '', accent: '', secondary: 'btn-line', ghost: 'btn-ghost', danger: 'btn-danger', red: 'btn-red' };
 export function Button({ variant = 'primary', size = 'md', busy, className, children, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: 'sm' | 'md' | 'lg'; busy?: boolean }) {
   return (
     <button
       {...rest}
       disabled={rest.disabled || busy}
-      className={cx('inline-flex items-center justify-center gap-2 rounded-lg font-medium transition disabled:cursor-not-allowed disabled:opacity-60', size === 'sm' ? 'px-2.5 py-1.5 text-xs' : size === 'lg' ? 'px-5 py-3 text-base' : 'px-4 py-2 text-sm', variants[variant], className)}
+      className={cx('btn', size === 'sm' && 'btn-sm', size === 'lg' && 'btn-big', variants[variant], className)}
     >
       {busy && <Loader2 className="h-4 w-4 animate-spin" />}
       {children}
@@ -32,8 +26,8 @@ export function Card({ className, children, title, actions }: { className?: stri
   return (
     <section className={cx('card', className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-5 py-3">
-          <h2 className="text-sm font-semibold text-navy-900">{title}</h2>
+        <header className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
+          <h2 className="text-[26px] font-bold text-navy-900">{title}</h2>
           <div className="flex items-center gap-2">{actions}</div>
         </header>
       )}
@@ -43,13 +37,13 @@ export function Card({ className, children, title, actions }: { className?: stri
 }
 
 const tone: Record<string, string> = {
-  green: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  blue: 'bg-blue-50 text-blue-700 ring-blue-200',
-  teal: 'bg-brand-50 text-brand-700 ring-brand-100',
-  amber: 'bg-amber-50 text-amber-700 ring-amber-200',
-  red: 'bg-rose-50 text-rose-700 ring-rose-200',
-  gray: 'bg-slate-100 text-slate-600 ring-slate-200',
-  navy: 'bg-navy-900 text-white ring-navy-900',
+  green: 'bg-[#e0f3e8] text-[#14653a]',
+  blue: 'bg-blue-50 text-blue-800',
+  teal: 'bg-brand-50 text-brand-700',
+  amber: 'bg-[#fdf0d8] text-[#7d5200]',
+  red: 'bg-rose-50 text-rose-700',
+  gray: 'bg-slate-100 text-slate-600',
+  navy: 'bg-navy-900 text-white',
 };
 const STATUS_TONE: Record<string, keyof typeof tone> = {
   ACTIVE: 'green', VERIFIED: 'green', PAID: 'green', DELIVERED: 'green', COMPLETED: 'green', AWARDED: 'green', APPROVED: 'green', ACCEPTED: 'green', OPEN_FOR_BIDDING: 'teal', PUBLISHED: 'teal', REOPENED: 'teal', SUBMITTED: 'blue', ISSUED: 'blue', ACKNOWLEDGED: 'blue', CONFIRMED: 'blue',
@@ -58,15 +52,10 @@ const STATUS_TONE: Record<string, keyof typeof tone> = {
   REJECTED: 'red', SUSPENDED: 'red', CANCELLED: 'red', DISQUALIFIED: 'red', FAILED: 'red', DECLINED: 'red', RETURNED: 'amber', REFUNDED: 'gray', SHORTLISTED: 'teal', VENDOR_CONFIRMING: 'amber', SELECTED: 'teal',
 };
 export function Badge({ children, color = 'gray', className }: { children: ReactNode; color?: keyof typeof tone; className?: string }) {
-  return <span className={cx('inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ring-1 ring-inset', tone[color], className)}>{children}</span>;
+  return <span className={cx('inline-flex items-center gap-1 rounded-[7px] px-2.5 py-0.5 text-[13.5px] leading-normal font-semibold whitespace-nowrap', tone[color], className)}>{children}</span>;
 }
 export function StatusBadge({ status }: { status: string }) {
   return <Badge color={STATUS_TONE[status] ?? 'gray'}>{fmtLabel(status)}</Badge>;
-}
-/** Labels demonstration records. Pass show={record.sample}: an absent flag means a real record, which gets no label. */
-export function SampleTag({ show }: { show?: boolean | undefined }) {
-  if (!show) return null;
-  return <Badge color="amber" className="uppercase tracking-wide">Sample data</Badge>;
 }
 
 export function Field({ label, error, hint, children, className }: { label: string; error?: string[] | string; hint?: string; children: ReactNode; className?: string }) {
@@ -152,9 +141,9 @@ export function PageHeader({ title, subtitle, actions, back }: { title: ReactNod
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        {back && <Link to={back} className="mb-1 inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-navy-900"><ChevronLeft className="h-3 w-3" />Back</Link>}
-        <h1 className="text-2xl font-bold tracking-tight text-navy-900">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+        {back && <Link to={back} className="mb-1 inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"><ChevronLeft className="h-4 w-4" />Back</Link>}
+        <h1 className="text-[clamp(28px,3vw,38px)] leading-tight font-bold text-navy-900">{title}</h1>
+        {subtitle && <p className="mt-1 text-slate-500">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -166,8 +155,8 @@ export function Stat({ label, value, hint, icon }: { label: string; value: React
     <div className="card flex items-start gap-3 p-4">
       {icon && <div className="rounded-lg bg-brand-50 p-2 text-brand-700">{icon}</div>}
       <div className="min-w-0">
-        <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">{label}</p>
-        <p className="mt-1 text-lg leading-tight font-bold break-words text-navy-900 xl:text-xl">{value}</p>
+        <p className="text-sm text-slate-500">{label}</p>
+        <p className="num mt-0.5 text-2xl leading-tight font-bold break-words text-navy-900">{value}</p>
         {hint && <p className="mt-0.5 text-xs text-slate-500">{hint}</p>}
       </div>
     </div>
@@ -183,11 +172,11 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-navy-950/50 p-4 pt-16" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-navy-950/55 p-4 pt-16" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={cx('w-full rounded-xl bg-white shadow-2xl', wide ? 'max-w-3xl' : 'max-w-lg')}>
-        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-          <h3 className="font-semibold text-navy-900">{title}</h3>
-          <button aria-label="Close" onClick={onClose} className="rounded p-1 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
+        <div className="flex items-center justify-between border-b px-5 py-3">
+          <h3 className="text-xl font-bold text-navy-900">{title}</h3>
+          <button aria-label="Close" onClick={onClose} className="grid h-10 w-10 place-items-center rounded-lg bg-brand-50 text-navy-900 hover:bg-brand-100"><X className="h-5 w-5" /></button>
         </div>
         <div className="max-h-[70vh] overflow-y-auto p-5">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-3">{footer}</div>}
@@ -235,7 +224,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
   return (
     <div className="mb-5 flex gap-1 overflow-x-auto overflow-y-hidden border-b border-slate-200" role="tablist">
       {tabs.map((t) => (
-        <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)} className={cx('-mb-px border-b-2 px-4 py-2 text-sm font-medium whitespace-nowrap transition', value === t.id ? 'border-brand-600 text-navy-900' : 'border-transparent text-slate-500 hover:text-slate-800')}>
+        <button key={t.id} role="tab" aria-selected={value === t.id} onClick={() => onChange(t.id)} className={cx('-mb-px border-b-[3px] px-4 py-2.5 font-semibold whitespace-nowrap transition', value === t.id ? 'border-navy-900 text-navy-900' : 'border-transparent text-slate-500 hover:text-navy-900')}>
           {t.label}
         </button>
       ))}
@@ -259,7 +248,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="fixed right-4 bottom-4 z-[60] flex flex-col gap-2" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={cx('flex max-w-sm items-start gap-2 rounded-lg px-4 py-3 text-sm text-white shadow-lg', t.tone === 'success' ? 'bg-navy-900' : 'bg-rose-600')}>
-            {t.tone === 'success' ? <CheckCircle2 className="mt-0.5 h-4 w-4 text-brand-500" /> : <AlertCircle className="mt-0.5 h-4 w-4" />}
+            {t.tone === 'success' ? <CheckCircle2 className="mt-0.5 h-4 w-4 text-brand-200" /> : <AlertCircle className="mt-0.5 h-4 w-4" />}
             {t.message}
           </div>
         ))}
@@ -274,8 +263,8 @@ export function KeyValue({ items }: { items: [ReactNode, ReactNode][] }) {
     <dl className="grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
       {items.map(([k, v], i) => (
         <div key={i}>
-          <dt className="text-xs font-medium tracking-wide text-slate-500 uppercase">{k}</dt>
-          <dd className="mt-0.5 text-slate-800">{v ?? '—'}</dd>
+          <dt className="text-sm text-slate-500">{k}</dt>
+          <dd className="mt-0.5 font-medium text-navy-900">{v ?? '—'}</dd>
         </div>
       ))}
     </dl>

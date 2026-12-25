@@ -3,6 +3,15 @@ export const money = (n: number | null | undefined, currency = 'NPR') =>
 
 export const date = (s?: string | null) => (s ? new Date(s).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) : '—');
 export const dateTime = (s?: string | null) => (s ? new Date(s).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—');
+/** How long ago, in words: "Just now", "5 minutes ago", "yesterday"; a date once it is over a week. */
+export function ago(s: string, now = Date.now()) {
+  const min = Math.round((now - Date.parse(s)) / 60_000);
+  if (min < 1) return 'Just now';
+  const f = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  if (min < 60) return f.format(-min, 'minute');
+  if (min < 1440) return f.format(-Math.round(min / 60), 'hour');
+  return min < 10080 ? f.format(-Math.round(min / 1440), 'day') : date(s);
+}
 const ACRONYMS: Record<string, string> = { rfq: 'RFQ', rfp: 'RFP', po: 'PO', cod: 'COD', vat: 'VAT', pan: 'PAN', ngo: 'NGO', ingo: 'INGO', sme: 'SME', grn: 'GRN' };
 export const label = (s: string) => s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase()).replace(/\b[a-z]+\b/gi, (w) => ACRONYMS[w.toLowerCase()] ?? w);
 

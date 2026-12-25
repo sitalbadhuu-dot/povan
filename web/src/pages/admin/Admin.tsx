@@ -5,7 +5,7 @@ import { api, download, qs, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, dateTime, label, money } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, SampleTag, Select, Spinner, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, Select, Spinner, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
 import { ConstructionSettingsEditor } from '../construction/Admin';
 import { CouponManager } from './Coupons';
 import { ProductsTable } from '../vendor/Products';
@@ -36,12 +36,12 @@ export function AdminOverview() {
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {([['Listings awaiting approval', m?.pendingProducts, '/admin/products'], ['Payments awaiting confirmation', m?.pendingPayments, '/finance/payments'], ['Open tickets & disputes', m?.openTickets, '/admin/support'], ['Organizations awaiting verification', m?.pendingOrgVerifications, '/admin/organizations']] as const).map(([t, v, to]) => (
-          <Link key={t} to={to} className="card flex items-center justify-between p-4 text-sm hover:shadow-md"><span className="text-slate-600">{t}</span><b className={v ? 'text-accent-600' : 'text-navy-900'}>{v ?? 0}</b></Link>
+          <Link key={t} to={to} className="card flex items-center justify-between p-4 text-sm hover:shadow-md"><span className="text-slate-600">{t}</span><b className={v ? 'text-rose-700' : 'text-navy-900'}>{v ?? 0}</b></Link>
         ))}
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card title="Sales (last 14 active days)">
-          {m?.salesByDay.length ? <div className="flex h-48 items-end gap-2" role="img" aria-label="Daily sales bar chart">{m.salesByDay.map(([d, v]) => <div key={d} className="flex flex-1 flex-col items-center gap-1"><div className="w-full rounded-t bg-brand-600" style={{ height: `${(v / max) * 160}px` }} title={`${d}: ${money(v)}`} /><span className="text-[10px] text-slate-500">{d.slice(5)}</span></div>)}</div> : <Empty title="No sales yet" />}
+          {m?.salesByDay.length ? <div className="flex h-48 items-end gap-2" role="img" aria-label="Daily sales bar chart">{m.salesByDay.map(([d, v]) => <div key={d} className="flex flex-1 flex-col items-center gap-1"><div className="w-full rounded-t bg-brand-600" style={{ height: `${(v / max) * 160}px` }} title={`${d}: ${money(v)}`} /><span className="text-xs text-slate-500">{d.slice(5)}</span></div>)}</div> : <Empty title="No sales yet" />}
         </Card>
         <Card title="Orders by status"><ul className="space-y-2 text-sm">{Object.entries(m?.byStatus ?? {}).map(([k, v]) => <li key={k} className="flex items-center justify-between"><StatusBadge status={k} /><b>{v}</b></li>)}</ul></Card>
       </div>
@@ -105,7 +105,7 @@ export function AdminOrgs() {
       <Tabs value={verification} onChange={setVerification} tabs={[{ id: '', label: 'All' }, { id: 'SUBMITTED', label: 'Awaiting verification' }, { id: 'VERIFIED', label: 'Verified' }, { id: 'UNVERIFIED', label: 'Unverified' }, { id: 'REJECTED', label: 'Rejected' }]} />
       <Card>{error ? <ErrorBox message={error} onRetry={reload} /> : loading ? <Spinner /> : !data?.length ? <Empty title="No organizations" /> : (
         <div className="overflow-x-auto"><table className="table-base"><thead><tr><th>Name</th><th>Type</th><th>Location</th><th>Contact</th><th>Departments</th><th className="text-right">Total budget</th><th>Verification</th><th /></tr></thead>
-          <tbody>{data.map((o) => <tr key={o.id}><td className="font-medium">{o.name} <SampleTag show={o.sample} /><p className="text-xs text-slate-500">PAN/VAT {o.panVat ?? '—'}</p></td><td>{label(o.type)}</td><td className="text-xs">{[o.municipality, o.district, o.province].filter(Boolean).join(', ') || o.address}</td><td className="text-xs">{o.contactPerson ?? '—'}<br />{o.email}</td><td>{o.departments.length}</td><td className="text-right">{money(o.departments.reduce((s, d) => s + d.budget, 0))}</td><td><StatusBadge status={o.verificationStatus ?? 'UNVERIFIED'} /></td><td><Button size="sm" variant="ghost" onClick={() => { setView(o); setNote(''); }}>{o.verificationStatus === 'SUBMITTED' && can('vendor:verify') ? 'Review' : 'View'}</Button></td></tr>)}</tbody>
+          <tbody>{data.map((o) => <tr key={o.id}><td className="font-medium">{o.name}<p className="text-xs text-slate-500">PAN/VAT {o.panVat ?? '—'}</p></td><td>{label(o.type)}</td><td className="text-xs">{[o.municipality, o.district, o.province].filter(Boolean).join(', ') || o.address}</td><td className="text-xs">{o.contactPerson ?? '—'}<br />{o.email}</td><td>{o.departments.length}</td><td className="text-right">{money(o.departments.reduce((s, d) => s + d.budget, 0))}</td><td><StatusBadge status={o.verificationStatus ?? 'UNVERIFIED'} /></td><td><Button size="sm" variant="ghost" onClick={() => { setView(o); setNote(''); }}>{o.verificationStatus === 'SUBMITTED' && can('vendor:verify') ? 'Review' : 'View'}</Button></td></tr>)}</tbody>
         </table></div>
       )}</Card>
       <Modal open={Boolean(view)} onClose={() => setView(null)} title={view?.name ?? ''} wide>
@@ -279,7 +279,7 @@ export function AdminAudit() {
         {loading ? <Spinner /> : !data?.items.length ? <Empty title="No log entries" /> : (
           <div className="overflow-x-auto">
             <table className="table-base"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th><th>IP</th></tr></thead>
-              <tbody>{data.items.map((a) => <tr key={a.id}><td className="text-xs whitespace-nowrap">{dateTime(a.createdAt)}</td><td className="text-xs">{a.actorEmail ?? a.actorId}</td><td><Badge color="navy">{a.action}</Badge></td><td className="text-xs">{a.entity}/{a.entityId}</td><td className="max-w-md truncate font-mono text-[11px]" title={JSON.stringify(a.details)}>{a.details ? JSON.stringify(a.details) : ''}</td><td className="text-xs">{a.ip}</td></tr>)}</tbody>
+              <tbody>{data.items.map((a) => <tr key={a.id}><td className="text-xs whitespace-nowrap">{dateTime(a.createdAt)}</td><td className="text-xs">{a.actorEmail ?? a.actorId}</td><td><Badge color="navy">{a.action}</Badge></td><td className="text-xs">{a.entity}/{a.entityId}</td><td className="max-w-md truncate font-mono text-xs" title={JSON.stringify(a.details)}>{a.details ? JSON.stringify(a.details) : ''}</td><td className="text-xs">{a.ip}</td></tr>)}</tbody>
             </table>
             <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
           </div>
@@ -290,7 +290,7 @@ export function AdminAudit() {
 }
 
 export function AdminSettings() {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const { data, loading, error } = useApi<PlatformSettings>('/admin/settings');
   const [s, setS] = useState<PlatformSettings | null>(null);
   const act = useAction();
@@ -304,7 +304,7 @@ export function AdminSettings() {
     <div className="max-w-4xl">
       <PageHeader title="System settings" subtitle={editable ? 'Changes are audit-logged.' : 'Read-only: only super admins can change settings.'} />
       <fieldset disabled={!editable} className="space-y-6">
-        <Card title="Brand">
+        <Card title="Brand" actions={user?.roles.includes('SUPER_ADMIN') && <Link to="/admin/theme" className="more">Change site theme</Link>}>
           <div className="grid gap-4 md:grid-cols-3">
             <Field label="Platform name"><Input value={s.platformName} onChange={(e) => setS({ ...s, platformName: e.target.value })} /></Field>
             <Field label="Tagline" className="md:col-span-2"><Input value={s.tagline} onChange={(e) => setS({ ...s, tagline: e.target.value })} /></Field>
@@ -385,7 +385,7 @@ export function AdminSettings() {
       </fieldset>
       {can('construction:manage') && (
         <section className="mt-10 space-y-3">
-          <h2 className="text-lg font-bold text-navy-900">Construction marketplace: banner and navigation tab</h2>
+          <h2 className="text-[26px] font-bold text-navy-900">Construction marketplace: banner and navigation tab</h2>
           <p className="text-sm text-slate-500">Upload the construction banner, set its text and button, and manage the Construction tab. Changes are saved in the database and published immediately. Service categories and featured vendors are under <Link className="text-brand-700 underline" to="/admin/construction?tab=landing">Construction management</Link>.</p>
           <ConstructionSettingsEditor compact />
         </section>

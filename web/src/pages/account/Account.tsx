@@ -35,7 +35,7 @@ export function Wishlist() {
     <div>
       <PageHeader title="Wishlist" />
       {!ids.length ? <Empty title="Your wishlist is empty"><Link to="/shop" className="text-brand-700">Browse products</Link></Empty> : loading ? <Spinner /> : (
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{data?.items.map((p) => <ProductCard key={p.id} p={p} wished onWish={async () => { const r = await api.post<{ user: PublicUser }>(`/auth/me/wishlist/${p.id}`); setUser(r.user); }} />)}</div>
+        <div className="grid grid-cols-2 gap-x-[22px] gap-y-[34px] md:grid-cols-3 xl:grid-cols-4">{data?.items.map((p) => <ProductCard key={p.id} p={p} wished onWish={async () => { const r = await api.post<{ user: PublicUser }>(`/auth/me/wishlist/${p.id}`); setUser(r.user); }} />)}</div>
       )}
     </div>
   );

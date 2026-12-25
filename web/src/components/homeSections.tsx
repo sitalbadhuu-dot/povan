@@ -1,68 +1,120 @@
 // Renders the homepage from the layout an admin published. The section builder uses the same component for its preview.
-import { type ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, ChevronLeft, ChevronRight, Clock, FileCheck2, Gavel, Lock, Scale, ShieldCheck, Truck } from 'lucide-react';
+import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, FileCheck2, FileText, Lock, MapPin, Pause, Play, Scale, Truck, Users } from 'lucide-react';
 import { useApi } from '../lib/hooks';
 import { useAuth } from '../lib/auth';
-import { ProductCard, recentlyViewedIds } from './product';
-import { CompanyStrip, Creative, Items, PromoGroup, SmartLink, SponsoredProducts, SupplierCard, TrackedHero, TrackedSupplier, useRotation } from './promo';
-import { cx } from './ui';
-import { DEFAULT_DESIGN, isDark, type HomeView, type PublicBanner, type PublicPromo, type PublicSection, type Template } from '@shared/promotions';
+import { ProductCard, recentlyViewedIds, Stars } from './product';
+import { categoryIcon } from './categoryIcons';
+import { CompanyStrip, Creative, Items, PreviewContext, PromoGroup, SmartLink, SponsoredTag, SponsoredProducts, SupplierCard, Tracked, TrackedHero, TrackedSupplier, useRotation } from './promo';
+import { Badge, cx } from './ui';
+import { isDark, type HomeView, type PublicBanner, type PublicPromo, type PublicSection, type Template } from '@shared/promotions';
 import type { Paginated, Product } from '@shared/types';
 
 type P = Product & { vendorName?: string };
 
-const PostButton = () => <Link to="/procurement/new" className="relative z-10 inline-flex items-center gap-2 rounded-lg border border-current px-6 py-3 text-sm font-bold hover:bg-white/10"><Gavel className="h-4 w-4" />Post a requirement</Link>;
+const QUOTE_STEPS = [
+  [FileCheck2, 'Post your requirement', 'Items, quantity, specifications, delivery and deadline.'], [Users, 'Matched suppliers quote', 'Verified suppliers in your category and area are invited.'],
+  [Lock, 'Quotations stay sealed', 'Suppliers never see each other’s prices.'], [Scale, 'Compare and award', 'Shortlist, negotiate, then issue a purchase order.'],
+] as const;
 
-function ProcurementSteps() {
+/** The two slides that always open the slideshow. Their picture follows the site theme. */
+function ShopSlide() {
   return (
-    <div className="hidden rounded-2xl border border-current/10 bg-white/5 p-6 lg:block">
-      <p className="text-xs font-semibold tracking-wider uppercase opacity-70">Bulk procurement in 4 steps</p>
-      <ol className="mt-4 space-y-4">
-        {([[FileCheck2, 'Post your requirement', 'Items, quantity, specifications, delivery and deadline.'], [BadgeCheck, 'Matched suppliers quote', 'Verified suppliers in your category and area are invited.'], [Lock, 'Sealed quotations', 'Suppliers never see each other’s prices.'], [Scale, 'Compare and award', 'Shortlist, negotiate, award and issue a purchase order.']] as const).map(([I, t, d]) => (
-          <li key={t} className="flex gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-white/10"><I className="h-5 w-5" /></span><div><p className="font-semibold">{t}</p><p className="text-sm opacity-70">{d}</p></div></li>
-        ))}
-      </ol>
-    </div>
+    <>
+      <div className="hero-scene" role="img" aria-label="A brick shop with laptops, printers and paper on its shelves, and a delivery van leaving towards the hills" />
+      <div className="wrap hero-text">
+        <h1>Shop from verified sellers across Nepal</h1>
+        <p className="hero-lead">Laptops, furniture, supplies and more, delivered to your home or office.</p>
+        <div className="flex flex-wrap gap-3"><Link to="/shop" className="btn btn-red btn-big">Shop products</Link><Link to="/bulk-deals" className="btn btn-glass btn-big">See bulk deals</Link></div>
+      </div>
+    </>
+  );
+}
+function RequirementSlide() {
+  return (
+    <>
+      <div className="hero-scene hills" aria-hidden />
+      <div className="wrap hero-text !pb-24 min-[1101px]:grid min-[1101px]:grid-cols-[1.25fr_1fr] min-[1101px]:gap-12">
+        <div>
+          <h1>Buying in bulk? Let suppliers compete</h1>
+          <p className="hero-lead">Post one requirement. Verified suppliers send sealed quotations, and you choose the best one.</p>
+          <div className="flex flex-wrap gap-3"><Link to="/procurement/new" className="btn btn-red btn-big">Post a requirement</Link><Link to="/how-it-works" className="btn btn-glass btn-big">How it works</Link></div>
+        </div>
+        <div className="mt-9 w-full max-w-[440px] self-center rounded-2xl bg-white p-5 text-ink shadow-2xl min-[1101px]:mt-0 min-[1101px]:justify-self-end sm:p-7">
+          <p className="flex items-center justify-between gap-3 text-sm text-muted">Your requirement<span className="rounded-[7px] bg-brand-50 px-2.5 py-0.5 font-semibold text-brand-700">Example</span></p>
+          <p className="mt-1 font-head text-2xl leading-tight font-bold text-navy-900">10 office laptops</p>
+          <p className="text-muted">Kathmandu, needed in 14 days</p>
+          <ul className="mt-4">{['Supplier A', 'Supplier B', 'Supplier C'].map((s) => <li key={s} className="flex items-center justify-between gap-3 border-t py-3 max-md:last:hidden"><b className="font-semibold text-navy-900">{s}</b><span className="flex items-center gap-2 text-muted"><Lock className="h-4 w-4" />Sealed quotation</span></li>)}</ul>
+          <p className="border-t pt-3 text-sm text-muted max-md:hidden">Prices open together when bidding closes.</p>
+        </div>
+      </div>
+    </>
   );
 }
 
-/** A banner without a picture keeps the procurement guide beside its text; with one, the picture takes the space. */
-export function HeroBannerView({ b }: { b: PublicBanner }) {
-  const creative = <Creative heading="h1" size="hero" title={b.title} text={b.subtitle} imageUrl={b.imageUrl} mobileImageUrl={b.mobileImageUrl} linkUrl={b.linkUrl} design={b.design} extra={<PostButton />} />;
-  if (b.imageUrl || b.mobileImageUrl) return creative;
-  return <div style={{ backgroundColor: b.design.background }} className={isDark(b.design.background) ? 'text-white' : 'text-navy-900'}><div className="mx-auto grid max-w-[1400px] items-center gap-6 lg:grid-cols-[1.3fr_1fr] lg:pr-4">{creative}<ProcurementSteps /></div></div>;
-}
+/** A banner from Banner Management, exactly as configured. */
+export const HeroBannerView = ({ b }: { b: PublicBanner }) => <Creative heading="h1" size="hero" title={b.title} text={b.subtitle} imageUrl={b.imageUrl} mobileImageUrl={b.mobileImageUrl} linkUrl={b.linkUrl} design={b.design} />;
 
+export const SLIDE_MS = 5000;
+/** Slideshow: Shop, Post a requirement, then admin banners and hero advertisements. Five seconds each, round and round. */
 function Hero({ banners, promos }: { banners: PublicBanner[]; promos: PublicPromo[] }) {
-  const { config } = useAuth();
-  const list = banners.length ? banners : [{ id: 'default', title: 'Shop online, or let suppliers compete for your bulk order.', subtitle: config?.tagline ?? '', imageUrl: '', mobileImageUrl: '', linkUrl: '/shop', design: { ...DEFAULT_DESIGN, buttonText: 'Shop now' } }];
-  const slides = [...list.map((b) => ({ id: b.id, node: <HeroBannerView b={b} /> })), ...promos.map((p) => ({ id: p.id, node: <TrackedHero p={p} /> }))];
-  const { i, setI, hover } = useRotation(slides.length);
-  const btn = 'rounded-full bg-black/40 p-1.5 text-white hover:bg-black/60';
+  const preview = useContext(PreviewContext);
+  const slides: { id: string; name: string; node: ReactNode }[] = [
+    { id: 'shop', name: 'Shop', node: <ShopSlide /> }, { id: 'requirement', name: 'Post a requirement', node: <RequirementSlide /> },
+    ...banners.map((b) => ({ id: b.id, name: b.title, node: <HeroBannerView b={b} /> })), ...promos.map((p) => ({ id: p.id, name: p.title || p.advertiserName, node: <TrackedHero p={p} /> })),
+  ];
+  const { i, setI, stopped, setStopped, hold } = useRotation(slides.length, SLIDE_MS);
+  const btn = 'grid h-9 w-9 place-items-center rounded-full hover:bg-white/20';
   return (
-    <section aria-label="Highlights" className="relative" {...hover}>
-      <div key={slides[i].id}>{slides[i].node}</div>
-      {slides.length > 1 && (
-        <div className="absolute inset-x-0 bottom-3 z-10 flex items-center justify-center gap-2">
-          <button type="button" aria-label="Previous banner" onClick={() => setI(i + slides.length - 1)} className={btn}><ChevronLeft className="h-4 w-4" /></button>
-          {slides.map((s, k) => <button type="button" key={s.id} aria-label={`Banner ${k + 1}`} aria-current={k === i} onClick={() => setI(k)} className={cx('h-2.5 rounded-full ring-1 ring-black/30 transition-all', k === i ? 'w-7 bg-white' : 'w-2.5 bg-white/60')} />)}
-          <button type="button" aria-label="Next banner" onClick={() => setI(i + 1)} className={btn}><ChevronRight className="h-4 w-4" /></button>
-        </div>
-      )}
+    <section aria-label="Highlights" aria-roledescription="carousel" className="hero" {...hold}>
+      {/* Every slide keeps its place, so the page does not jump when the picture changes. A hidden advertisement is not counted as seen. */}
+      {slides.map((s, k) => <div key={s.id} className="hero-slide" data-on={k === i} aria-hidden={k !== i} role="group" aria-roledescription="slide" aria-label={`${k + 1} of ${slides.length}: ${s.name}`}><PreviewContext.Provider value={preview || k !== i}>{s.node}</PreviewContext.Provider></div>)}
+      <div className="on-dark absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center min-[1101px]:left-[max(clamp(16px,3vw,32px),calc((100%-1320px)/2+32px))] min-[1101px]:translate-x-0 gap-1 rounded-full bg-navy-950/70 px-1.5 py-1 text-white">
+        <button type="button" aria-label="Previous slide" onClick={() => setI(i + slides.length - 1)} className={btn}><ChevronLeft className="h-5 w-5" /></button>
+        {slides.map((s, k) => <button type="button" key={s.id} aria-label={`Slide ${k + 1}: ${s.name}`} aria-current={k === i} onClick={() => setI(k)} className="grid h-9 min-w-6 place-items-center"><span className={cx('block h-2.5 rounded-full transition-all', k === i ? 'w-7 bg-white' : 'w-2.5 bg-white/55')} /></button>)}
+        <button type="button" aria-label="Next slide" onClick={() => setI(i + 1)} className={btn}><ChevronRight className="h-5 w-5" /></button>
+        <button type="button" aria-label={stopped ? 'Play slideshow' : 'Pause slideshow'} onClick={() => setStopped(!stopped)} className={btn}>{stopped ? <Play className="h-4 w-4" /> : <Pause className="h-4 w-4" />}</button>
+      </div>
     </section>
   );
 }
 
 function TrustStrip() {
   return (
-    <div className="border-b border-slate-200 bg-white">
-      <div className="mx-auto grid max-w-[1400px] grid-cols-2 gap-4 px-4 py-5 text-sm md:grid-cols-4">
-        {([[ShieldCheck, 'Verified sellers and suppliers'], [Truck, 'Delivery across Nepal'], [Clock, 'Deadlines enforced by the server'], [FileCheck2, 'Every action audited']] as const).map(([I, t]) => <div key={t} className="flex items-center gap-2 text-slate-600"><I className="h-5 w-5 shrink-0 text-brand-600" />{t}</div>)}
+    <div className="border-b bg-white">
+      <ul className="wrap grid grid-cols-2 gap-x-7 gap-y-2 py-[18px] font-medium md:flex md:flex-wrap md:justify-between">
+        {([[BadgeCheck, 'Verified sellers and suppliers'], [Truck, 'Delivery across Nepal'], [Lock, 'Quotes stay sealed until opening'], [FileText, 'Every action recorded']] as const).map(([I, t]) => <li key={t} className="flex items-center gap-2.5"><I className="h-5 w-5 shrink-0 text-brand-600" />{t}</li>)}
+      </ul>
+    </div>
+  );
+}
+
+const EXAMPLE_QUOTES = [['Supplier A', '12,20,400', 86, '36-month warranty, 10-day delivery.', 'Best overall'], ['Supplier B', '11,43,800', 81, '24-month warranty, 14-day delivery.', ''], ['Supplier C', '11,69,550', 78, '24-month warranty, 21-day delivery.', ''], ['Supplier D', '8,92,700', 76, '12-month warranty, only partly meets the specification.', 'Lowest price']] as const;
+/** The bulk buying block: how it works beside an example comparison. */
+function ProcurementBand({ s }: { s: PublicSection }) {
+  return (
+    <div className="grid items-center gap-[clamp(32px,5vw,80px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+      <div>
+        <h2 className="text-[clamp(28px,3vw,38px)] font-bold text-white">{s.title}</h2>
+        {s.subtitle && <p className="mt-3 max-w-[52ch]">{s.subtitle}</p>}
+        <ol className="steps mt-7 mb-2">{QUOTE_STEPS.map(([I, t, d]) => <li key={t}><I aria-hidden /><b className="block text-lg leading-snug text-white">{t}</b>{d}</li>)}</ol>
+        <div className="flex flex-wrap gap-3"><Link to="/procurement/new" className="btn btn-red btn-big">Post a requirement</Link><Link to="/bulk-procurement" className="btn btn-glass btn-big text-white">See open requirements</Link></div>
+      </div>
+      <div className="sheet">
+        <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-2xl font-bold text-navy-900">10 office laptops for an IT lab</h3><Badge color="amber">Example</Badge></div>
+        <p className="mt-1 text-muted">Scored on price, specification, warranty, delivery and experience</p>
+        <ul className="mt-4">{EXAMPLE_QUOTES.map(([n, price, score, why, tag], k) => (
+          <li key={n} className="border-t py-3">
+            <p className="flex flex-wrap items-baseline justify-between gap-x-3"><span className="flex items-center gap-2"><b className="text-navy-900">{n}</b>{tag && <Badge color={k === 0 ? 'green' : 'amber'}>{tag}</Badge>}</span><span className="num text-[19px] font-semibold text-navy-900">NPR {price}</span></p>
+            <div className="mt-1.5 h-2.5 overflow-hidden rounded-[5px] bg-line"><div className={cx('h-full rounded-[5px]', k === 0 ? 'bg-success' : 'bg-brand-200')} style={{ width: `${score}%` }} /></div>
+            <p className="mt-1 text-sm text-muted">Scores {score} of 100. {why}</p>
+          </li>))}</ul>
       </div>
     </div>
   );
 }
+
 
 const TEXT = { LEFT: 'text-left', CENTER: 'text-center', RIGHT: 'text-right' };
 /** Title, subtitle, header picture and "view all" link shared by every section. */
@@ -72,9 +124,9 @@ function Frame({ s, children }: { s: PublicSection; children: ReactNode }) {
     <section className={cx('min-w-0', band && 'rounded-2xl p-5 sm:p-8')} style={band ? { backgroundColor: s.background } : undefined}>
       {s.imageUrl && <img src={s.imageUrl} alt="" loading="lazy" className="mb-5 h-32 w-full rounded-xl object-cover sm:h-48" />}
       {(s.title || s.subtitle || s.linkLabel) && (
-        <div className={cx('mb-4 flex items-end justify-between gap-4', band && isDark(s.background) ? 'text-white' : 'text-navy-900')}>
-          <div className={cx('min-w-0 flex-1', TEXT[s.textAlign])}>{s.title && <h2 className="text-xl font-bold break-words">{s.title}</h2>}{s.subtitle && <p className="mt-1 text-sm opacity-80">{s.subtitle}</p>}</div>
-          {s.linkLabel && s.linkUrl && <SmartLink to={s.linkUrl} className={cx('shrink-0 text-sm font-semibold', band && isDark(s.background) ? 'underline' : 'text-brand-700')}>{s.linkLabel} →</SmartLink>}
+        <div className={cx('mb-[22px] flex flex-wrap items-end justify-between gap-x-6 gap-y-1', band && isDark(s.background) ? 'text-white' : 'text-navy-900')}>
+          <div className={cx('min-w-0 flex-1', TEXT[s.textAlign])}>{s.title && <h2 className="text-[clamp(26px,2.6vw,34px)] font-bold break-words">{s.title}</h2>}{s.subtitle && <p className="mt-1.5 max-w-[60ch] opacity-80">{s.subtitle}</p>}</div>
+          {s.linkLabel && s.linkUrl && <SmartLink to={s.linkUrl} className={cx('more', band && isDark(s.background) && '!text-white underline')}>{s.linkLabel}<ArrowRight className="h-4 w-4" /></SmartLink>}
         </div>
       )}
       {children}
@@ -101,7 +153,7 @@ function CustomContent({ s }: { s: PublicSection }) {
     <div className={cx('flex flex-col justify-center gap-3 p-6 sm:p-10', TEXT[s.textAlign])}>
       {s.title && <h2 className="text-2xl font-bold break-words">{s.title}</h2>}
       {s.subtitle && <p className="whitespace-pre-line opacity-90">{s.subtitle}</p>}
-      {s.linkLabel && s.linkUrl && <div><SmartLink to={s.linkUrl} className="inline-block rounded-lg bg-accent-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-accent-700">{s.linkLabel}</SmartLink></div>}
+      {s.linkLabel && s.linkUrl && <div><SmartLink to={s.linkUrl} className="btn btn-red">{s.linkLabel}</SmartLink></div>}
     </div>
   );
   return (
@@ -128,6 +180,27 @@ function Cards({ s }: { s: PublicSection }) {
   );
 }
 
+const CAT_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'sm:grid-cols-2', 3: 'grid-cols-2 lg:grid-cols-3', 4: 'grid-cols-2 lg:grid-cols-4', 5: 'grid-cols-2 lg:grid-cols-5', 6: 'grid-cols-2 lg:grid-cols-6' };
+
+/** Suppliers as a plain list, used when the section has one column. */
+function SupplierRows({ s }: { s: PublicSection }) {
+  const rows = [...s.promos!.map((p) => ({ v: p.supplier!, p })), ...s.suppliers!.map((v) => ({ v, p: undefined }))];
+  return (
+    <ul className="border-t-2 border-navy-900">{rows.map(({ v, p }) => {
+      const row = (
+        <SmartLink to={p?.linkUrl ?? `/store/${v.slug}`} sponsored={Boolean(p)} className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-5 gap-y-0.5 border-b py-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.6fr)_minmax(0,1fr)_110px_24px]">
+          <span className="flex flex-wrap items-center gap-2"><b className="font-head text-xl leading-tight font-semibold text-navy-900 group-hover:text-brand-700">{v.name}</b>{v.verified && <Badge color="green"><BadgeCheck className="h-3.5 w-3.5" />Verified</Badge>}{p && <SponsoredTag label={p.label} />}</span>
+          <span className="col-start-1 line-clamp-1 text-muted lg:col-start-auto">{v.category || p?.description || v.description}</span>
+          <span className="col-start-1 flex items-center gap-1.5 text-muted lg:col-start-auto">{v.location && <><MapPin className="h-4 w-4 shrink-0" />{v.location}</>}</span>
+          <span className="col-start-2 row-start-1 lg:col-start-auto lg:row-start-auto">{v.rating > 0 && <Stars value={v.rating} />}</span>
+          <ArrowRight className="hidden h-5 w-5 text-brand-600 lg:block" />
+        </SmartLink>
+      );
+      return <li key={p?.id ?? v.id}>{p ? <Tracked promo={p} placement="HOME_SUPPLIERS">{row}</Tracked> : row}</li>;
+    })}</ul>
+  );
+}
+
 function Section({ s }: { s: PublicSection }) {
   switch (s.type) {
     case 'RECENTLY_VIEWED': return <RecentlyViewed s={s} />;
@@ -136,24 +209,11 @@ function Section({ s }: { s: PublicSection }) {
     case 'SPONSORED_COMPANIES': return <Frame s={s}><CompanyStrip items={s.promos!} placement="HOME_COMPANIES" /></Frame>;
     case 'SPONSORED_PRODUCTS': return <Frame s={s}><SponsoredProducts items={s.promos!} placement="HOME_PRODUCTS" columns={cols(s)} carousel={s.layout === 'CAROUSEL'} /></Frame>;
     case 'AD_BANNERS': return <Frame s={s}><PromoGroup items={s.promos!} placement="HOME_PROMO" template={s.template as Template} /></Frame>;
-    case 'FEATURED_SUPPLIERS': return <Frame s={s}><Items columns={cols(s)} wide>{[...s.promos!.map((p) => <TrackedSupplier key={p.id} p={p} />), ...s.suppliers!.map((v) => <SupplierCard key={v.id} v={v} />)]}</Items></Frame>;
+    case 'FEATURED_SUPPLIERS': return cols(s) === 1 ? <Frame s={s}><SupplierRows s={s} /></Frame> : <Frame s={s}><Items columns={cols(s)} wide>{[...s.promos!.map((p) => <TrackedSupplier key={p.id} p={p} />), ...s.suppliers!.map((v) => <SupplierCard key={v.id} v={v} />)]}</Items></Frame>;
     case 'CATEGORY_GRID': return (
-      <Frame s={s}><Items columns={cols(s)}>{s.categories!.map((c) => (
-        <Link key={c.id} to={`/shop?category=${c.id}`} className="card flex flex-col items-center gap-2 p-4 text-center text-sm font-semibold text-navy-900 transition hover:border-brand-500 hover:shadow-md"><span className="grid h-10 w-10 place-items-center rounded-full bg-brand-50 text-brand-700">{c.name.slice(0, 1)}</span>{c.name}</Link>
-      ))}</Items></Frame>
+      <Frame s={s}><ul className={cx('cats grid gap-x-10', CAT_COLS[cols(s)])}>{s.categories!.map((c) => { const I = categoryIcon(c.id); return <li key={c.id}><Link to={`/shop?category=${c.id}`}><I className="h-6 w-6 shrink-0 text-brand-600" />{c.name}</Link></li>; })}</ul></Frame>
     );
-    case 'BRANDS': return <Frame s={s}><div className="flex flex-wrap gap-2">{s.brands!.map((b) => <Link key={b.id} to={`/shop?brand=${b.id}`} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-navy-900 hover:border-brand-500">{b.name}</Link>)}</div></Frame>;
-    case 'PROCUREMENT_CTA': return (
-      <section className="overflow-hidden rounded-2xl bg-navy-900 p-8 text-white md:p-12">
-        <div className="grid items-center gap-6 md:grid-cols-[1fr_auto]">
-          <div><p className="text-xs font-semibold tracking-wider text-slate-300 uppercase">Bulk procurement</p><h2 className="mt-1 text-2xl font-bold">{s.title}</h2><p className="mt-2 max-w-2xl text-slate-300">{s.subtitle}</p></div>
-          <div className="flex flex-col gap-2 sm:flex-row md:flex-col">
-            <Link to="/procurement/new" className="rounded-lg bg-accent-600 px-6 py-3 text-center text-sm font-bold uppercase shadow hover:bg-accent-700">Post a requirement</Link>
-            <Link to="/bulk-procurement" className="rounded-lg border border-white/30 px-6 py-3 text-center text-sm font-semibold hover:bg-white/10">See open requirements</Link>
-          </div>
-        </div>
-      </section>
-    );
+    case 'BRANDS': return <Frame s={s}><div className="flex flex-wrap gap-2">{s.brands!.map((b) => <Link key={b.id} to={`/shop?brand=${b.id}`} className="rounded-lg bg-brand-50 px-4 py-2.5 font-medium text-navy-900 hover:bg-brand-100">{b.name}</Link>)}</div></Frame>;
     default: return <Products s={s} items={s.products ?? []} />;
   }
 }
@@ -177,25 +237,28 @@ const isFullBleed = (s: PublicSection) => s.type === 'HERO_BANNERS' || s.type ==
 export function HomeSections({ view }: { view: HomeView }) {
   const { user } = useAuth();
   const sections = view.sections.filter((s) => hasContent(s, Boolean(user)));
+  const side = view.sidebar.length > 0;
   // Full-width sections at the top stay edge to edge; the sidebar starts below them.
   const lead = sections.findIndex((s) => !isFullBleed(s));
   const top = lead < 0 ? sections : sections.slice(0, lead);
   const rest = lead < 0 ? [] : sections.slice(lead);
   const full = (s: PublicSection) => (s.type === 'HERO_BANNERS' ? <Hero key={s.id} banners={view.banners} promos={view.heroPromos} /> : <TrustStrip key={s.id} />);
+  const pad = 'py-[clamp(28px,3.2vw,46px)]';
+  // Beside a sidebar every section stays inside its column; without one, each section fills the page width.
+  const inside = (key: string, node: ReactNode) => <div key={key} className={cx(pad, !side && 'wrap')}>{node}</div>;
   const blocks: ReactNode[] = [];
   for (let i = 0; i < rest.length; i++) {
     const s = rest[i], next = rest[i + 1];
-    if (isFullBleed(s)) blocks.push(<div key={s.id} className="overflow-hidden rounded-2xl">{full(s)}</div>);
-    else if (s.width === 'HALF' && next?.width === 'HALF' && !isFullBleed(next)) { blocks.push(<div key={s.id} className="grid gap-10 lg:grid-cols-2"><Section s={s} /><Section s={next} /></div>); i++; } else blocks.push(<Section key={s.id} s={s} />);
+    if (isFullBleed(s)) blocks.push(side ? <div key={s.id} className="overflow-hidden rounded-2xl">{full(s)}</div> : full(s));
+    else if (s.type === 'PROCUREMENT_CTA') blocks.push(<section key={s.id} className={cx('on-dark my-[clamp(20px,2.4vw,34px)] bg-navy-900 py-[clamp(44px,5vw,76px)] text-soft', side && 'rounded-2xl')}><div className={side ? 'px-6 sm:px-10' : 'wrap'}><ProcurementBand s={s} /></div></section>);
+    else if (s.width === 'HALF' && next?.width === 'HALF' && !isFullBleed(next) && next.type !== 'PROCUREMENT_CTA') { blocks.push(inside(s.id, <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2"><Section s={s} /><Section s={next} /></div>)); i++; } else blocks.push(inside(s.id, <Section s={s} />));
   }
-  const side = view.sidebar.length > 0;
   return (
     <div>
       {top.map(full)}
-      <div className={cx('mx-auto max-w-[1400px] px-4 py-12', side && 'grid gap-10 xl:grid-cols-[minmax(0,1fr)_280px]')}>
-        <div className="min-w-0 space-y-14">{blocks}</div>
-        {side && <aside aria-label="Sponsored" className="self-start xl:sticky xl:top-32"><PromoGroup items={view.sidebar} placement="HOME_SIDEBAR" template="SIDEBAR" /></aside>}
-      </div>
+      {side
+        ? <div className="wrap grid gap-10 py-4 xl:grid-cols-[minmax(0,1fr)_280px]"><div className="min-w-0">{blocks}</div><aside aria-label="Sponsored" className="self-start py-8 xl:sticky xl:top-24"><PromoGroup items={view.sidebar} placement="HOME_SIDEBAR" template="SIDEBAR" /></aside></div>
+        : <div className="py-[clamp(10px,1.6vw,26px)]">{blocks}</div>}
     </div>
   );
 }

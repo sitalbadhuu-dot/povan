@@ -91,7 +91,7 @@ export function CustomerRequirementDetail() {
 
       <RequirementSummary r={r} extra={data.private && (
         <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
-          <p className="text-xs font-semibold text-slate-500 uppercase">Private – not shown to vendors</p>
+          <p className="text-xs font-semibold text-slate-500">Private – not shown to vendors</p>
           <p className="mt-1">{data.private.contactName} · {data.private.phone}{data.private.email ? ` · ${data.private.email}` : ''}</p>
           {data.private.siteAddress && <p>Site: {data.private.siteAddress}</p>}
           {data.private.deliveryAddress && <p>Delivery: {data.private.deliveryAddress}</p>}

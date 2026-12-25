@@ -49,7 +49,7 @@ function record(e: Event) {
 }
 
 /** A view counts when at least half of the advertisement has been on screen for one second. */
-function Tracked({ promo, placement, className, children }: { promo: PublicPromo; placement: Placement; className?: string; children: ReactNode }) {
+export function Tracked({ promo, placement, className, children }: { promo: PublicPromo; placement: Placement; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const preview = useContext(PreviewContext);
   useEffect(() => {
@@ -69,7 +69,7 @@ function Tracked({ promo, placement, className, children }: { promo: PublicPromo
 
 // ── Building blocks ─────────────────────────────────────
 export function SponsoredTag({ label = 'Sponsored', className }: { label?: string; className?: string }) {
-  return <span className={cx('inline-flex items-center rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-amber-900 uppercase ring-1 ring-amber-300 ring-inset', className)}>{label}</span>;
+  return <span className={cx('inline-flex items-center rounded-[7px] bg-[#fdf0d8] px-2 py-0.5 text-[13px] leading-normal font-semibold text-[#7d5200]', className)}>{label}</span>;
 }
 export function SmartLink({ to, sponsored, className, children, label }: { to: string; sponsored?: boolean; className?: string; children: ReactNode; label?: string }) {
   if (isInternalLink(to)) return <Link to={to} className={className} aria-label={label}>{children}</Link>;
@@ -78,10 +78,10 @@ export function SmartLink({ to, sponsored, className, children, label }: { to: s
 
 const FOCAL = { CENTER: 'object-center', TOP: 'object-top', BOTTOM: 'object-bottom', LEFT: 'object-left', RIGHT: 'object-right' };
 const ALIGN = { LEFT: 'items-start text-left', CENTER: 'items-center text-center', RIGHT: 'items-end text-right' };
-const BUTTON = { RED: 'bg-accent-600 text-white hover:bg-accent-700', BLUE: 'bg-brand-600 text-white hover:bg-brand-700', LIGHT: 'bg-white text-navy-900 hover:bg-brand-50', OUTLINE: 'border border-current hover:bg-white/10' };
+const BUTTON = { RED: 'btn-red', BLUE: '!bg-brand-600 hover:!bg-brand-700', LIGHT: '!bg-white !text-navy-900 hover:!bg-brand-50', OUTLINE: 'btn-glass' };
 type Size = 'hero' | 'half' | 'card' | 'sidebar' | 'strip';
 const SIZE: Record<Size, { box: string; title: string; pad: string }> = {
-  hero: { box: 'min-h-[320px] lg:min-h-[420px]', title: 'text-3xl sm:text-5xl', pad: 'p-6 sm:p-12' },
+  hero: { box: 'min-h-[320px] lg:min-h-[420px]', title: 'text-4xl sm:text-5xl lg:text-6xl', pad: 'wrap pt-12 pb-24' },
   half: { box: 'min-h-56', title: 'text-xl sm:text-2xl', pad: 'p-5 sm:p-7' },
   card: { box: 'min-h-52', title: 'text-lg', pad: 'p-5' },
   sidebar: { box: 'min-h-64', title: 'text-lg', pad: 'p-5' },
@@ -102,7 +102,7 @@ export function Creative({ title, text, imageUrl, mobileImageUrl, linkUrl, desig
     </picture>
   );
   const body = (
-    <div className={cx('relative flex h-full flex-col justify-center gap-3', s.pad, ALIGN[design.textAlign], size === 'hero' && 'mx-auto w-full max-w-[1400px]')}>
+    <div className={cx('relative flex h-full flex-col justify-center gap-3', s.pad, ALIGN[design.textAlign])}>
       {(sponsoredLabel || byline || logoUrl) && (
         <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
           {logoUrl && <img src={logoUrl} alt="" className="h-8 w-8 rounded bg-white object-contain p-0.5" />}
@@ -110,24 +110,24 @@ export function Creative({ title, text, imageUrl, mobileImageUrl, linkUrl, desig
           {byline && <span className="opacity-90">{byline}</span>}
         </div>
       )}
-      <H className={cx('leading-tight font-extrabold tracking-tight break-words', s.title, size === 'hero' && 'max-w-3xl')}>{title}</H>
-      {text && <p className={cx('opacity-90', size === 'hero' ? 'max-w-xl text-lg' : 'max-w-2xl text-sm')}>{text}</p>}
+      <H className={cx('leading-tight font-bold break-words', s.title, size === 'hero' && 'max-w-3xl')}>{title}</H>
+      {text && <p className={cx('opacity-90', size === 'hero' ? 'max-w-xl text-[19px]' : 'max-w-2xl text-sm')}>{text}</p>}
       {((design.buttonText && linkUrl) || extra) && (
         <div className="mt-1 flex flex-wrap gap-3">
-          {design.buttonText && linkUrl && <SmartLink to={linkUrl} sponsored={Boolean(sponsoredLabel)} className={cx('relative z-10 inline-flex items-center rounded-lg font-bold shadow-sm', size === 'hero' ? 'px-6 py-3 text-sm' : 'px-4 py-2 text-sm', BUTTON[design.buttonStyle])}>{design.buttonText}</SmartLink>}
+          {design.buttonText && linkUrl && <SmartLink to={linkUrl} sponsored={Boolean(sponsoredLabel)} className={cx('btn relative z-10', size === 'hero' && 'btn-big', BUTTON[design.buttonStyle])}>{design.buttonText}</SmartLink>}
           {extra}
         </div>
       )}
     </div>
   );
   return (
-    <div className={cx('relative overflow-hidden', isDark(design.background) ? 'text-white' : 'text-navy-900', s.box, size !== 'hero' && 'rounded-2xl', className)} style={{ backgroundColor: design.background }}>
+    <div className={cx('relative overflow-hidden', isDark(design.background) ? 'text-white' : 'text-navy-900', s.box, size === 'hero' ? 'h-full' : 'rounded-2xl', className)} style={{ backgroundColor: design.background }}>
       {!side && !top && picture && <><div className="absolute inset-0">{picture}</div><div aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(${design.textAlign === 'RIGHT' ? '270deg' : '90deg'}, ${design.background}E6, ${design.background}${design.textAlign === 'CENTER' ? 'B3' : '4D'})` }} /></>}
       {side ? (
-        <div className={cx('grid md:grid-cols-2', s.box)}>
+        <div className={cx('grid h-full md:grid-cols-2', s.box)}>
           <div className={cx('relative h-48 md:h-auto', size === 'strip' && 'h-32', design.imagePosition === 'RIGHT' && 'md:order-2')}>{picture}</div>{body}
         </div>
-      ) : top ? <><div className={cx('relative', size === 'hero' ? 'h-56 lg:h-72' : 'h-36')}>{picture}</div>{body}</> : <div className={cx('grid', s.box)}>{body}</div>}
+      ) : top ? <><div className={cx('relative', size === 'hero' ? 'h-56 lg:h-72' : 'h-36')}>{picture}</div>{body}</> : <div className={cx('grid h-full', s.box)}>{body}</div>}
       {/* Without a button the whole banner is the link. */}
       {linkUrl && !design.buttonText && <SmartLink to={linkUrl} sponsored={Boolean(sponsoredLabel)} label={title} className="absolute inset-0"><span className="sr-only">{title}</span></SmartLink>}
     </div>
@@ -141,14 +141,14 @@ export const PromoCreative = ({ p, size, className }: { p: PublicPromo; size: Si
 export function SponsoredProductCard({ p }: { p: PublicPromo }) {
   const x = p.product!;
   return (
-    <div className="card relative flex h-full flex-col overflow-hidden !border-amber-300 !bg-amber-50/40">
-      <Link to={p.linkUrl} className="block">{p.imageUrl ? <img src={p.imageUrl} alt={x.name} loading="lazy" className="aspect-[4/3] w-full object-cover" /> : <ProductImage product={x} className="aspect-[4/3] w-full" />}</Link>
-      <SponsoredTag label={p.label} className="absolute top-2 left-2" />
-      <div className="flex flex-1 flex-col gap-1 p-3">
-        <p className="truncate text-[11px] font-medium text-slate-600">Sold by {x.vendorName}</p>
-        <Link to={p.linkUrl} className="line-clamp-2 text-sm font-semibold text-navy-900 hover:text-brand-700">{x.name}</Link>
-        <p className="mt-auto flex items-baseline gap-2 pt-1"><span className="font-bold text-navy-900">{money(finalPrice(x))}</span>{x.discountPercent > 0 && <span className="text-xs text-slate-500 line-through">{money(x.price)}</span>}</p>
-        <Link to={p.linkUrl} className="mt-2 rounded-lg bg-navy-900 px-3 py-2 text-center text-xs font-semibold text-white hover:bg-navy-800">View product</Link>
+    <div className="relative flex h-full flex-col">
+      <Link to={p.linkUrl} className="block">{p.imageUrl ? <img src={p.imageUrl} alt={x.name} loading="lazy" className="aspect-[4/3.2] w-full rounded-[14px] object-cover" /> : <ProductImage product={x} className="aspect-[4/3.2] w-full rounded-[14px]" />}</Link>
+      <SponsoredTag label={p.label} className="absolute top-3 left-3" />
+      <div className="flex flex-1 flex-col gap-0.5 pt-3">
+        <p className="order-2 truncate text-sm text-muted">Sold by {x.vendorName}</p>
+        <Link to={p.linkUrl} className="line-clamp-2 text-[17px] leading-snug font-semibold text-navy-900 hover:text-brand-700">{x.name}</Link>
+        <p className="order-3 mt-auto flex flex-wrap items-baseline gap-x-2 pt-2"><span className="num text-[22px] font-bold text-navy-900">{money(finalPrice(x))}</span>{x.discountPercent > 0 && <span className="num text-base text-muted line-through">{money(x.price)}</span>}</p>
+        <Link to={p.linkUrl} className="btn btn-line btn-sm order-4 mt-2">View product</Link>
       </div>
     </div>
   );
@@ -162,12 +162,12 @@ const Logo = ({ src, name, className }: { src: string; name: string; className: 
 export function SupplierCard({ v, promo }: { v: PublicSupplier; promo?: PublicPromo }) {
   const to = promo?.linkUrl ?? `/store/${v.slug}`;
   return (
-    <div className={cx('card flex h-full flex-col gap-3 p-4', promo && '!border-amber-300 !bg-amber-50/40')}>
+    <div className={cx('card flex h-full flex-col gap-3 p-4', promo && '!bg-slate-50')}>
       <div className="flex items-start gap-3">
         <Logo src={promo?.logoUrl || v.logoUrl} name={v.name} className="h-12 w-12" />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold break-words text-navy-900">{v.name}</p>
-          <p className="flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
+          <p className="font-head text-xl leading-tight font-semibold break-words text-navy-900">{v.name}</p>
+          <p className="flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
             {v.location && <span className="flex items-center gap-0.5"><MapPin className="h-3 w-3" />{v.location}</span>}
             {v.rating > 0 && <span className="flex items-center gap-0.5"><Star className="h-3 w-3 fill-amber-400 text-amber-400" />{v.rating.toFixed(1)}</span>}
           </p>
@@ -179,7 +179,7 @@ export function SupplierCard({ v, promo }: { v: PublicSupplier; promo?: PublicPr
         {v.category && <Badge>{v.category}</Badge>}
       </div>
       <p className="line-clamp-3 text-sm text-slate-600">{promo?.description || v.description}</p>
-      <SmartLink to={to} sponsored={Boolean(promo)} className="mt-auto rounded-lg border border-navy-900 px-3 py-2 text-center text-xs font-semibold text-navy-900 hover:bg-navy-900 hover:text-white">{v.slug ? 'Visit store' : promo?.design.buttonText || 'Visit company'}</SmartLink>
+      <SmartLink to={to} sponsored={Boolean(promo)} className="btn btn-line btn-sm mt-auto">{v.slug ? 'Visit store' : promo?.design.buttonText || 'Visit company'}</SmartLink>
     </div>
   );
 }
@@ -207,12 +207,12 @@ const WIDE_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'sm:grid-cols-2
 /** A grid, or a swipeable row with arrows. `wide` is for items that need a full row on phones. */
 export function Items({ columns, carousel, wide, children }: { columns: number; carousel?: boolean; wide?: boolean; children: ReactNode[] }) {
   const ref = useRef<HTMLDivElement>(null);
-  if (!carousel) return <div className={cx('grid gap-4', (wide ? WIDE_COLS : COLS)[columns])}>{children}</div>;
+  if (!carousel) return <div className={cx('grid', wide ? 'gap-5' : 'gap-x-[22px] gap-y-[34px]', (wide ? WIDE_COLS : COLS)[columns])}>{children}</div>;
   const move = (dir: number) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.9, behavior: 'smooth' });
   const arrow = 'absolute top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-200 bg-white p-2 text-navy-900 shadow-md hover:bg-slate-50';
   return (
     <div className="relative">
-      <div ref={ref} style={{ '--col': `calc((100% - ${(columns - 1)}rem) / ${columns})` } as React.CSSProperties} className={cx('grid snap-x snap-mandatory grid-flow-col gap-4 overflow-x-auto pb-2 *:snap-start md:auto-cols-[31%] lg:auto-cols-[var(--col)]', wide ? 'auto-cols-[80%]' : 'auto-cols-[46%]')}>{children}</div>
+      <div ref={ref} style={{ '--col': `calc((100% - ${(columns - 1)}rem) / ${columns})` } as React.CSSProperties} className={cx('grid snap-x snap-mandatory grid-flow-col gap-4 pt-1 overflow-x-auto pb-2 *:snap-start md:auto-cols-[31%] lg:auto-cols-[var(--col)]', wide ? 'auto-cols-[80%]' : 'auto-cols-[46%]')}>{children}</div>
       {children.length > columns && <><button type="button" aria-label="Previous" onClick={() => move(-1)} className={cx(arrow, '-left-2')}><ChevronLeft className="h-4 w-4" /></button><button type="button" aria-label="Next" onClick={() => move(1)} className={cx(arrow, '-right-2')}><ChevronRight className="h-4 w-4" /></button></>}
     </div>
   );
@@ -251,14 +251,19 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
   return <PreviewContext.Provider value><div className="pointer-events-none overflow-hidden rounded-lg border border-slate-200 bg-canvas" aria-label="Preview">{children}</div></PreviewContext.Provider>;
 }
 
-/** Rotating index for the hero. Stops for visitors who prefer reduced motion and while the pointer is over it. */
-export function useRotation(count: number, ms = 7000) {
+/**
+ * Slide timer for the hero. Every slide gets the full time, also after a click. It waits while someone moves through the slideshow with
+ * the keyboard, can be paused, and does not start by itself for visitors who prefer reduced motion.
+ */
+export function useRotation(count: number, ms: number) {
   const [i, setI] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [stopped, setStopped] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [held, setHeld] = useState(false);
   useEffect(() => {
-    if (count < 2 || paused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const t = setInterval(() => setI((x) => x + 1), ms);
-    return () => clearInterval(t);
-  }, [count, paused, ms]);
-  return { i: count ? ((i % count) + count) % count : 0, setI, hover: { onMouseEnter: () => setPaused(true), onMouseLeave: () => setPaused(false), onFocus: () => setPaused(true), onBlur: () => setPaused(false) } };
+    if (count < 2 || stopped || held) return;
+    const t = setTimeout(() => setI((x) => x + 1), ms);
+    return () => clearTimeout(t);
+  }, [i, count, stopped, held, ms]);
+  const hold = { onFocus: (e: { target: EventTarget }) => setHeld((e.target as HTMLElement).matches(':focus-visible')), onBlur: () => setHeld(false) };
+  return { i: count ? ((i % count) + count) % count : 0, setI, stopped, setStopped, hold };
 }

@@ -46,7 +46,7 @@ export function AdminCampaigns() {
       ) : (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[960px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase">
+            <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-500">
               <tr><th className="p-3">Banner</th><th className="p-3">Campaign</th><th className="p-3">Destination</th><th className="p-3">Duration</th><th className="p-3">Start</th><th className="p-3">End</th><th className="p-3">Status</th><th className="p-3">Created</th><th className="p-3 text-right">Actions</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -66,7 +66,7 @@ export function AdminCampaigns() {
                       <Link to={`/admin/campaigns/${c.id}`}><Button size="sm" variant="secondary">Edit</Button></Link>
                       <Button size="sm" variant="secondary" busy={act.busy} onClick={() => run(() => api.post(`/admin/campaigns/${c.id}/enabled`, { enabled: !c.enabled }), c.enabled ? 'Campaign disabled' : 'Campaign enabled')}>{c.enabled ? 'Disable' : 'Enable'}</Button>
                       {c.status !== 'EXPIRED' && <Button size="sm" variant="secondary" busy={act.busy} onClick={() => run(() => api.post(`/admin/campaigns/${c.id}/activate-only`), 'Only this campaign is enabled now')}>Run only this</Button>}
-                      <Button size="sm" variant="ghost" className="text-accent-700" onClick={() => remove(c)}>Delete</Button>
+                      <Button size="sm" variant="ghost" className="text-rose-700" onClick={() => remove(c)}>Delete</Button>
                     </div>
                   </td>
                 </tr>

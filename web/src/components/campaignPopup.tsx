@@ -67,7 +67,7 @@ export function CampaignPopup({ campaign, onClose, preview = false }: { campaign
         <div className="overflow-y-auto px-5 pt-4 pb-5 text-center">
           <h2 id="campaign-title" className="text-lg font-bold text-navy-900 sm:text-xl">{campaign.name}</h2>
           {campaign.description && <p className="mt-1 text-sm text-slate-600">{campaign.description}</p>}
-          {showButton && <a {...linkProps} className="mt-4 inline-flex items-center justify-center rounded-lg bg-accent-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-accent-700">{campaign.ctaText}</a>}
+          {showButton && <a {...linkProps} className="btn btn-red mt-4">{campaign.ctaText}</a>}
         </div>
         {ms != null && (
           <div className="h-1 w-full bg-slate-100" aria-hidden>

@@ -15,8 +15,8 @@ function Outcome({ result, error }: { result: Result | null; error: string | nul
   const Icon = ok ? CheckCircle2 : pending ? Clock : XCircle;
   return (
     <div className="mx-auto max-w-lg px-4 py-16 text-center">
-      <Icon className={`mx-auto h-14 w-14 ${ok ? 'text-success' : pending ? 'text-warning' : 'text-accent-600'}`} />
-      <h1 className="mt-4 text-2xl font-bold text-navy-900">{ok ? 'Payment confirmed' : pending ? 'Payment is being processed' : 'Payment not completed'}</h1>
+      <Icon className={`mx-auto h-14 w-14 ${ok ? 'text-success' : pending ? 'text-warning' : 'text-rose-700'}`} />
+      <h1 className="mt-4 text-[clamp(30px,3.4vw,44px)] font-bold text-navy-900">{ok ? 'Payment confirmed' : pending ? 'Payment is being processed' : 'Payment not completed'}</h1>
       <p className="mt-2 text-slate-600">{ok ? 'Thank you. Your order is paid and the seller has been notified.' : pending ? 'The gateway has not confirmed the payment yet. Check your order in a few minutes.' : (error ?? result?.reason ?? 'The payment was cancelled or could not be verified. If money left your account, contact support with your order number.')}</p>
       <div className="mt-6 flex justify-center gap-2">
         {result?.orderIds?.length === 1 ? <Link to={`/account/orders/${result.orderIds[0]}`}><Button>View order</Button></Link> : <Link to="/account/orders"><Button>My orders</Button></Link>}

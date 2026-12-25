@@ -17,7 +17,7 @@ export default function ProcurementOverview() {
   const pendingApprovals = approvals.data?.filter((a) => a.canDecide).length ?? 0;
   return (
     <div>
-      <PageHeader title="Procurement dashboard" subtitle={s.data?.organization?.name} actions={can('requirement:create') && <Link to="/procurement/new"><Button variant="accent">Post a purchase requirement</Button></Link>} />
+      <PageHeader title="Procurement dashboard" subtitle={s.data?.organization?.name} actions={can('requirement:create') && <Link to="/procurement/new"><Button variant="red">Post a purchase requirement</Button></Link>} />
       {s.loading ? <Spinner /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

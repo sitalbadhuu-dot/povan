@@ -9,6 +9,8 @@ import { authenticate } from './auth/auth';
 import { ah, errorHandler } from './lib/core';
 import { db } from './db';
 import { esewaFormOrigins } from './lib/payments';
+import { getTheme, withTheme } from './lib/theme';
+import { DEFAULT_THEME } from '../../shared/theme';
 import auth from './routes/auth';
 import catalog from './routes/catalog';
 import shop from './routes/shop';
@@ -78,7 +80,12 @@ export function createApp() {
   const dist = path.join(config.root, 'web', 'dist');
   if (fs.existsSync(dist)) {
     app.use(express.static(dist, { index: false, maxAge: '1h' }));
-    app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')));
+    const page = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+    app.get('*', ah(async (_req, res) => {
+      // The page still opens in the default colours when the database cannot be reached.
+      const theme = await getTheme().catch(() => DEFAULT_THEME);
+      res.set('Cache-Control', 'no-cache').type('html').send(withTheme(page, theme));
+    }));
   }
   app.use(errorHandler);
   return app;

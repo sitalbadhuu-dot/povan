@@ -43,7 +43,7 @@ export function OrdersTable({ scope, only }: { scope: 'mine' | 'vendor' | 'all';
                   <td className="max-w-xs truncate">{o.items.map((i) => `${i.quantity} × ${i.name}`).join(', ')}</td>
                   <td>{money(o.total)}</td>
                   <td><span className="text-xs">{label(o.paymentMethod)}</span> <StatusBadge status={o.paymentStatus} /></td>
-                  <td><StatusBadge status={o.status} />{o.shipment?.trackingNumber && <div className="mt-0.5 text-[11px] text-slate-500">{o.shipment.courier}: {o.shipment.trackingNumber}</div>}</td>
+                  <td><StatusBadge status={o.status} />{o.shipment?.trackingNumber && <div className="mt-0.5 text-xs text-slate-500">{o.shipment.courier}: {o.shipment.trackingNumber}</div>}</td>
                   {scope !== 'mine' && <td><VendorOrderActions order={o} onDone={reload} /></td>}
                 </tr>
               ))}

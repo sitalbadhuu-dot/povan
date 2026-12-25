@@ -1,0 +1,54 @@
+/* The five site themes. A super admin picks one (Admin, Site theme) and the server writes it to <html data-theme>.
+   deep/main = solid blocks and headings, sup = supporting tints and links, act = main button and savings.
+   Adding a theme: a block here, its name in shared/theme.ts and a hero picture in public/img. */
+
+/* Navy: Current brand colours. */
+:root{
+  --deep:#0e2542; --main:#173b65; --main-2:#1e4a7d;
+  --sup-50:#eef5fb; --sup-100:#d5e6f4; --sup-200:#abcde9; --sup-300:#7db4dd; --sup-600:#2878b5; --sup-700:#1f6296;
+  --act:#cf3838; --act-dark:#b02c2c; --on-act:#ffffff;
+  --soft:#dbe7f3; --foot:#b9c9da;
+  --ink:#263445; --muted:#566579; --line:#dde4ec; --sand:#f3e6d8;
+  --hero:url(/img/hero-navy.svg);
+}
+
+/* Simrik: Crimson from the flag and simrik powder, with marigold buttons. */
+:root[data-theme="simrik"]{
+  --deep:#4a0d18; --main:#7d1a2b; --main-2:#952438;
+  --sup-50:#fcf2ee; --sup-100:#f6dfd8; --sup-200:#ebbdb2; --sup-300:#dc988b; --sup-600:#b04a42; --sup-700:#8f2f30;
+  --act:#f2ab27; --act-dark:#e0980f; --on-act:#3a1206;
+  --soft:#f8e3de; --foot:#e3c1bb;
+  --ink:#35272a; --muted:#6f5a5e; --line:#ecdfdb; --sand:#fbeccb;
+  --hero:url(/img/hero-simrik.svg);
+}
+
+/* Rara: Deep lake teal with warm coral buttons. */
+:root[data-theme="rara"]{
+  --deep:#062f38; --main:#0c4b57; --main-2:#12606e;
+  --sup-50:#ecf6f6; --sup-100:#cfe8e8; --sup-200:#9fd2d2; --sup-300:#6bb9ba; --sup-600:#1a7f87; --sup-700:#12656d;
+  --act:#cf432a; --act-dark:#b03720; --on-act:#ffffff;
+  --soft:#d9ecee; --foot:#adcccf;
+  --ink:#22383c; --muted:#52686c; --line:#d8e5e6; --sand:#f7e7d3;
+  --hero:url(/img/hero-rara.svg);
+}
+
+/* Pine: Forest green with marigold buttons. */
+:root[data-theme="pine"]{
+  --deep:#0d2a1f; --main:#174634; --main-2:#1f5a44;
+  --sup-50:#eff6f0; --sup-100:#d7e9db; --sup-200:#b0d3b9; --sup-300:#82bb90; --sup-600:#2f7d52; --sup-700:#22633f;
+  --act:#f2b632; --act-dark:#e0a21a; --on-act:#2a1d00;
+  --soft:#dcebdf; --foot:#b0c9b8;
+  --ink:#25352d; --muted:#566860; --line:#dbe5dd; --sand:#f8ecd0;
+  --hero:url(/img/hero-pine.svg);
+}
+
+/* Daylight: White header, daytime banner, charcoal blocks, brick red buttons. */
+:root[data-theme="day"]{
+  --deep:#1c2836; --main:#26364a; --main-2:#35485f;
+  --sup-50:#f1f6fa; --sup-100:#dbe9f3; --sup-200:#b5d2e6; --sup-300:#86b6d6; --sup-600:#2c7bab; --sup-700:#1d6288;
+  --act:#c53a28; --act-dark:#a62e1e; --on-act:#ffffff;
+  --soft:#dde6ef; --foot:#b8c4d1;
+  --ink:#263445; --muted:#566579; --line:#dfe5eb; --sand:#f8e9d6;
+  --top:#ffffff; --top-ink:#26364a; --top-line:#dfe5eb; --find:#eef3f7; --sky:#bfe0f3; --hero-ink:#1c2836; --hero-soft:#2b3d50;
+  --hero:url(/img/hero-day.svg);
+}

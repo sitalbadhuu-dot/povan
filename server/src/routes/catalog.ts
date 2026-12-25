@@ -263,7 +263,7 @@ r.get('/search/suggest', ah(async (req, res) => {
   if (q.length < 2) return res.json({ products: [], categories: [], brands: [] });
   const vendors = new Map((await db().list<Vendor>('vendors')).map((v) => [v.id, v]));
   const products = (await db().list<Product>('products')).filter((p) => isPublic(p) && vendors.get(p.vendorId)?.status === 'VERIFIED' && `${p.name} ${p.sku} ${p.model ?? ''}`.toLowerCase().includes(q))
-    .sort((a, b) => b.soldCount - a.soldCount).slice(0, 6).map((p) => ({ id: p.id, name: p.name, slug: p.slug, price: p.price, discountPercent: p.discountPercent }));
+    .sort((a, b) => b.soldCount - a.soldCount).slice(0, 6).map((p) => ({ id: p.id, name: p.name, slug: p.slug, price: p.price, discountPercent: p.discountPercent, categoryId: p.categoryId, image: p.images[0] }));
   const categories = (await db().list<Category>('categories')).filter((c) => c.active !== false && c.name.toLowerCase().includes(q)).slice(0, 4).map((c) => ({ id: c.id, name: c.name }));
   const brands = (await db().list<Brand>('brands')).filter((b) => b.name.toLowerCase().includes(q)).slice(0, 4).map((b) => ({ id: b.id, name: b.name }));
   res.json({ products, categories, brands });

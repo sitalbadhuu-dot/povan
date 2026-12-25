@@ -14,7 +14,7 @@ export default function Compare() {
   const items = ids.map((id) => data?.items.find((p) => p.id === id)).filter(Boolean) as (Product & { vendorName?: string })[];
   const specKeys = [...new Set(items.flatMap((p) => p.specifications.map((s) => s.key)))];
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-8">
+    <div className="wrap py-8">
       <PageHeader title="Compare products" subtitle="Add up to 4 products from the shop to compare them side by side." />
       {!ids.length ? <Empty title="Nothing to compare yet"><Link to="/shop" className="font-semibold text-brand-700">Browse products</Link> and use the compare button.</Empty> : loading ? <Spinner /> : (
         <div className="card overflow-x-auto">

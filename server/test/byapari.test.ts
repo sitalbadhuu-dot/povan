@@ -36,6 +36,15 @@ describe('Nepal localisation', () => {
   });
 });
 
+describe('search suggestions', () => {
+  it('returns what the search tray shows and hides products that are not public', async () => {
+    const found = (await request(app).get('/api/search/suggest?q=latitude')).body;
+    expect(found.products[0]).toMatchObject({ slug: 'dell-latitude-5440-business-laptop', categoryId: 'c_laptops', price: expect.any(Number), discountPercent: expect.any(Number) });
+    expect((await request(app).get('/api/search/suggest?q=neo%2050s')).body.products).toEqual([]); // still waiting for approval
+    expect((await request(app).get('/api/search/suggest?q=l')).body).toEqual({ products: [], categories: [], brands: [] });
+  });
+});
+
 describe('orders', () => {
   it('requires a courier before shipping, lets the buyer confirm delivery and only allows returns with a reason', async () => {
     await loginAll('customer', 'vendor_netlink');

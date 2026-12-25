@@ -19,7 +19,7 @@ function Shell({ title, subtitle, children }: { title: string; subtitle?: ReactN
       <div className="w-full max-w-md">
         <div className="mb-6 flex justify-center"><Logo /></div>
         <div className="card p-6 sm:p-8">
-          <h1 className="text-xl font-bold text-navy-900">{title}</h1>
+          <h1 className="text-[28px] leading-tight font-bold text-navy-900">{title}</h1>
           {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
           <div className="mt-6">{children}</div>
         </div>

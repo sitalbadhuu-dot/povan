@@ -81,7 +81,7 @@ export default function VendorAdvertising() {
                   {p.state === 'APPROVED' && !expired && <Button size="sm" variant="secondary" busy={act.busy} onClick={() => run(() => api.post(`/promotions/mine/${p.id}/pause`), 'Advertisement paused')}>Pause</Button>}
                   {p.state === 'PAUSED' && !expired && (p.pausedBy === 'SELLER' ? <Button size="sm" variant="secondary" busy={act.busy} onClick={() => run(() => api.post(`/promotions/mine/${p.id}/resume`), 'Advertisement resumed')}>Resume</Button> : <span className="self-center text-xs text-slate-600">Paused by an administrator</span>)}
                   {settings.sellerAdsEnabled && <Button size="sm" variant="secondary" onClick={() => { act.setError(null); setEdit({ id: p.id, live: p.state === 'APPROVED' || p.state === 'PAUSED', value: p }); }}>Edit{expired && ' and run again'}</Button>}
-                  <Button size="sm" variant="ghost" className="text-accent-700" onClick={async () => { if (await confirm({ title: 'Remove this advertisement?', body: `“${p.title}” stops showing at once.`, confirmLabel: 'Remove', danger: true })) run(() => api.delete(`/promotions/mine/${p.id}`), 'Advertisement removed'); }}>Remove</Button>
+                  <Button size="sm" variant="ghost" className="text-rose-700" onClick={async () => { if (await confirm({ title: 'Remove this advertisement?', body: `“${p.title}” stops showing at once.`, confirmLabel: 'Remove', danger: true })) run(() => api.delete(`/promotions/mine/${p.id}`), 'Advertisement removed'); }}>Remove</Button>
                 </div>
               )}
             </li>

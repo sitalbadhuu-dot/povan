@@ -31,7 +31,7 @@ function StatusPill({ row, labelOf }: { row: Row; labelOf: (k: string) => string
   if (s.active) return <Badge color="green">Active</Badge>;
   const text = BLOCK_TEXT[s.block ?? 'DISABLED'];
   const color = s.block === 'EMERGENCY' ? 'red' : s.block === 'DEPENDENCY' || s.block === 'SCHEDULED' ? 'amber' : 'gray';
-  return <span className="inline-flex flex-col gap-0.5"><Badge color={color}>{text}</Badge>{s.block === 'DEPENDENCY' && s.blockedBy && <span className="text-[11px] text-slate-500">needs {labelOf(s.blockedBy)}</span>}</span>;
+  return <span className="inline-flex flex-col gap-0.5"><Badge color={color}>{text}</Badge>{s.block === 'DEPENDENCY' && s.blockedBy && <span className="text-xs text-slate-500">needs {labelOf(s.blockedBy)}</span>}</span>;
 }
 
 export const toDraft = (f: FeatureFlag): Draft => ({
@@ -145,7 +145,7 @@ export function AdminFeatures() {
       {(tab === 'MODULE' || tab === 'FEATURE') && (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[900px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase">
+            <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-500">
               <tr><th className="p-3">Feature</th><th className="p-3">Status</th><th className="p-3">Visibility</th><th className="p-3">Roles</th><th className="p-3">Schedule</th><th className="p-3">Depends on</th><th className="p-3 text-right">Switch</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -247,7 +247,7 @@ function FeatureHistory({ labelOf }: { labelOf: (k: string) => string }) {
   return (
     <div className="card overflow-x-auto">
       <table className="w-full min-w-[720px] text-sm">
-        <thead className="bg-slate-50 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase"><tr><th className="p-3">When</th><th className="p-3">Feature</th><th className="p-3">Change</th><th className="p-3">By</th><th className="p-3">Details</th></tr></thead>
+        <thead className="bg-slate-50 text-left text-xs font-semibold text-slate-500"><tr><th className="p-3">When</th><th className="p-3">Feature</th><th className="p-3">Change</th><th className="p-3">By</th><th className="p-3">Details</th></tr></thead>
         <tbody className="divide-y divide-slate-100">
           {logs.data.map((l) => {
             const det = (l.details ?? {}) as { reason?: string; dependentsAffected?: string[] };

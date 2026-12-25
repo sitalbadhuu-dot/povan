@@ -8,7 +8,7 @@ import { date, money } from '../../lib/format';
 import { addToCompare, finalPrice, ProductCard, ProductImage, Stars, trackRecentlyViewed } from '../../components/product';
 import { PromoSlot } from '../../components/promo';
 import { BulkDealBox } from '../../components/bulk';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, SampleTag, Select, Spinner, Tabs, Textarea, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Select, Spinner, Tabs, Textarea, useToast } from '../../components/ui';
 import type { Brand, Category, Product, ProductQuestion, PublicUser, Review } from '@shared/types';
 import { tierUnitPrice } from '@shared/calc';
 
@@ -22,7 +22,7 @@ function Gallery({ p }: { p: Product }) {
   const move = (e: MouseEvent<HTMLDivElement>) => { const r = e.currentTarget.getBoundingClientRect(); setZoom({ x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 }); };
   return (
     <div>
-      <div className="card relative overflow-hidden" onMouseMove={img ? move : undefined} onMouseLeave={() => setZoom(null)}>
+      <div className="relative overflow-hidden rounded-2xl bg-white" onMouseMove={img ? move : undefined} onMouseLeave={() => setZoom(null)}>
         {img ? <img src={img} alt={p.name} className="aspect-square w-full object-contain" style={zoom ? { transform: 'scale(2)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined} /> : <ProductImage product={p} className="aspect-square w-full" large />}
       </div>
       {p.images.length > 1 && <div className="mt-3 flex gap-2 overflow-x-auto">{p.images.map((src, k) => <button key={src} onClick={() => setI(k)} aria-label={`Image ${k + 1}`} className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${k === i ? 'border-brand-600' : 'border-transparent'}`}><img src={src} alt="" className="h-full w-full object-cover" /></button>)}</div>}
@@ -64,22 +64,22 @@ export default function ProductDetail() {
   };
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-8">
-      <nav className="mb-4 text-xs text-slate-500"><Link to="/shop" className="hover:text-navy-900">Shop</Link> / {category && <Link to={`/shop?category=${category.id}`} className="hover:text-navy-900">{category.name}</Link>} / <span className="text-slate-700">{p.name}</span></nav>
+    <div className="wrap py-8">
+      <nav className="mb-4 text-sm text-slate-500"><Link to="/shop" className="hover:text-navy-900">Shop</Link> / {category && <Link to={`/shop?category=${category.id}`} className="hover:text-navy-900">{category.name}</Link>} / <span className="text-slate-700">{p.name}</span></nav>
       <div className="grid gap-8 lg:grid-cols-2">
         <Gallery p={p} />
         <div>
-          <div className="flex flex-wrap items-center gap-2">{brand && <Badge color="navy">{brand.name}</Badge>}<SampleTag show={p.sample} /><span className="text-xs text-slate-500">SKU {p.sku}</span></div>
-          <h1 className="mt-2 text-3xl font-bold text-navy-900">{p.name}</h1>
+          <div className="flex flex-wrap items-center gap-2">{brand && <Badge color="navy">{brand.name}</Badge>}<span className="text-xs text-slate-500">SKU {p.sku}</span></div>
+          <h1 className="mt-2 text-[clamp(30px,3.4vw,44px)] font-bold text-navy-900">{p.name}</h1>
           <div className="mt-2"><Stars value={p.rating} count={p.ratingCount} /></div>
           <div className="mt-4 flex items-baseline gap-3">
-            <span className="text-3xl font-extrabold text-navy-900">{money(price)}</span>
+            <span className="num text-[38px] leading-none font-bold text-navy-900">{money(price)}</span>
             {p.discountPercent > 0 && <><span className="text-slate-400 line-through">{money(p.price + (v?.priceDelta ?? 0))}</span><Badge color="red">Save {p.discountPercent}%</Badge></>}
             {price < base && <Badge color="blue">Bulk price for {qtyEff}+</Badge>}
           </div>
           {Boolean(p.priceTiers?.length) && (
             <div className="mt-3 max-w-sm overflow-hidden rounded-lg border border-slate-200 bg-white text-sm">
-              <p className="bg-slate-50 px-3 py-1.5 text-xs font-semibold tracking-wide text-slate-500 uppercase">Bulk pricing</p>
+              <p className="bg-brand-50 px-3 py-2 text-sm font-semibold text-navy-900">Bulk pricing</p>
               <table className="w-full"><tbody>
                 <tr className="border-t"><td className="px-3 py-1.5">{moq}+ {p.unit}</td><td className="px-3 py-1.5 text-right font-medium">{money(base)} each</td></tr>
                 {p.priceTiers!.map((t) => <tr key={t.minQty} className="border-t"><td className="px-3 py-1.5">{t.minQty}+ {p.unit}</td><td className="px-3 py-1.5 text-right font-medium text-brand-700">{money(t.unitPrice)} each</td></tr>)}
@@ -89,12 +89,12 @@ export default function ProductDetail() {
           <BulkDealBox product={p} />
           {moq > 1 && <p className="mt-2 text-sm font-medium text-warning">Minimum order: {moq} {p.unit}</p>}
           <p className="mt-1 text-xs text-slate-500">Price excludes {p.taxPercent}% VAT. VAT and delivery are calculated at checkout.</p>
-          <p className="mt-4 text-sm leading-relaxed text-slate-600">{p.description}</p>
+          <p className="mt-4 leading-relaxed text-slate-600">{p.description}</p>
 
           {p.variants.length > 0 && <Field label="Variant" className="mt-4 max-w-xs"><Select value={variant} onChange={(e) => setVariant(e.target.value)}><option value="">Standard</option>{p.variants.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>}
           <div className="mt-5 flex flex-wrap items-end gap-3">
             <Field label="Quantity"><Input type="number" min={moq} max={stock} value={qtyEff} onChange={(e) => setQty(Math.max(moq, Number(e.target.value)))} className="w-24" /></Field>
-            <Button size="lg" variant="accent" disabled={stock === 0} busy={act.busy} onClick={() => addToCart()}>Add to cart</Button>
+            <Button size="lg" variant="red" disabled={stock === 0} busy={act.busy} onClick={() => addToCart()}>Add to cart</Button>
             <Button size="lg" disabled={stock === 0} onClick={() => addToCart(true)}>Buy now</Button>
             <Button size="lg" variant="secondary" aria-label="Wishlist" onClick={async () => { if (!user) return nav('/login'); const r = await api.post<{ user: PublicUser }>(`/auth/me/wishlist/${p.id}`); setUser(r.user); }}><Heart className={user?.wishlist.includes(p.id) ? 'h-5 w-5 fill-rose-500 text-rose-500' : 'h-5 w-5'} /></Button>
             <Button size="lg" variant="secondary" aria-label="Compare" onClick={() => { addToCompare(p.id); toast('Added to comparison'); }}><GitCompare className="h-5 w-5" /></Button>
@@ -120,7 +120,7 @@ export default function ProductDetail() {
       <div className="mt-10">
         <Tabs value={tab} onChange={setTab} tabs={[{ id: 'specs', label: 'Specifications' }, { id: 'reviews', label: `Reviews (${reviews.length})` }, { id: 'questions', label: `Questions (${questions.length})` }, { id: 'shipping', label: 'Shipping & returns' }]} />
         {tab === 'specs' && (
-          <Card><table className="table-base"><tbody>{p.specifications.map((s) => <tr key={s.key}><th className="w-1/3 !bg-white !normal-case !text-slate-500">{s.key}</th><td>{s.value}</td></tr>)}<tr><th className="!bg-white !normal-case !text-slate-500">Unit</th><td>{p.unit}</td></tr>{p.manufacturer && <tr><th className="!bg-white !normal-case !text-slate-500">Manufacturer</th><td>{p.manufacturer}</td></tr>}</tbody></table></Card>
+          <Card><table className="table-base"><tbody>{p.specifications.map((s) => <tr key={s.key}><th className="w-1/3 !bg-white !text-slate-500">{s.key}</th><td>{s.value}</td></tr>)}<tr><th className="!bg-white !text-slate-500">Unit</th><td>{p.unit}</td></tr>{p.manufacturer && <tr><th className="!bg-white !text-slate-500">Manufacturer</th><td>{p.manufacturer}</td></tr>}</tbody></table></Card>
         )}
         {tab === 'reviews' && (
           <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -166,7 +166,7 @@ export default function ProductDetail() {
       <PromoSlot key={p.id} placement="PRODUCT_DETAIL" product={p.id} title="Sponsored" className="mt-12" />
 
       {related.length > 0 && (
-        <section className="mt-12"><h2 className="mb-4 text-xl font-bold text-navy-900">Related products</h2><div className="grid grid-cols-2 gap-4 md:grid-cols-4">{related.slice(0, 4).map((r) => <ProductCard key={r.id} p={r} />)}</div></section>
+        <section className="mt-12"><h2 className="mb-4 text-[26px] font-bold text-navy-900">Related products</h2><div className="grid grid-cols-2 gap-4 md:grid-cols-4">{related.slice(0, 4).map((r) => <ProductCard key={r.id} p={r} />)}</div></section>
       )}
     </div>
   );

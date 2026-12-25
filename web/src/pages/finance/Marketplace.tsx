@@ -68,7 +68,7 @@ export function FinanceOverview() {
       {loading || !data ? <Spinner /> : (
         <div className="mt-5 space-y-6">
           <section>
-            <h2 className="mb-2 text-sm font-semibold text-slate-600 uppercase">Sales (orders placed in the period)</h2>
+            <h2 className="mb-2 text-sm font-semibold text-slate-600">Sales (orders placed in the period)</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Stat label="Gross merchandise value" value={money(data.sales.gmv)} hint={`${data.sales.orders} orders · ${data.sales.cancelledOrders} cancelled`} />
               <Stat label="Customer order value" value={money(data.sales.customerOrderValue)} hint="Incl. VAT, delivery and COD charges" />
@@ -77,7 +77,7 @@ export function FinanceOverview() {
             </div>
           </section>
           <section>
-            <h2 className="mb-2 text-sm font-semibold text-slate-600 uppercase">Platform revenue and expenses</h2>
+            <h2 className="mb-2 text-sm font-semibold text-slate-600">Platform revenue and expenses</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Stat label="Commission revenue" value={money(data.revenue.commission)} />
               <Stat label="Delivery revenue vs cost" value={`${money(data.revenue.delivery)} / ${money(data.expenses.delivery)}`} hint={`Profit ${money(data.revenue.delivery - data.expenses.delivery)} · COD fees ${money(data.expenses.codCollectionFees)}`} />
@@ -86,7 +86,7 @@ export function FinanceOverview() {
             </div>
           </section>
           <section>
-            <h2 className="mb-2 text-sm font-semibold text-slate-600 uppercase">Cash and liabilities</h2>
+            <h2 className="mb-2 text-sm font-semibold text-slate-600">Cash and liabilities</h2>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Stat label="Cash collected (period)" value={money(data.cash.collected)} hint={`Refunds ${money(data.refunds)} · payouts ${money(data.cash.vendorPayouts)}`} />
               <Stat label="Vendor payable (now)" value={money(data.balances.vendorPayable)} hint={`Approved, awaiting payment ${money(data.balances.vendorPayoutPending)}`} />

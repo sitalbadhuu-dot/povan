@@ -1,46 +1,170 @@
 @import "tailwindcss";
+@import "./themes.css";
 
-/* Byapari palette: navy #173B65, blue #2878B5, red #DC4545, background #F5F7FA, text #263445, muted #718096,
-   success #219653, warning #E9A23B. */
+/* Tailwind colour names point at the current theme (themes.css), so every page follows the theme by itself.
+   navy = solid blocks and headings, brand = supporting tints and links, accent = main button, slate = neutrals.
+   Text on an accent background is always text-on-accent, because two themes have a yellow accent. */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --color-navy-950: #0e2542;
-  --color-navy-900: #173b65;
-  --color-navy-800: #1e4a7d;
-  --color-navy-700: #275a95;
-  --color-brand-50: #eef5fb;
-  --color-brand-100: #d5e6f4;
-  --color-brand-200: #abcde9;
-  --color-brand-500: #3a8cc9;
-  --color-brand-600: #2878b5;
-  --color-brand-700: #1f6296;
-  --color-accent-50: #fdeeee;
-  --color-accent-500: #e55c5c;
-  --color-accent-600: #dc4545;
-  --color-accent-700: #bf3434;
-  --color-ink: #263445;
-  --color-muted: #718096;
-  --color-canvas: #f5f7fa;
-  --color-success: #219653;
-  --color-warning: #e9a23b;
+  --font-sans: "Mukta", "Segoe UI", system-ui, sans-serif;
+  --font-head: "Anek Latin Variable", "Segoe UI", system-ui, sans-serif;
+  --text-xs: 0.84375rem; --text-xs--line-height: 1.4;
+  --text-sm: 0.9375rem; --text-sm--line-height: 1.45;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1rem;
+  --color-navy-950: var(--deep);
+  --color-navy-900: var(--main);
+  --color-navy-800: var(--main-2);
+  --color-navy-700: var(--main-2);
+  --color-brand-50: var(--sup-50);
+  --color-brand-100: var(--sup-100);
+  --color-brand-200: var(--sup-200);
+  --color-brand-300: var(--sup-300);
+  --color-brand-500: var(--sup-600);
+  --color-brand-600: var(--sup-600);
+  --color-brand-700: var(--sup-700);
+  --color-accent-500: var(--act);
+  --color-accent-600: var(--act);
+  --color-accent-700: var(--act-dark);
+  --color-on-accent: var(--on-act);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-foot: var(--foot);
+  --color-sand: var(--sand);
+  --color-canvas: #ffffff;
+  --color-success: #1b7f46;
+  --color-warning: #8a5a00;
+  --color-slate-50: color-mix(in srgb, var(--sup-50) 55%, #fff);
+  --color-slate-100: color-mix(in srgb, var(--line) 55%, #fff);
+  --color-slate-200: var(--line);
+  --color-slate-300: color-mix(in srgb, var(--muted) 28%, var(--line));
+  --color-slate-400: color-mix(in srgb, var(--muted) 85%, #fff);
+  --color-slate-500: var(--muted);
+  --color-slate-600: color-mix(in srgb, var(--ink) 55%, var(--muted));
+  --color-slate-700: var(--ink);
+  --color-slate-800: var(--ink);
 }
 
-html { -webkit-font-smoothing: antialiased; }
-body { @apply bg-canvas text-ink; }
-:focus-visible { outline: 2px solid var(--color-brand-500); outline-offset: 2px; }
+:root { color-scheme: light; --bar: 72px; }
+@media (max-width: 767px) { :root { --bar: 124px; } }
 
-.card { @apply rounded-xl border border-slate-200 bg-white shadow-sm; }
-.input { @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-ink placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 focus:outline-none disabled:bg-slate-100; }
-.label { @apply mb-1 block text-xs font-semibold tracking-wide text-slate-600 uppercase; }
-.table-base { @apply w-full text-left text-sm; }
-.table-base th { @apply border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold tracking-wide text-slate-500 uppercase; }
-.table-base td { @apply border-b border-slate-100 px-3 py-2.5 align-top; }
-.table-base tbody tr:hover { @apply bg-slate-50/70; }
-.prose-policy h2 { @apply mt-6 mb-2 text-lg font-semibold text-navy-900; }
-.prose-policy p { @apply mb-3 leading-relaxed text-slate-700; }
-
-/* Grid items default to min-width: auto, so one long unbroken line (a truncated title, an order number) can stretch
-   an implicit grid column past the screen and cause sideways scrolling on phones. Let grid items shrink instead. */
 @layer base {
+  *, ::before, ::after, ::backdrop, ::file-selector-button { border-color: var(--line); }
+  html { -webkit-font-smoothing: antialiased; scroll-padding-top: calc(var(--bar) + 16px); }
+  /* The search box is inside the sticky header: with the padding on, each key press would scroll the page up to reveal it. */
+  html:has(.site-top :focus) { scroll-padding-top: 0; }
+  body { @apply bg-white text-ink; line-height: 1.5; }
+  h1, h2, h3 { font-family: var(--font-head); letter-spacing: -0.01em; line-height: 1.15; text-wrap: balance; }
+  button:not(:disabled), select, label:has(input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
+  input[type="checkbox"], input[type="radio"] { width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--main); }
+  :focus-visible { outline: 3px solid var(--sup-600); outline-offset: 2px; border-radius: 6px; }
+  :is(.on-dark, .site-top) :focus-visible { outline-color: currentColor; }
+  /* Grid items default to min-width: auto, so one long unbroken line (a truncated title, an order number) can stretch
+     an implicit grid column past the screen and cause sideways scrolling on phones. Let grid items shrink instead. */
   .grid > * { min-width: 0; }
 }
+
+@layer components {
+  .wrap { width: 100%; max-width: 1320px; margin-inline: auto; padding-inline: clamp(16px, 3vw, 32px); }
+  .num { font-family: var(--font-head); font-variant-numeric: tabular-nums; }
+  .card { @apply rounded-xl border border-slate-200 bg-white; }
+  .input { @apply w-full rounded-lg border-[1.5px] border-slate-300 bg-white px-3 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-brand-600 focus:ring-3 focus:ring-brand-100 focus:outline-none disabled:bg-slate-100; }
+  .label { @apply mb-1.5 block text-sm font-semibold text-navy-900 first-letter:uppercase; }
+  .table-base { @apply w-full text-left text-sm; }
+  .table-base th { @apply border-b-2 border-slate-200 px-3 py-2.5 text-xs font-semibold text-slate-500; }
+  .table-base td { @apply border-b border-slate-200 px-3 py-3 align-top; }
+  .table-base tbody tr:last-child td { @apply border-b-0; }
+  .table-base tbody tr:hover { @apply bg-slate-50; }
+  .prose-policy h2 { @apply mt-6 mb-2 text-xl font-bold text-navy-900; }
+  .prose-policy p { @apply mb-3 leading-relaxed text-slate-700; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 8px 20px; border-radius: 10px; font-weight: 600; text-align: center; background: var(--main); color: #fff; transition: background .15s; }
+  .btn:hover { background: var(--main-2); }
+  .btn:disabled { cursor: not-allowed; opacity: .6; }
+  .btn-red { background: var(--act); color: var(--on-act); }
+  .btn-red:hover { background: var(--act-dark); }
+  .btn-line { background: #fff; color: var(--main); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--main) 35%, var(--line)); }
+  .btn-line:hover { background: var(--sup-50); }
+  .btn-glass { background: color-mix(in srgb, currentColor 13%, transparent); color: inherit; }
+  .btn-glass:hover { background: color-mix(in srgb, currentColor 23%, transparent); }
+  .btn-ghost { background: none; color: var(--main); }
+  .btn-ghost:hover { background: var(--sup-50); }
+  .btn-danger { background: #be123c; color: #fff; }
+  .btn-danger:hover { background: #9f1239; }
+  .btn-sm { min-height: 36px; padding: 5px 13px; font-size: 14px; border-radius: 8px; gap: 6px; }
+  .btn-big { min-height: 54px; padding-inline: 26px; font-size: 18px; }
+  .more { @apply inline-flex min-h-11 shrink-0 items-center gap-1.5 font-semibold text-brand-700 underline-offset-4 hover:underline; }
+
+  /* Header */
+  .site-top { position: sticky; top: 0; z-index: 30; background: var(--top, var(--main)); color: var(--top-ink, #fff); box-shadow: 0 1px 0 var(--top-line, transparent); }
+  .act { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 11px; border-radius: 9px; color: inherit; font-weight: 500; white-space: nowrap; }
+  .act:hover, .act[aria-expanded="true"], .act[aria-current="page"] { background: color-mix(in srgb, currentColor 12%, transparent); }
+  .count { position: absolute; top: 3px; right: 2px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: var(--act); color: var(--on-act); font: 600 13px/20px var(--font-head); text-align: center; }
+  .find { display: flex; align-items: center; gap: 10px; width: 100%; height: 46px; padding: 0 14px; border-radius: 10px; background: var(--find, #fff); color: var(--muted); }
+  .find:focus-within { outline: 3px solid var(--sup-200); }
+  .find input { flex: 1; width: 100%; height: 100%; background: none; color: var(--ink); outline: 0; }
+  .find input::placeholder { color: var(--muted); }
+
+  /* Trays that open from the header. A tile is a link row whose icon chip fills in when it is pointed at or chosen. */
+  .tray { z-index: 40; overflow: hidden; border-radius: 18px; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px color-mix(in srgb, var(--main) 9%, transparent), 0 24px 60px -12px color-mix(in srgb, var(--deep) 45%, transparent); }
+  .chip { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 13px; background: var(--sup-50); color: var(--sup-600); transition: background .15s, color .15s; }
+  .tile { display: flex; align-items: center; gap: 14px; padding: 10px; border-radius: 14px; transition: background .15s; }
+  .tile:hover, .tile[data-on="true"], .tile.is-page { background: var(--sup-50); }
+  .tile:hover .chip, .tile[data-on="true"] .chip, .tile.is-page .chip { background: var(--main); color: #fff; }
+  .tile.on-tint .chip { background: #fff; }
+  .tile.on-tint:hover { background: #fff; }
+  .tile.on-tint:hover .chip { background: var(--main); }
+  .tile-arrow { color: var(--sup-600); opacity: 0; transform: translateX(-6px); transition: opacity .15s, transform .15s; }
+  .tile:hover .tile-arrow, .tile[data-on="true"] .tile-arrow, .tile:focus-visible .tile-arrow { opacity: 1; transform: none; }
+  .tray-in { animation: tray-in .18s cubic-bezier(.2, .8, .3, 1); }
+  .drawer-in { animation: drawer-in .24s cubic-bezier(.2, .8, .3, 1); }
+  .fade-in { animation: fade-in .18s ease-out; }
+  @keyframes tray-in { from { opacity: 0; translate: 0 -8px; } }
+  @keyframes drawer-in { from { translate: -100% 0; } }
+  @keyframes fade-in { from { opacity: 0; } }
+
+  /* Homepage slideshow. The scene is far wider than any screen and is cropped, never enlarged, so text sits over open sky. */
+  .hero { position: relative; display: grid; overflow: hidden; background: var(--sky, var(--main)); color: var(--hero-ink, #fff); }
+  .hero-slide { position: relative; grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; transition: opacity .6s, visibility 0s .6s; }
+  .hero-slide[data-on="true"] { visibility: visible; opacity: 1; transition: opacity .6s; }
+  .hero-scene { position: absolute; inset: 0; background: var(--hero) 50% 100% / cover no-repeat; }
+  .hero-scene.hills { background-position: 5% 100%; }
+  .hero-text { position: relative; min-height: clamp(500px, 46vw, 640px); padding-block: clamp(40px, 5.5vw, 84px) 72px; }
+  .hero h1 { font-size: clamp(36px, 4.4vw, 62px); line-height: 1.02; font-weight: 700; max-width: 11.5em; }
+  .hero-lead { margin: 18px 0 26px; max-width: 27em; font-size: 19px; text-wrap: balance; color: var(--hero-soft, var(--soft)); }
+
+  /* Product pictures */
+  .tint-lap { background: #dce9f5; } .tint-print { background: #e6e4f1; } .tint-net { background: #d8ebea; } .tint-furn { background: #f3e6d8; } .tint-paper { background: #fae3e0; }
+
+  .cats a { display: flex; align-items: center; gap: 14px; min-height: 56px; border-bottom: 1px solid var(--line); font-weight: 500; line-height: 1.25; color: var(--main); transition: color .15s; }
+  .cats a::after { content: ""; flex: none; margin-left: auto; margin-right: 4px; width: 8px; height: 8px; border: solid var(--sup-200); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: transform .15s; }
+  .cats a:hover { color: var(--sup-700); }
+  .cats a:hover::after { transform: translateX(4px) rotate(45deg); border-color: var(--sup-600); }
+
+  /* Numbered procurement steps on a dark block */
+  .steps li { position: relative; padding: 0 0 20px 50px; }
+  .steps li:not(:last-child)::before { content: ""; position: absolute; left: 17px; top: 36px; bottom: -2px; width: 2px; background: rgb(255 255 255 / .2); }
+  .steps svg { position: absolute; left: 5px; top: 3px; width: 26px; height: 26px; color: var(--sup-200); }
+  .sheet { background: #fff; color: var(--ink); border-radius: 16px; padding: clamp(18px, 2.4vw, 32px); box-shadow: 18px 18px 0 var(--deep); }
+}
+
+@media (max-width: 1100px) {
+  .hero-text { min-height: 0; padding-bottom: 420px; }
+  .hero-scene { background-position: 55% 100%; background-size: auto 440px; }
+  .hero-scene.hills { background-position: 5% 100%; }
+}
+@media (max-width: 767px) {
+  .hero-text { padding-bottom: 350px; }
+  .hero-scene { background-position: 58.6% 100%; background-size: auto 370px; }
+  .hero .btn-big { padding-inline: 18px; }
+  .hero-lead { font-size: 18px; }
+  .sheet { box-shadow: none; }
+}
+/* On phones a wide table scrolls inside its box instead of widening the page. */
+@layer base { .grid > * { min-width: 0; } }
+@media (max-width: 767px) { :has(> .table-base) { overflow-x: auto; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; } .tray-in, .drawer-in, .fade-in { animation: none; } }

@@ -5,11 +5,37 @@ import { api, download } from '../../lib/api';
 import { useAction, useApi, useNow } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { countdown, date, dateTime, fromLocalInput, label, money, toLocalInput } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, SampleTag, Select, Spinner, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, cx, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Select, Spinner, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
 import type { Approval, Bid, BidRevision, Clarification, Evaluation, EvaluationScore, Requirement, RequirementAmendment, RequirementInvitation, RequirementQuestion, ScoredBid } from '@shared/types';
 
 interface Detail { requirement: Requirement; invitations: (RequirementInvitation & { vendorName?: string })[]; questions: Omit<RequirementQuestion, 'vendorId'>[]; amendments: RequirementAmendment[]; approvals: Approval[]; bidCount: number }
 type Tab = 'overview' | 'bids' | 'invitations' | 'questions' | 'amendments' | 'approvals';
+
+const FLOW = ['Drafted', 'Approved', 'Open for bids', 'Closed', 'Evaluating', 'Awarded'];
+const FLOW_AT: Record<string, number> = { DRAFT: 0, REJECTED: 0, PENDING_APPROVAL: 1, APPROVED: 1, PUBLISHED: 2, OPEN_FOR_BIDDING: 2, CLOSING_SOON: 2, REOPENED: 2, CLOSED: 3, EXPIRED: 3, UNDER_EVALUATION: 4, NEGOTIATION: 4, AWARD_PENDING_APPROVAL: 4, AWARDED: 5, COMPLETED: 5 };
+/** Where the requirement is on its way from draft to award. */
+function Flow({ status }: { status: string }) {
+  const at = FLOW_AT[status];
+  if (at === undefined) return null;
+  return <ol aria-label="Progress" className="mt-2 mb-6 grid grid-cols-3 gap-1.5 md:grid-cols-6">{FLOW.map((t, i) => <li key={t} aria-current={i === at ? 'step' : undefined} className={cx('border-t-[5px] pt-2 text-sm', i < at ? 'border-brand-200 text-ink' : i === at ? 'border-navy-900 font-bold text-navy-900' : 'text-muted')}>{t}</li>)}</ol>;
+}
+
+const CRITERIA = [['price', 'Price', 'bg-navy-900 text-white'], ['technical', 'Specification', 'bg-brand-600 text-white'], ['warranty', 'Warranty', 'bg-brand-300 text-navy-950'], ['delivery', 'Delivery', 'bg-[#dc8a3a] text-[#2b1600]'], ['experience', 'Experience', 'bg-[#8a97a6] text-[#101a26]']] as const;
+/** Weighted points of each quotation, best first, so the reason for a ranking can be seen at a glance. */
+function ScoreBars({ rows, weights }: { rows: { id: string; name: string; offer: string; total: number; result: ScoredBid }[]; weights: ScoredBid['scores'] }) {
+  if (!rows.length) return null;
+  return (
+    <Card title={`${rows.length} ${rows.length === 1 ? 'quotation' : 'quotations'}, best score first`}>
+      <p className="mb-2 flex flex-wrap gap-x-[18px] gap-y-1 text-sm">{CRITERIA.map(([k, t, c]) => <span key={k} className="flex items-center gap-1.5"><span aria-hidden className={cx('h-3 w-3 rounded-[3px]', c)} />{t} {weights[k]}</span>)}</p>
+      <ul>{rows.map((x) => (
+        <li key={x.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 border-t py-4">
+          <div className="min-w-0"><b className="block font-head text-[21px] leading-tight text-navy-900">{x.name}</b><span className="text-muted">{x.offer}, <span className="num font-semibold text-navy-900">{money(x.total)}</span></span></div>
+          <p className="num text-right text-[34px] leading-none font-bold text-navy-900">{x.result.weightedTotal.toFixed(1)}<small className="block font-sans text-sm leading-snug font-normal text-muted">of 100</small></p>
+          <div className="num col-span-2 mt-2.5 flex h-[26px] gap-0.5 overflow-hidden rounded-md bg-line text-center text-sm leading-[27px] font-semibold">{CRITERIA.map(([k, t, c]) => <span key={k} title={`${t}: ${x.result.scores[k]} of ${weights[k]}`} aria-label={`${t}: ${x.result.scores[k]} of ${weights[k]}`} role="img" className={cx('overflow-hidden', c)} style={{ width: `${x.result.scores[k]}%` }}>{x.result.scores[k] >= 5 && Math.round(x.result.scores[k])}</span>)}</div>
+        </li>))}</ul>
+    </Card>
+  );
+}
 
 export default function RequirementDetail() {
   const { id } = useParams();
@@ -33,7 +59,7 @@ export default function RequirementDetail() {
     <div>
       <PageHeader
         back="/procurement/requirements"
-        title={<span className="flex flex-wrap items-center gap-2">{r.title}<StatusBadge status={r.status} /><SampleTag show={r.sample} /></span>}
+        title={<span className="flex flex-wrap items-center gap-2">{r.title}<StatusBadge status={r.status} /></span>}
         subtitle={<>{r.reference} · {label(r.method)} · {r.items?.length ? `${r.items.length} items` : `${r.quantity} ${r.unit}`} · {r.requestingDepartment ?? 'Personal purchase'}</>}
         actions={manage && <>
           {['DRAFT', 'REJECTED'].includes(r.status) && <Link to={`/procurement/requirements/${r.id}/edit`}><Button variant="secondary">Edit</Button></Link>}
@@ -45,6 +71,7 @@ export default function RequirementDetail() {
           {!['AWARDED', 'CANCELLED'].includes(r.status) && <Button variant="danger" onClick={async () => { const reason = await confirm({ title: 'Cancel requirement?', body: 'Bidding vendors will be notified. This cannot be undone.', reason: true, danger: true, confirmLabel: 'Cancel requirement' }); if (reason) doAction(() => api.post(`/requirements/${r.id}/cancel`, { reason }), 'Requirement cancelled'); }}>Cancel</Button>}
         </>}
       />
+      <Flow status={r.status} />
       <ErrorBox message={act.error} />
       {r.status === 'PENDING_APPROVAL' && <Notice tone="amber">Waiting for an approving authority to approve publication.</Notice>}
       {r.status === 'AWARD_PENDING_APPROVAL' && <Notice tone="amber">Award recommendation is waiting for approval.</Notice>}
@@ -54,10 +81,10 @@ export default function RequirementDetail() {
       {r.status === 'AWARDED' && r.purchaseOrderId && <Notice tone="green">Awarded. <Link className="font-semibold underline" to={`/purchase-orders/${r.purchaseOrderId}`}>Open purchase order</Link></Notice>}
 
       <div className="my-5 grid gap-3 sm:grid-cols-4">
-        <div className="card p-4"><p className="text-xs text-slate-500 uppercase">Bids received</p><p className="text-2xl font-bold text-navy-900">{data.bidCount}</p></div>
-        <div className="card p-4"><p className="text-xs text-slate-500 uppercase">Vendors invited</p><p className="text-2xl font-bold text-navy-900">{data.invitations.length}</p></div>
-        <div className="card p-4"><p className="text-xs text-slate-500 uppercase">Bid deadline</p><p className="text-lg font-bold text-navy-900">{isOpen ? countdown(r.bidDeadline, now) : dateTime(r.bidDeadline)}</p></div>
-        <div className="card p-4"><p className="text-xs text-slate-500 uppercase">Estimated budget</p><p className="text-lg font-bold text-navy-900">{money(r.estimatedBudget)}</p></div>
+        <div className="card p-4"><p className="text-xs text-slate-500">Bids received</p><p className="text-2xl font-bold text-navy-900">{data.bidCount}</p></div>
+        <div className="card p-4"><p className="text-xs text-slate-500">Vendors invited</p><p className="text-2xl font-bold text-navy-900">{data.invitations.length}</p></div>
+        <div className="card p-4"><p className="text-xs text-slate-500">Bid deadline</p><p className="text-lg font-bold text-navy-900">{isOpen ? countdown(r.bidDeadline, now) : dateTime(r.bidDeadline)}</p></div>
+        <div className="card p-4"><p className="text-xs text-slate-500">Estimated budget</p><p className="text-lg font-bold text-navy-900">{money(r.estimatedBudget)}</p></div>
       </div>
 
       <Tabs value={tab} onChange={setTab} tabs={[
@@ -70,7 +97,7 @@ export default function RequirementDetail() {
           <div className="space-y-6">
             <Card title="Description"><p className="text-sm whitespace-pre-line text-slate-700">{r.description}</p></Card>
             {Boolean(r.items?.length) && <Card title="Items"><table className="table-base"><thead><tr><th>Item</th><th>Quantity</th><th>Specifications</th><th className="text-right">Est. unit price</th></tr></thead><tbody>{r.items!.map((i) => <tr key={i.id}><td className="font-medium">{i.name}{i.preferredBrand && <div className="text-xs text-slate-500">Preferred: {i.preferredBrand}</div>}</td><td>{i.quantity} {i.unit}</td><td>{i.specifications}</td><td className="text-right">{money(i.estimatedUnitPrice)}</td></tr>)}</tbody></table></Card>}
-            {r.specifications.length > 0 && <Card title="Technical specifications"><table className="table-base"><tbody>{r.specifications.map((s) => <tr key={s.key}><th className="w-1/3 !bg-white !normal-case !text-slate-500">{s.key}</th><td>{s.value}</td></tr>)}</tbody></table></Card>}
+            {r.specifications.length > 0 && <Card title="Technical specifications"><table className="table-base"><tbody>{r.specifications.map((s) => <tr key={s.key}><th className="w-1/3 !bg-white !text-slate-500">{s.key}</th><td>{s.value}</td></tr>)}</tbody></table></Card>}
             {(r.preferredBrand || r.minimumSpecifications) && <Card title="Brand & minimum specifications"><KeyValue items={[['Preferred brand', r.preferredBrand ? `${r.preferredBrand}${r.alternativeBrandsAllowed ? ' (alternatives accepted)' : ' only'}` : 'Any'], ['Minimum specifications', r.minimumSpecifications ?? '—']]} /></Card>}
             {r.specialConditions && <Card title="Special conditions"><p className="text-sm whitespace-pre-line text-slate-700">{r.specialConditions}</p></Card>}
           </div>
@@ -181,7 +208,7 @@ function BidsPanel({ requirement: r, manage, onChange }: { requirement: Requirem
       </div>
       {b.auctionBoard && (
         <div className="mx-auto max-w-md">
-          <p className="mb-2 text-center text-xs font-semibold tracking-wide text-slate-500 uppercase">Live reverse auction (anonymised)</p>
+          <p className="mb-2 text-center text-xs font-semibold text-slate-500">Live reverse auction (anonymised)</p>
           <table className="table-base"><thead><tr><th>Rank</th><th>Bidder</th><th className="text-right">Current total</th></tr></thead><tbody>{b.auctionBoard.map((x, i) => <tr key={x.label}><td>{i + 1}</td><td>{x.label}</td><td className="text-right font-semibold">{money(x.total)}</td></tr>)}</tbody></table>
         </div>
       )}
@@ -204,6 +231,7 @@ function BidsPanel({ requirement: r, manage, onChange }: { requirement: Requirem
 
   return (
     <div className="space-y-6">
+      <ScoreBars weights={e.weights} rows={rows.flatMap((x) => (x.result?.technicalPass && x.bid.status !== 'DISQUALIFIED' ? [{ id: x.bid.id, name: x.vendor?.businessName ?? 'Supplier', offer: (x.bid.lines?.length ?? 0) > 1 ? `${x.bid.lines!.length} lines` : `${x.bid.line.brand} ${x.bid.line.model}`, total: x.bid.pricing.total, result: x.result }] : []))} />
       <Card title="Comparative statement" actions={<>
         <Button size="sm" variant="secondary" onClick={() => download(`/requirements/${r.id}/comparative.pdf`, `comparative-${r.reference}.pdf`)}><Download className="h-3.5 w-3.5" />PDF</Button>
       </>}>
@@ -239,7 +267,7 @@ function BidsPanel({ requirement: r, manage, onChange }: { requirement: Requirem
                       {manage && !locked && ['LOCKED', 'SUBMITTED'].includes(x.bid.status) && <Button size="sm" variant="secondary" onClick={() => bidAction(x.bid.id, 'shortlist')}>Shortlist</Button>}
                       {manage && !locked && x.bid.status === 'SHORTLISTED' && !negoOpen && <Button size="sm" variant="ghost" onClick={() => bidAction(x.bid.id, 'unshortlist')}>Unshortlist</Button>}
                       {manage && !locked && ['LOCKED', 'SUBMITTED', 'SHORTLISTED'].includes(x.bid.status) && <Button size="sm" variant="ghost" onClick={() => setClarify({ bidId: x.bid.id, vendor: x.vendor?.businessName ?? 'supplier', message: '' })}>Ask</Button>}
-                      {manage && !locked && ['LOCKED', 'SUBMITTED', 'SHORTLISTED'].includes(x.bid.status) && <Button size="sm" variant="ghost" className="text-accent-600" onClick={() => bidAction(x.bid.id, 'reject', x.vendor?.businessName)}>Reject</Button>}
+                      {manage && !locked && ['LOCKED', 'SUBMITTED', 'SHORTLISTED'].includes(x.bid.status) && <Button size="sm" variant="ghost" className="text-rose-700" onClick={() => bidAction(x.bid.id, 'reject', x.vendor?.businessName)}>Reject</Button>}
                       <Button size="sm" variant="ghost" onClick={async () => setRevisions(await api.get<BidRevision[]>(`/bids/${x.bid.id}/revisions`))}>History</Button>
                     </td>
                   </tr>
@@ -250,7 +278,7 @@ function BidsPanel({ requirement: r, manage, onChange }: { requirement: Requirem
         </div>
         {manage && !locked && e.canRecommend && (
           <div className="mt-4 flex flex-wrap gap-2 border-t pt-4">
-            <Button variant="accent" onClick={() => setRecommend({ bidId: rows.find((x) => x.result?.technicalPass)?.bid.id ?? '', note: '' })}><Award className="h-4 w-4" />Recommend award</Button>
+            <Button variant="red" onClick={() => setRecommend({ bidId: rows.find((x) => x.result?.technicalPass)?.bid.id ?? '', note: '' })}><Award className="h-4 w-4" />Recommend award</Button>
             <Select className="max-w-xs" value="" aria-label="Disqualify a bid" onChange={async (ev2) => { const bidId = ev2.target.value; if (!bidId) return; const reason = await confirm({ title: 'Disqualify bid?', body: 'The original bid is preserved; the reason is recorded in the audit log.', reason: true, danger: true, confirmLabel: 'Disqualify' }); if (reason) { const ok = await act.run(() => api.post(`/requirements/${r.id}/bids/${bidId}/disqualify`, { reason })); if (ok) { toast('Bid disqualified'); ev.reload(); } } }}>
               <option value="">Disqualify a bid…</option>{rows.filter((x) => x.bid.status !== 'DISQUALIFIED').map((x) => <option key={x.bid.id} value={x.bid.id}>{x.vendor?.businessName}</option>)}
             </Select>
