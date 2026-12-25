@@ -77,10 +77,12 @@ export function PageOutlet() {
   return <Suspense key={pathname} fallback={<PageSkeleton />}><Outlet /></Suspense>;
 }
 
-/** The whole window, until it is known who is visiting. Without a saved sign-in, that is the sign-in page's background. */
+const OPEN_TO_ALL = /^\/(|wishlist|how-it-works|about|help|terms|privacy|returns)$/;
+
+/** The whole window, until it is known who is visiting. Without a saved sign-in, most pages turn into the sign-in page. */
 export function FrameSkeleton() {
   const { pathname } = useLocation();
-  if (!localStorage.getItem('ph_token')) return <div className="door"><div className="hero-scene" aria-hidden /></div>;
+  if (!localStorage.getItem('ph_token') && !OPEN_TO_ALL.test(pathname)) return <div className="door"><div className="hero-scene" aria-hidden /></div>;
   return (
     <div className="min-h-screen">
       <div className="site-top"><div className="wrap flex h-16 items-center gap-4 md:h-[72px]"><div className="bone bone-dark h-9 w-36" /><div className="bone bone-dark mx-auto hidden h-[46px] w-full max-w-[520px] md:block" /><div className="bone bone-dark ml-auto h-9 w-28 md:ml-0" /></div><div className="px-4 pb-3.5 md:hidden"><div className="bone bone-dark h-[46px]" /></div></div>

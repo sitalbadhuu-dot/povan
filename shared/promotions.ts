@@ -2,7 +2,7 @@
 // API and the web app. The API is the authority. URLs and file names say "promotions" because ad blockers hide "ads".
 import { z } from 'zod';
 import { isSafeCampaignLink, isInternalLink } from './campaigns';
-import type { BaseDoc, Category, Product } from './types';
+import type { BaseDoc, CardProduct, Category } from './types';
 
 export { isInternalLink };
 export const PROMO_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -158,7 +158,7 @@ export interface PublicSupplier { id: string; name: string; slug: string; locati
 export interface PublicPromo {
   id: string; type: PromoType; label: string; advertiserName: string; title: string; description: string;
   logoUrl: string; imageUrl: string; mobileImageUrl: string; linkUrl: string; design: Design;
-  product?: Product & { vendorName?: string }; supplier?: PublicSupplier;
+  product?: CardProduct; supplier?: PublicSupplier;
 }
 
 // ── Homepage sections ───────────────────────────────────
@@ -234,6 +234,6 @@ export const DEFAULT_SECTIONS: HomeSection[] = [
 
 export interface PublicBanner { id: string; title: string; subtitle: string; imageUrl: string; mobileImageUrl: string; linkUrl: string; design: Design }
 export type PublicSection = HomeSection & {
-  imageUrl: string; products?: (Product & { vendorName?: string })[]; suppliers?: PublicSupplier[]; categories?: Pick<Category, 'id' | 'name'>[]; brands?: { id: string; name: string }[]; promos?: PublicPromo[]; cardImages: Record<string, string>;
+  imageUrl: string; products?: CardProduct[]; suppliers?: PublicSupplier[]; categories?: Pick<Category, 'id' | 'name'>[]; brands?: { id: string; name: string }[]; promos?: PublicPromo[]; cardImages: Record<string, string>;
 };
 export interface HomeView { banners: PublicBanner[]; heroPromos: PublicPromo[]; sidebar: PublicPromo[]; sections: PublicSection[] }

@@ -9,7 +9,7 @@ import {
   bannerStatus, DEFAULT_DESIGN, DEFAULT_PROMO_SETTINGS, DEFAULT_SECTIONS, PLACEMENT_INFO, PLACEMENTS, PROMO_IMAGE_MAX_BYTES, PROMO_IMAGE_TYPES, promoStatus, SECTION_INFO,
   type HeroBanner, type HomeLayout, type HomeSection, type HomeView, type Placement, type PlacementConfig, type PromoSettings, type Promotion, type PublicBanner, type PublicPromo, type PublicSection, type PublicSupplier,
 } from '../../../shared/promotions';
-import type { Brand, Category, Product, StoredFile, User, Vendor } from '../../../shared/types';
+import type { Brand, CardProduct, Category, Product, StoredFile, User, Vendor } from '../../../shared/types';
 
 export const imageUrl = (id?: string) => (id ? `/api/files/${id}` : '');
 
@@ -110,7 +110,10 @@ export function livePromos(m: Market, place: Placement, ctx: PlaceContext = {}):
     .slice(0, conf.maxAds);
 }
 
-const withVendor = (m: Market, p: Product) => ({ ...p, vendorName: m.vendors.get(p.vendorId)?.businessName });
+export const card = (m: Market, p: Product): CardProduct => ({
+  id: p.id, name: p.name, slug: p.slug, images: p.images, categoryId: p.categoryId, manufacturer: p.manufacturer, price: p.price, discountPercent: p.discountPercent, priceTiers: p.priceTiers,
+  minOrderQty: p.minOrderQty, stock: p.stock, rating: p.rating, ratingCount: p.ratingCount, bulkDeal: p.bulkDeal && { active: p.bulkDeal.active }, vendorName: m.vendors.get(p.vendorId)?.businessName,
+});
 export function publicSupplier(m: Market, v: Vendor): PublicSupplier {
   return {
     id: v.id, name: v.businessName, slug: v.slug, location: [v.district, v.province].filter(Boolean).join(', ') || v.address, category: m.categories.find((c) => v.categories.includes(c.id))?.name ?? '',
@@ -124,7 +127,7 @@ export function publicPromo(m: Market, p: Promotion): PublicPromo {
     id: p.id, type: p.type, label: m.settings.label, advertiserName: p.advertiserName, title: p.title, description: p.description, design: p.design,
     logoUrl: imageUrl(p.logoFileId), imageUrl: imageUrl(p.imageFileId), mobileImageUrl: imageUrl(p.mobileImageFileId),
     linkUrl: product ? `/product/${product.slug}` : vendor ? `/store/${vendor.slug}` : p.linkUrl,
-    ...(product ? { product: withVendor(m, product) } : {}),
+    ...(product ? { product: card(m, product) } : {}),
     ...(vendor ? { supplier: publicSupplier(m, vendor) } : p.type === 'COMPANY' ? { supplier: { id: '', name: p.advertiserName, slug: '', location: p.companyLocation, category: p.companyCategory, description: p.description, verified: false, rating: 0, logoUrl: imageUrl(p.logoFileId) } } : {}),
   };
 }
@@ -171,7 +174,7 @@ export async function buildHome(sections: HomeSection[]): Promise<HomeView> {
       case 'CATEGORY_GRID': return { ...base, categories: m.categories.filter((c) => !c.parentId && c.active !== false && c.vertical !== 'CONSTRUCTION').sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999) || a.name.localeCompare(b.name)).slice(0, s.limit).map((c) => ({ id: c.id, name: c.name })) };
       case 'BRANDS': return { ...base, brands: brands.slice(0, s.limit).map((b) => ({ id: b.id, name: b.name })) };
       case 'FEATURED_PRODUCTS': case 'CONSTRUCTION_MATERIALS': case 'ELECTRONICS': case 'NEW_ARRIVALS': case 'BEST_SELLERS': case 'SPECIAL_OFFERS':
-        return { ...base, products: sectionProducts(m, s).map((p) => withVendor(m, p)) };
+        return { ...base, products: sectionProducts(m, s).map((p) => card(m, p)) };
       default: return base;
     }
   });

@@ -9,7 +9,7 @@ import { ah, badRequest, conflict, HttpError, newId, now, nowIso, parse, stamp }
 import { audit, getSettings, sendSystemEmail } from '../lib/services';
 import { getTheme } from '../lib/theme';
 import { addressSchema, loginSchema, profileSchema, registerSchema } from '../../../shared/schemas';
-import type { Address, User } from '../../../shared/types';
+import { MAX_SAVED, type Address, type Product, type User } from '../../../shared/types';
 import type { Role } from '../../../shared/roles';
 import { z } from 'zod';
 
@@ -181,6 +181,18 @@ r.delete('/me/addresses/:id', requireAuth, ah(async (req, res) => {
   res.json({ user: publicUser(user) });
 }));
 
+/** Adds what the person saved in this browser before signing in. Only adds, so sending it twice changes nothing. */
+r.post('/me/wishlist', requireAuth, ah(async (req, res) => {
+  const { ids } = parse(z.object({ ids: z.array(z.string().max(60)).max(MAX_SAVED) }), req.body);
+  const known = (await Promise.all([...new Set(ids)].map((id) => db().get<Product>('products', id)))).filter((p): p is Product => Boolean(p)).map((p) => p.id);
+  const user = await db().transaction(async (tx) => {
+    const u = (await tx.get<User>('users', req.user!.id))!;
+    const next: User = { ...u, wishlist: [...new Set([...u.wishlist, ...known])] };
+    tx.set('users', next);
+    return next;
+  });
+  res.json({ user: publicUser(user) });
+}));
 r.post('/me/wishlist/:productId', requireAuth, ah(async (req, res) => {
   const set = new Set(req.user!.wishlist);
   if (set.has(req.params.productId)) set.delete(req.params.productId);

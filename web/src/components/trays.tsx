@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useApi } from '../lib/hooks';
+import { useAuth } from '../lib/auth';
 import { ago, money } from '../lib/format';
 import { cx } from './ui';
 import { categoryIcon } from './categoryIcons';
@@ -150,6 +151,7 @@ function Match({ text, q }: { text: string; q: string }) {
 
 export function SearchBox({ className, categories }: { className?: string; categories: Category[] }) {
   const nav = useNavigate();
+  const { guest } = useAuth();
   const listId = useId();
   const input = useRef<HTMLInputElement>(null);
   const [q, setQ] = useState('');
@@ -157,7 +159,7 @@ export function SearchBox({ className, categories }: { className?: string; categ
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(-1);
   useEffect(() => { const t = setTimeout(() => setDebounced(q.trim()), 200); return () => clearTimeout(t); }, [q]);
-  const { data, refreshing } = useApi<Suggest>(debounced.length >= 2 ? `/search/suggest?q=${encodeURIComponent(debounced)}` : null);
+  const { data, refreshing } = useApi<Suggest>(!guest && debounced.length >= 2 ? `/search/suggest?q=${encodeURIComponent(debounced)}` : null);
   const go = (to: string) => { setOpen(false); setQ(''); setAt(-1); input.current?.blur(); nav(to); };
   const typed = q.trim();
   const ready = typed.length >= 2 && debounced.length >= 2 && Boolean(data);

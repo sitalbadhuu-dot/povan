@@ -1,5 +1,5 @@
-import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { lazy, Suspense, useLayoutEffect, type ComponentType, type ReactNode } from 'react';
+import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuth } from './lib/auth';
 import { DashboardLayout, PublicLayout, dashboardsFor } from './components/layout';
 import { Empty, ErrorBox } from './components/ui';
@@ -40,6 +40,7 @@ const BecomeSeller = lazyNamed(() => import('./pages/account/Buyer'), 'BecomeSel
 const Addresses = lazyNamed(() => import('./pages/account/Account'), 'Addresses');
 const MyReviews = lazyNamed(() => import('./pages/account/Account'), 'MyReviews');
 const Profile = lazyNamed(() => import('./pages/account/Account'), 'Profile');
+const VisitorWishlist = lazyNamed(() => import('./pages/account/Account'), 'VisitorWishlist');
 const Wishlist = lazyNamed(() => import('./pages/account/Account'), 'Wishlist');
 const About = lazyNamed(() => import('./pages/public/Info'), 'About');
 const BulkProcurement = lazyNamed(() => import('./pages/public/Info'), 'BulkProcurement');
@@ -161,9 +162,8 @@ function HomeDashboard() {
 
 const dash = (board: string, perm?: Permission | Permission[]) => <RequireAuth perm={perm}><DashboardLayout board={board} /></RequireAuth>;
 
-/** Everything a person can open before an admin has let them in. The API refuses the rest on its own. */
-function DoorRoutes({ waiting }: { waiting: boolean }) {
-  const loc = useLocation();
+/** Everything a new account can open before an admin has let it in. The API refuses the rest on its own. */
+function DoorRoutes() {
   return (
     <Routes>
       <Route element={<DoorLayout />}>
@@ -171,20 +171,53 @@ function DoorRoutes({ waiting }: { waiting: boolean }) {
         <Route path="verify-email" element={<VerifyEmail />} />
         <Route path="terms" element={<Policy kind="terms" />} />
         <Route path="privacy" element={<Policy kind="privacy" />} />
-        {!waiting && <Route path="login" element={<Login />} />}
-        {!waiting && <Route path="register" element={<Register />} />}
-        {!waiting && <Route path="forgot-password" element={<ForgotPassword />} />}
-        <Route path="*" element={waiting ? <WaitingForApproval /> : <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />} />
+        <Route path="*" element={<WaitingForApproval />} />
       </Route>
     </Routes>
   );
 }
 
+/** What people see without an account: the homepage, the pages that explain the site, and a wishlist. The rest asks them to sign in. */
+function VisitorRoutes() {
+  const loc = useLocation();
+  return (
+    <Routes>
+      <Route element={<PublicLayout />}>
+        <Route index element={<Home />} />
+        <Route path="wishlist" element={<VisitorWishlist />} />
+        <Route path="how-it-works" element={<HowItWorks />} />
+        <Route path="about" element={<About />} />
+        <Route path="help" element={<Help />} />
+        <Route path="terms" element={<Policy kind="terms" />} />
+        <Route path="privacy" element={<Policy kind="privacy" />} />
+        <Route path="returns" element={<Policy kind="returns" />} />
+      </Route>
+      <Route element={<DoorLayout />}>
+        <Route path="login" element={<Login />} />
+        <Route path="register" element={<Register />} />
+        <Route path="forgot-password" element={<ForgotPassword />} />
+        <Route path="reset-password" element={<ResetPassword />} />
+        <Route path="verify-email" element={<VerifyEmail />} />
+        <Route path="*" element={<Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />} />
+      </Route>
+    </Routes>
+  );
+}
+
+/** A newly opened page starts at the top. Going back returns to where the person was, which the browser does itself. */
+function useStartAtTop() {
+  const { pathname, hash } = useLocation();
+  const how = useNavigationType();
+  useLayoutEffect(() => { if (how !== 'POP' && !hash) window.scrollTo({ top: 0 }); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 export default function App() {
-  const { user, ready, config } = useAuth();
+  useStartAtTop();
+  const { user, ready, guest } = useAuth();
   if (!ready) return <FrameSkeleton />;
   const waiting = Boolean(user && user.status !== 'ACTIVE');
-  if (waiting || (!user && config?.membersOnly)) return <DoorRoutes waiting={waiting} />;
+  if (waiting) return <DoorRoutes />;
+  if (guest) return <VisitorRoutes />;
   return (
     <Suspense fallback={<FrameSkeleton />}>
     <Routes>
@@ -210,6 +243,7 @@ export default function App() {
         <Route path="payment/esewa/success" element={<RequireAuth><EsewaReturn /></RequireAuth>} />
         <Route path="payment/esewa/failure" element={<RequireAuth><EsewaReturn failed /></RequireAuth>} />
         <Route path="payment/khalti/return" element={<RequireAuth><KhaltiReturn /></RequireAuth>} />
+        <Route path="wishlist" element={<VisitorWishlist />} />
         <Route path="cart" element={<RequireAuth><Cart /></RequireAuth>} />
         <Route path="checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
         <Route path="login" element={<Login />} />

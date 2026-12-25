@@ -5,13 +5,13 @@ import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, money } from '../../lib/format';
-import { addToCompare, finalPrice, ProductCard, Stars, trackRecentlyViewed } from '../../components/product';
+import { addToCompare, finalPrice, ProductCard, Stars, trackRecentlyViewed, useWishlist } from '../../components/product';
 import { Gallery } from '../../components/gallery';
 import { PromoSlot } from '../../components/promo';
 import { BulkDealBox } from '../../components/bulk';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Select, Tabs, Textarea, useToast } from '../../components/ui';
 import { Skeleton } from '../../components/skeleton';
-import type { Brand, Category, Product, ProductQuestion, PublicUser, Review } from '@shared/types';
+import type { Brand, Category, Product, ProductQuestion, Review } from '@shared/types';
 import { tierUnitPrice } from '@shared/calc';
 
 interface Detail { product: Product; vendor: { id: string; businessName: string; slug: string; rating: number; yearsInBusiness: number; status: string } | null; reviews: Review[]; related: Product[]; brand: Brand | null; category: Category | null; questions?: ProductQuestion[] }
@@ -19,7 +19,8 @@ interface Detail { product: Product; vendor: { id: string; businessName: string;
 export default function ProductDetail() {
   const { slug } = useParams();
   const { data, loading, error, reload } = useApi<Detail>(`/products/${slug}`);
-  const { user, setUser, ready } = useAuth();
+  const { user, ready } = useAuth();
+  const wishlist = useWishlist();
   const nav = useNavigate();
   const toast = useToast();
   const [qty, setQty] = useState(1);
@@ -82,7 +83,7 @@ export default function ProductDetail() {
             <Field label="Quantity"><Input type="number" min={moq} max={stock} value={qtyEff} onChange={(e) => setQty(Math.max(moq, Number(e.target.value)))} className="w-24" /></Field>
             <Button size="lg" variant="red" disabled={stock === 0} busy={act.busy} onClick={() => addToCart()}>Add to cart</Button>
             <Button size="lg" disabled={stock === 0} onClick={() => addToCart(true)}>Buy now</Button>
-            <Button size="lg" variant="secondary" aria-label="Wishlist" onClick={async () => { if (!user) return nav('/login'); const r = await api.post<{ user: PublicUser }>(`/auth/me/wishlist/${p.id}`); setUser(r.user); }}><Heart className={user?.wishlist.includes(p.id) ? 'h-5 w-5 fill-rose-500 text-rose-500' : 'h-5 w-5'} /></Button>
+            <Button size="lg" variant="secondary" aria-label="Wishlist" onClick={() => wishlist.toggle(p.id)}><Heart className={wishlist.ids.includes(p.id) ? 'h-5 w-5 fill-rose-500 text-rose-500' : 'h-5 w-5'} /></Button>
             <Button size="lg" variant="secondary" aria-label="Compare" onClick={() => { addToCompare(p.id); toast('Added to comparison'); }}><GitCompare className="h-5 w-5" /></Button>
           </div>
           <ErrorBox message={act.error} />

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useApi, useSwapping } from '../lib/hooks';
+import { useSavedIds } from '../lib/saved';
 import { PageOutlet } from './skeleton';
 import { cx, Empty } from './ui';
 import { categoryIcon } from './categoryIcons';
@@ -226,14 +227,14 @@ const MAIN_NAV: { to: string; label: string; icon: typeof Bell }[] = [
 
 /** The admin-managed Construction tab. Null while the module is off for this visitor. */
 function useConstructionTab() {
-  const { user } = useAuth();
-  const { data } = useApi<{ show: boolean; label: string; position: number }>(`/construction/nav?u=${user?.id ?? 'anon'}`, { remember: true });
+  const { user, guest } = useAuth();
+  const { data } = useApi<{ show: boolean; label: string; position: number }>(guest ? null : `/construction/nav?u=${user?.id ?? 'anon'}`, { remember: true });
   // The last answer is kept for the next visit, so the menu does not move when the tab arrives. The server still decides who may open it.
   const slot = `by_tab_${user?.id ?? 'anon'}`;
   useEffect(() => { if (data) localStorage.setItem(slot, JSON.stringify(data)); }, [data, slot]);
   const [last] = useState<typeof data>(() => { try { return JSON.parse(localStorage.getItem(slot) ?? 'null'); } catch { return null; } });
   const tab = data ?? last;
-  return tab?.show ? tab : null;
+  return tab?.show && !guest ? tab : null;
 }
 
 /** Menu panel for small screens. */
@@ -261,7 +262,8 @@ function Drawer({ categories, tab, onClose }: { categories: Category[]; tab: { l
 }
 
 function Header({ onMenu }: { onMenu?: () => void }) {
-  const { user } = useAuth();
+  const { user, guest } = useAuth();
+  const saved = useSavedIds();
   const [drawer, setDrawer] = useState(false);
   const [menu, setMenu] = useState<MenuId | null>(null);
   const bar = useRef<HTMLElement>(null);
@@ -300,8 +302,8 @@ function Header({ onMenu }: { onMenu?: () => void }) {
         <SearchBox categories={cats.data ?? []} className="mx-2 ml-auto hidden max-w-[520px] min-w-0 flex-1 md:block" />
         <nav className="ml-auto flex items-center gap-0.5 md:ml-0" aria-label="Account">
           <Link to="/procurement/new" className="btn btn-red mr-1 hidden whitespace-nowrap lg:inline-flex">Post a requirement</Link>
-          {user && <Link to="/account/wishlist" aria-label="Wishlist" className="act hidden sm:inline-flex"><Heart className="h-[23px] w-[23px]" /></Link>}
-          <Link to="/cart" aria-label={`Cart, ${count} items`} className="act">
+          <Link to={user ? '/account/wishlist' : '/wishlist'} aria-label={user ? 'Wishlist' : `Wishlist, ${saved.length} items`} className={cx('act', user && 'max-sm:hidden')}><Heart className="h-[23px] w-[23px]" />{!user && saved.length > 0 && <span className="count">{saved.length}</span>}</Link>
+          <Link to="/cart" aria-label={`Cart, ${count} items`} className={cx('act', guest && 'max-sm:hidden')}>
             <ShoppingCart className="h-[23px] w-[23px]" />
             {count > 0 && <span className="count">{count}</span>}
           </Link>

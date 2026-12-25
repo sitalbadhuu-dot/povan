@@ -7,5 +7,5 @@
 - Never commit `.env`, `data/` or `backups/`. Never push, tag or release without the owner's explicit OK in chat.
 - Keep the repo lean: no reports, guides or changelogs. The README stays short; planning notes live in the owner's Google Doc.
 - The server decides every permission, price, total and payment. Never trust browser payment success. Don't call eSewa, Khalti, SMTP or Firebase working unless configured and tested.
-- New accounts are `PENDING` until an admin approves them. `membersGate` (`server/src/auth/auth.ts`) closes every API route to everyone else, except those in `OPEN_PATHS`.
+- New accounts are `PENDING` until an admin approves them. `membersGate` (`server/src/auth/auth.ts`) closes every API route to everyone else, except `OPEN_PATHS` (signing in) and `VISITOR_PATHS` (the public homepage; send only what a product card shows).
 - Keep shopping and reverse bidding separate; admins cannot alter bids; UI English-only, Nepal-friendly. Don't delete user data: change its status instead.

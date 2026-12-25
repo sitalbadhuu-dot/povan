@@ -10,9 +10,9 @@ import { categoryIcon } from './categoryIcons';
 import { CompanyStrip, Creative, Items, PreviewContext, PromoGroup, SmartLink, SponsoredTag, SponsoredProducts, SupplierCard, Tracked, TrackedHero, TrackedSupplier, useRotation } from './promo';
 import { Badge, cx } from './ui';
 import { isDark, type HomeView, type PublicBanner, type PublicPromo, type PublicSection, type Template } from '@shared/promotions';
-import type { Paginated, Product } from '@shared/types';
+import type { CardProduct } from '@shared/types';
 
-type P = Product & { vendorName?: string };
+type P = CardProduct;
 
 const QUOTE_STEPS = [
   [FileCheck2, 'Post your requirement', 'Items, quantity, specifications, delivery and deadline.'], [Users, 'Matched suppliers quote', 'Verified suppliers in your category and area are invited.'],
@@ -25,8 +25,8 @@ function PhotoSlide({ src, children }: { src: string; children: ReactNode }) {
 }
 /** The first slide: the shop, with the products selling best right now. */
 function ShopSlide() {
-  const { data, loading } = useApi<Paginated<P>>('/products?sort=trending&inStock=1&pageSize=12', { remember: true });
-  const top = data?.items.filter((p) => p.images?.length).slice(0, 3) ?? [];
+  const { data, loading } = useApi<P[]>('/home/products', { remember: true });
+  const top = data ?? [];
   return (
     <PhotoSlide src="/img/hero-store.webp">
       <div>
@@ -152,8 +152,8 @@ function RecentlyViewed({ s }: { s: PublicSection }) {
   const { user } = useAuth();
   const ids = recentlyViewedIds().slice(0, s.limit);
   const mine = useApi<P[]>(user ? '/me/history' : null);
-  const { data } = useApi<Paginated<P>>(!user && ids.length ? `/products?ids=${ids.join(',')}&pageSize=${s.limit}` : null);
-  const items = user ? mine.data?.slice(0, s.limit) : data?.items;
+  const { data } = useApi<P[]>(!user && ids.length ? `/home/products?ids=${ids.join(',')}` : null);
+  const items = user ? mine.data?.slice(0, s.limit) : data;
   return items?.length ? <Products s={s} items={items} /> : null;
 }
 

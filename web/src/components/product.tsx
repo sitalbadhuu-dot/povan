@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GitCompare, Heart, Loader2, Plus, Star } from 'lucide-react';
-import type { Product, PublicUser } from '@shared/types';
+import type { CardProduct, Product, PublicUser } from '@shared/types';
 import { money } from '../lib/format';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { toggleSaved, useSavedIds } from '../lib/saved';
 import { categoryIcon } from './categoryIcons';
 import { cx, Badge, useToast } from './ui';
 
@@ -55,20 +56,30 @@ export function addToCompare(id: string) {
 
 const round = 'grid h-9 w-9 place-items-center rounded-full bg-white text-navy-900 shadow-sm transition hover:bg-brand-50';
 
-/** Product tile used across the shop. Saving and quick add work for the signed-in shopper; others are asked to sign in. */
-export function ProductCard({ p, onWish, wished, onCompare }: { p: Product & { vendorName?: string }; onWish?: () => void; wished?: boolean; onCompare?: () => void }) {
+/** The wishlist of the signed-in shopper, or the one a visitor keeps in this browser. */
+export function useWishlist() {
   const { user, setUser } = useAuth();
+  const here = useSavedIds();
+  const toast = useToast();
+  const ids = user ? user.wishlist : here;
+  const toggle = async (id: string) => {
+    if (!user) { toast(toggleSaved(id) ? 'Saved in this browser. Log in to keep it.' : 'Removed from your wishlist'); return; }
+    try { setUser((await api.post<{ user: PublicUser }>(`/auth/me/wishlist/${id}`)).user); } catch (e) { toast((e as Error).message, 'error'); }
+  };
+  return { ids, toggle };
+}
+
+/** Product tile used across the shop. Anyone can save a product; quick add asks visitors to sign in. */
+export function ProductCard({ p, onCompare }: { p: CardProduct; onCompare?: () => void }) {
+  const { user } = useAuth();
+  const wishlist = useWishlist();
   const nav = useNavigate();
   const loc = useLocation();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [peek, setPeek] = useState(false);
   const signIn = () => nav(`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`);
-  const saved = wished ?? Boolean(user?.wishlist.includes(p.id));
-  const wish = onWish ?? (async () => {
-    if (!user) return signIn();
-    try { setUser((await api.post<{ user: PublicUser }>(`/auth/me/wishlist/${p.id}`)).user); } catch (e) { toast((e as Error).message, 'error'); }
-  });
+  const saved = wishlist.ids.includes(p.id);
   const add = async () => {
     if (!user) return signIn();
     setBusy(true);
@@ -95,7 +106,7 @@ export function ProductCard({ p, onWish, wished, onCompare }: { p: Product & { v
         {p.bulkDeal?.active && <Badge color="navy">Bulk deal</Badge>}
       </div>
       <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5">
-        <button type="button" aria-label={saved ? `Remove ${p.name} from wishlist` : `Save ${p.name}`} aria-pressed={saved} onClick={wish} className={cx(round, saved && '!bg-accent-600 !text-on-accent')}><Heart className="h-[18px] w-[18px]" /></button>
+        <button type="button" aria-label={saved ? `Remove ${p.name} from wishlist` : `Save ${p.name}`} aria-pressed={saved} onClick={() => wishlist.toggle(p.id)} className={cx(round, saved && '!bg-accent-600 !text-on-accent')}><Heart className="h-[18px] w-[18px]" /></button>
         {onCompare && <button type="button" aria-label={`Compare ${p.name}`} title="Compare" onClick={onCompare} className={round}><GitCompare className="h-[18px] w-[18px]" /></button>}
       </div>
       <h3 className="mt-3 !font-sans text-base leading-snug font-semibold tracking-normal text-navy-900 sm:text-[17px]"><Link to={`/product/${p.slug}`} className="line-clamp-2 hover:text-brand-700">{p.name}</Link></h3>

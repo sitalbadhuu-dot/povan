@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Trash2 } from 'lucide-react';
+import { Link, Navigate } from 'react-router-dom';
+import { Heart, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date } from '../../lib/format';
-import { ProductCard } from '../../components/product';
-import { Button, Card, Empty, ErrorBox, Field, Input, Notice, PageHeader, useConfirm, useToast } from '../../components/ui';
+import { ProductCard, useWishlist } from '../../components/product';
+import { Button, Card, cx, Empty, ErrorBox, Field, Input, Notice, PageHeader, useConfirm, useToast } from '../../components/ui';
 import { Skeleton } from '../../components/skeleton';
-import type { Paginated, Product, PublicUser, Review } from '@shared/types';
+import type { CardProduct, Paginated, Product, PublicUser, Review } from '@shared/types';
 import { formatAddress } from '@shared/nepal';
 import { LocationFields } from '../../components/nepal';
 import { CapabilityList } from '../../components/capabilities';
@@ -28,16 +28,32 @@ export function VerifyBanner() {
   );
 }
 
+const wishGrid = 'md:grid-cols-3 xl:grid-cols-4';
+const WishGrid = ({ items }: { items: CardProduct[] }) => <div className={cx('grid grid-cols-2 gap-x-[22px] gap-y-[34px]', wishGrid)}>{items.map((p) => <ProductCard key={p.id} p={p} />)}</div>;
+
 export function Wishlist() {
-  const { user, setUser } = useAuth();
-  const ids = user?.wishlist ?? [];
-  const { data, loading } = useApi<Paginated<Product>>(ids.length ? `/products?ids=${ids.join(',')}&pageSize=50` : null);
+  const { ids } = useWishlist();
+  const { data, loading, error, reload } = useApi<Paginated<Product>>(ids.length ? `/products?ids=${ids.join(',')}&pageSize=50` : null);
   return (
     <div>
       <PageHeader title="Wishlist" />
-      {!ids.length ? <Empty title="Your wishlist is empty"><Link to="/shop" className="text-brand-700">Browse products</Link></Empty> : loading ? <Skeleton as="products" n={8} className="md:grid-cols-3 xl:grid-cols-4" /> : (
-        <div className="grid grid-cols-2 gap-x-[22px] gap-y-[34px] md:grid-cols-3 xl:grid-cols-4">{data?.items.map((p) => <ProductCard key={p.id} p={p} wished onWish={async () => { const r = await api.post<{ user: PublicUser }>(`/auth/me/wishlist/${p.id}`); setUser(r.user); }} />)}</div>
-      )}
+      <ErrorBox message={error} onRetry={reload} />
+      {!ids.length ? <Empty title="Your wishlist is empty"><Link to="/shop" className="text-brand-700">Browse products</Link></Empty> : loading ? <Skeleton as="products" n={8} className={wishGrid} /> : <WishGrid items={data?.items.filter((p) => ids.includes(p.id)) ?? []} />}
+    </div>
+  );
+}
+
+/** The wishlist of someone who is not signed in: kept in this browser, shown from the public product cards. */
+export function VisitorWishlist() {
+  const { user } = useAuth();
+  const { ids } = useWishlist();
+  const { data, loading, error, reload } = useApi<CardProduct[]>(!user && ids.length ? `/home/products?ids=${ids.join(',')}` : null);
+  if (user) return <Navigate to="/account/wishlist" replace />;
+  return (
+    <div className="wrap py-8">
+      <PageHeader title="Wishlist" subtitle="Saved in this browser only. Log in to keep it and to order." actions={<><Link to="/login?next=/wishlist" className="btn">Log in</Link><Link to="/register" className="btn btn-line">Create an account</Link></>} />
+      <ErrorBox message={error} onRetry={reload} />
+      {!ids.length ? <Empty title="Your wishlist is empty" icon={<Heart className="h-6 w-6" />}>Tap the heart on a product to save it here. <Link to="/" className="font-semibold text-brand-700">Go to the homepage</Link></Empty> : loading ? <Skeleton as="products" n={4} className={wishGrid} /> : <WishGrid items={data?.filter((p) => ids.includes(p.id)) ?? []} />}
     </div>
   );
 }

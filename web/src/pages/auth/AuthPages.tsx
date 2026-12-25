@@ -41,6 +41,7 @@ export function Login() {
   };
   return (
     <Shell title="Sign in" subtitle={<>New here? <Link className="font-semibold text-brand-700" to="/register">Create an account</Link></>}>
+      {sp.get('next') && <div className="mb-5"><Notice>You need an account for this. Our team approves new accounts before they can shop.</Notice></div>}
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <Field label="Email"><Input type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
         <Field label="Password"><Input type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>

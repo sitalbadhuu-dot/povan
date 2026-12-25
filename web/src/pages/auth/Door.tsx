@@ -11,12 +11,12 @@ import { Logo } from '../../components/layout';
 import type { PublicUser } from '@shared/types';
 
 export function DoorLayout() {
-  const { config } = useAuth();
+  const { config, user } = useAuth();
   const mail = config?.support?.email;
   return (
     <div className="door">
       <div className="hero-scene" aria-hidden />
-      <header className="wrap relative py-5"><Logo light /></header>
+      <header className="wrap relative flex items-center justify-between gap-4 py-5"><Logo light />{!user && <Link to="/" className="act">Back to homepage</Link>}</header>
       <main className="relative flex-1"><Suspense fallback={null}><Outlet /></Suspense></main>
       <footer className="relative bg-navy-950 text-foot"><div className="wrap flex flex-wrap items-center gap-x-6 gap-y-1 py-4 text-sm">
         <Link to="/terms" className="py-1 hover:text-white hover:underline">Terms</Link><Link to="/privacy" className="py-1 hover:text-white hover:underline">Privacy</Link>

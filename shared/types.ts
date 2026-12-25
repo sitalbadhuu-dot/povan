@@ -213,6 +213,10 @@ export interface Product extends BaseDoc {
   ratingCount: number;
   soldCount: number;
 }
+/** Products a person can save in the browser before signing in. */
+export const MAX_SAVED = 50;
+/** What a product card shows. The homepage sends only this, because people who are not signed in see it too. */
+export type CardProduct = Pick<Product, 'id' | 'name' | 'slug' | 'images' | 'categoryId' | 'manufacturer' | 'price' | 'discountPercent' | 'priceTiers' | 'minOrderQty' | 'stock' | 'rating' | 'ratingCount'> & { bulkDeal?: { active: boolean } | null; vendorName?: string };
 export const PRODUCT_STATUSES = ['PENDING_REVIEW', 'ACTIVE', 'INACTIVE', 'OUT_OF_STOCK', 'REJECTED'] as const;
 export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
 export interface ProductQuestion extends BaseDoc {
