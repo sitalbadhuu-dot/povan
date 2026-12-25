@@ -1,7 +1,7 @@
 // Marketplace finance engine: commission snapshots, delivery / COD records, ledger bookings for order events,
 // refunds, settlement eligibility and building, scheduled statements, and customer invoices.
 //
-// Money flow (see docs/FINANCE.md):
+// Money flow:
 //   prepaid payment confirmed → CASH / CUSTOMER_DEPOSITS
 //   COD delivered             → the courier (platform delivery) or the seller (seller delivery) holds the cash
 //   delivered                 → seller earns line totals (+ platform coupon subsidy); platform earns commission,

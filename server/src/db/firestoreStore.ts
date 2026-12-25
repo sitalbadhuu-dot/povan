@@ -1,6 +1,6 @@
 // Cloud Firestore implementation, used when FIREBASE_PROJECT_ID and a service account are configured.
 // The server talks to Firestore with the Admin SDK; browsers are denied direct access to private
-// collections by firestore.rules, so every sensitive read/write goes through the API.
+// collections by Firestore rules (set in the Firebase project), so every sensitive read/write goes through the API.
 import type { Firestore, Query, Transaction } from 'firebase-admin/firestore';
 import type { Collection, ListOptions, Store, Tx } from './store';
 

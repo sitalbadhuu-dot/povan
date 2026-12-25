@@ -7,7 +7,7 @@ import type { PaymentMethodCode, PlatformSettings, PublicUser } from '@shared/ty
 
 export interface PublicConfig {
   authMode: 'local' | 'firebase';
-  dataMode: 'local' | 'firebase';
+  dataMode: 'postgres' | 'local' | 'firebase';
   /** True only in development (or a forced demo site): enables the one-click demo sign-in panel. */
   demoLogin?: boolean;
   platformName: string;

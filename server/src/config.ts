@@ -1,9 +1,11 @@
-import 'dotenv/config';
+import dotenv from 'dotenv';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+// server/.env wins over the .env in the project folder, which Docker Compose reads too. Tests never read either.
+if (!process.env.VITEST) dotenv.config({ path: [path.join(root, 'server', '.env'), path.join(root, '.env')], quiet: true } as dotenv.DotenvConfigOptions);
 
 function bool(v: string | undefined, d = false) {
   if (v === undefined || v === '') return d;
@@ -30,8 +32,14 @@ export const config = {
   // Production hosts (Cloud Run etc.) inject PORT. In development PORT often belongs to the web
   // dev server (Vite proxies /api to 4000), so only API_PORT is honoured there.
   port: Number(process.env.API_PORT ?? (isProd ? process.env.PORT : undefined) ?? 4000),
-  /** 'firebase' when a project + service account are configured, otherwise the local JSON store. */
-  dataMode: (process.env.DATA_MODE ?? (firebaseConfigured ? 'firebase' : 'local')) as 'local' | 'firebase',
+  /** PostgreSQL unless told otherwise. 'local' (a JSON file) is for quick trials and unit tests; 'firebase' is optional. */
+  dataMode: (process.env.DATA_MODE || (firebaseConfigured && !process.env.DATABASE_URL ? 'firebase' : 'postgres')) as 'postgres' | 'local' | 'firebase',
+  databaseUrl: process.env.DATABASE_URL,
+  /** Turn on for a managed database reached over the internet, such as Amazon RDS. */
+  databaseSsl: bool(process.env.DATABASE_SSL),
+  databasePoolSize: Number(process.env.DATABASE_POOL_SIZE) || 10,
+  /** The owner's account, created on start when it does not exist (lib/bootstrap.ts). */
+  superAdmin: { email: process.env.SUPERADMIN_EMAIL, name: process.env.SUPERADMIN_NAME?.trim() || 'Super Admin', password: process.env.SUPERADMIN_PASSWORD },
   authMode: (process.env.AUTH_MODE ?? (firebaseConfigured ? 'firebase' : 'local')) as 'local' | 'firebase',
   dataFile: process.env.DATA_FILE ?? path.join(root, 'data', 'db.json'),
   uploadDir: process.env.UPLOAD_DIR ?? path.join(root, 'data', 'uploads'),

@@ -1,16 +1,20 @@
 import request from 'supertest';
 import { initStore } from '../src/db';
 import { LocalStore } from '../src/db/localStore';
+import { PostgresStore } from '../src/db/postgresStore';
 import { createApp } from '../src/app';
 import { seedDemo, DEMO_PASSWORD } from '../src/seed/seed';
 import { clock } from '../src/lib/core';
 
-export const store = new LocalStore(null);
+// With TEST_DATABASE_URL the whole suite runs on PostgreSQL (CI does this). Without it, on a quick in-memory store.
+const testUrl = process.env.TEST_DATABASE_URL;
+if (testUrl && !/test/.test(new URL(testUrl).pathname)) throw new Error('TEST_DATABASE_URL must name a database with "test" in it: the tests empty every table.');
+export const store = testUrl ? await new PostgresStore(testUrl).init({ createDatabase: true }) : new LocalStore(null);
 export const app = createApp();
 
 export async function freshDb() {
   clock.reset();
-  store.reset();
+  await store.reset();
   await initStore(store);
   await seedDemo();
 }

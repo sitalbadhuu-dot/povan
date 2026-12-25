@@ -1,4 +1,4 @@
-// QA v0.01 regression suite: one test per defect found in the strict QA pass (see QA_DEFECT_REGISTER.md),
+// QA v0.01 regression suite: one test per defect found in the strict QA pass,
 // plus negative / edge-case probes for API robustness and access control.
 import request from 'supertest';
 import jwt from 'jsonwebtoken';

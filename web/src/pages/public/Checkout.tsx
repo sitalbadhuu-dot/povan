@@ -4,7 +4,7 @@ import { CheckCircle2, Info } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
-import { money } from '../../lib/format';
+import { money, newKey } from '../../lib/format';
 import { Button, Card, ErrorBox, Field, Input, Notice, PageHeader, Spinner } from '../../components/ui';
 import { AddressForm } from '../account/Account';
 import { Summary, type CartView } from './Cart';
@@ -35,7 +35,7 @@ export default function Checkout() {
   const [payment, setPayment] = useState<PaymentMethodCode>('COD');
   const [instructions, setInstructions] = useState('');
   const [done, setDone] = useState<{ orders: Order[]; payment: PaymentInit } | null>(null);
-  const idem = useMemo(() => crypto.randomUUID(), []);
+  const idem = useMemo(() => newKey(), []);
   const act = useAction();
   const nav = useNavigate();
 

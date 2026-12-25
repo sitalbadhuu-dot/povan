@@ -1,0 +1,67 @@
+# Byapari with PostgreSQL. First time: `sh deploy/make-env.sh`, then `docker compose up -d --build`.
+# Data lives in the volumes at the bottom: `docker compose down` keeps it, `docker compose down -v` deletes it.
+name: byapari
+
+x-logs: &logs
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  db:
+    <<: *logs
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: byapari
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run "sh deploy/make-env.sh" first}
+      POSTGRES_DB: byapari
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    # Reachable only from this computer, for `npm run dev` and database tools. Never open it to the internet.
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U byapari -d byapari -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  app:
+    <<: *logs
+    build: .
+    image: byapari-app
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      DATA_MODE: postgres
+      AUTH_MODE: local
+      DATABASE_URL: postgres://byapari:${POSTGRES_PASSWORD}@db:5432/byapari
+      APP_URL: ${PUBLIC_URL:?PUBLIC_URL is missing from .env}
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data
+
+  # Web server in front of the app: compression, and automatic HTTPS certificates when SITE_ADDRESS is a domain name.
+  web:
+    <<: *logs
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app: { condition: service_healthy }
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+volumes:
+  postgres:
+  uploads:
+  caddy:

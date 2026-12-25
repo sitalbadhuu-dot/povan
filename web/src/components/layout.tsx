@@ -347,9 +347,9 @@ function Header({ onMenu }: { onMenu?: () => void }) {
 }
 function DataModeBanner() {
   const { config } = useAuth();
-  // Shown only on development / demo installs, never on a production server that happens to use the local store.
+  // Shown only on development / demo installs, never on a real production server.
   if (!config || config.dataMode === 'firebase' || !config.demoLogin) return null;
-  return <div className="bg-amber-100 px-4 py-1 text-center text-xs text-amber-900">Local development mode: data is stored in <code>data/db.json</code> and records labelled <b>Sample data</b> are demonstration records. Connect Firebase in <code>.env</code> for production.</div>;
+  return <div className="bg-amber-100 px-4 py-1 text-center text-xs text-amber-900">Demo mode: records labelled <b>Sample data</b> are demonstration records, and the demo accounts share a published password. Do not use real customer details here.</div>;
 }
 
 export function PublicLayout() {

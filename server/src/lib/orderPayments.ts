@@ -58,6 +58,7 @@ export async function markGatewayPayment(req: Request | null, payment: Payment, 
   }
   const refunds: Refund[] = [];
   await db().transaction(async (tx) => {
+    refunds.length = 0; // the database may run this again after a collision
     const cur = (await tx.get<Payment>('payments', payment.id))!;
     if (cur.status === 'PAID') return;
     tx.update('payments', cur.id, { status: 'PAID', gatewayRef: result.gatewayRef, updatedAt: nowIso() });
@@ -89,6 +90,7 @@ async function expire(payment: Payment, reason: string, minutes: number) {
   const cancelled: Order[] = [];
   const stuck: Order[] = [];
   await db().transaction(async (tx) => {
+    cancelled.length = 0; stuck.length = 0; // the database may run this again after a collision
     const cur = await tx.get<Payment>('payments', payment.id);
     if (!cur || cur.status === 'PAID') return;
     tx.update('payments', cur.id, { status: 'FAILED', note: `Not paid: ${reason}`, updatedAt: nowIso() });

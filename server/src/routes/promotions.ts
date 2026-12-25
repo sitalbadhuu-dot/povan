@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { config } from '../config';
 import { db } from '../db';
 import { can, requirePerm } from '../auth/auth';
-import { ah, badRequest, conflict, forbidden, newId, notFound, now, nowIso, parse, stamp } from '../lib/core';
+import { ah, badRequest, conflict, forbidden, newId, notFound, now, nowIso, parse, sameData, stamp } from '../lib/core';
 import { audit, notify, usersWithRole } from '../lib/services';
 import { assertImages, buildHome, layout, livePromos, loadMarket, nepalDay, placementConfigs, promoSettings, publicPromo, recordEvent, sellable, subjectOk, type Market, type PromoStat } from '../lib/promotions';
 import {
@@ -411,7 +411,7 @@ async function assertSections(sections: HomeSection[]) {
 }
 r.get('/admin/home-layout', manage, ah(async (_req, res) => {
   const [draft, published] = [await layout('draft'), await layout('published')];
-  res.json({ draft, published, changed: JSON.stringify(draft.sections) !== JSON.stringify(published.sections) });
+  res.json({ draft, published, changed: !sameData(draft.sections, published.sections) });
 }));
 /** The starting layout, loaded into the builder only: nothing changes until it is saved and published. */
 r.get('/admin/home-layout/default', manage, (_req, res) => { res.json({ sections: DEFAULT_SECTIONS }); });

@@ -24,3 +24,6 @@ export function toLocalInput(iso?: string) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 export const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : '');
+
+/** A random key. Browsers offer crypto.randomUUID only on HTTPS and localhost, so a server opened by its IP address needs this. */
+export const newKey = () => crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');

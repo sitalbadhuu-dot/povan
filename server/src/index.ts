@@ -1,8 +1,9 @@
 import { config } from './config';
-import { db, initStore } from './db';
+import { closeStore, db, initStore } from './db';
 import { createApp } from './app';
 import { seedDemo } from './seed/seed';
 import { refreshStatus } from './routes/procurementAccess';
+import { addStandardCategories, ensureSuperAdmin } from './lib/bootstrap';
 import { migrate } from './lib/migrate';
 import { drainOutbox, smtpConfigured } from './lib/mailer';
 import { sweepOnlinePayments } from './lib/orderPayments';
@@ -21,10 +22,22 @@ async function main() {
       await seedDemo();
     }
   }
+  if ((await db().count('categories')) === 0) console.log(`Added ${await addStandardCategories()} standard categories.`);
+  const owner = await ensureSuperAdmin();
+  if (owner === 'created' || owner === 'promoted') console.log(`Super Admin ${owner} from SUPERADMIN_EMAIL.`);
   await migrate();
   const app = createApp();
-  app.listen(config.port, () => {
+  const server = app.listen(config.port, () => {
     console.log(`API ready on http://localhost:${config.port}  (data: ${config.dataMode}, auth: ${config.authMode})`);
+  });
+  // `docker compose stop` and deployments send SIGTERM: finish the requests in progress, then disconnect from the database.
+  let stopping = false;
+  for (const signal of ['SIGTERM', 'SIGINT'] as const) process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
+    setTimeout(() => process.exit(1), 8000).unref();
+    server.close(() => { closeStore().finally(() => process.exit(0)); });
+    server.closeIdleConnections();
   });
   // Deadline sweeper: closes bidding, locks bids and sends "closing soon" notices even when nobody is browsing.
   setInterval(async () => {

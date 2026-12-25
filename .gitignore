@@ -16,6 +16,9 @@ serviceAccount*.json
 *.key
 *.p12
 
+# Database and upload backups made on a server
+backups/
+
 # Local data: JSON store (contains password hashes and personal data), uploads, backups
 data/
 server/data/
@@ -41,3 +44,6 @@ tmp/
 .DS_Store
 Thumbs.db
 .claude/
+
+# Design experiments (static HTML/CSS mockups, kept local)
+experimental/

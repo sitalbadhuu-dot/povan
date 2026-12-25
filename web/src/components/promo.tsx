@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom';
 import { BadgeCheck, ChevronLeft, ChevronRight, MapPin, Star } from 'lucide-react';
 import { api, qs } from '../lib/api';
 import { useApi } from '../lib/hooks';
-import { money } from '../lib/format';
+import { money, newKey } from '../lib/format';
 import { finalPrice, ProductImage } from './product';
 import { Badge, cx } from './ui';
 import { isDark, isInternalLink, type Design, type Placement, type PublicPromo, type PublicSupplier, type Template } from '@shared/promotions';
@@ -23,7 +23,7 @@ function visitorId() {
   try {
     const saved = localStorage.getItem('by_visitor');
     if (saved) return saved;
-    const id = crypto.randomUUID?.() ?? Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const id = newKey();
     localStorage.setItem('by_visitor', id);
     return id;
   } catch {

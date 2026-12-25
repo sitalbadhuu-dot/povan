@@ -7,7 +7,7 @@ import { Router, type Request } from 'express';
 import { db } from '../db';
 import { isAdmin, requireAuth, requirePerm } from '../auth/auth';
 import { suspendedServiceGroups } from '../../../shared/accounts';
-import { ah, badRequest, conflict, forbidden, HttpError, newId, nextRef, notFound, now, nowIso, paginate, parse, stamp } from '../lib/core';
+import { ah, badRequest, conflict, forbidden, HttpError, newId, nextRef, notFound, now, nowIso, paginate, parse, sameData, stamp } from '../lib/core';
 import { audit, notify, usersWithRole } from '../lib/services';
 import { assertFeature, requireFeature, featureAccess } from '../lib/features';
 import {
@@ -624,7 +624,7 @@ r.put('/admin/construction/settings', admin, ah(async (req, res) => {
     updatedAt: nowIso(), updatedBy: req.user!.id,
   };
   await db().set('settings', doc);
-  const changed = (['banner', 'nav', 'categories', 'quoteDays', 'featuredVendorIds'] as const).filter((k) => JSON.stringify(input[k]) !== JSON.stringify(cur[k]));
+  const changed = (['banner', 'nav', 'categories', 'quoteDays', 'featuredVendorIds'] as const).filter((k) => !sameData(input[k], cur[k]));
   await audit(req, 'construction.settings_update', 'settings', SETTINGS_DOC, { changed, bannerEnabled: input.banner.enabled, navEnabled: input.nav.enabled });
   res.json(await settingsView(await getConstructionSettings()));
 }));

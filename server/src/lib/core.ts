@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import type { NextFunction, Request, Response } from 'express';
 import { ZodError, type ZodTypeAny, type z } from 'zod';
 import type { Tx } from '../db/store';
@@ -37,6 +38,8 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     if (code === 'LIMIT_FILE_SIZE') return res.status(413).json({ error: 'The file is too large.' });
     return res.status(400).json({ error: 'The upload could not be accepted. Send one file in the "file" field.' });
   }
+  // A UNIQUE index refused the save: two requests tried to create the same thing at once.
+  if ((err as { code?: string }).code === '23505') return res.status(409).json({ error: 'This already exists. Refresh the page and check before trying again.' });
   // Unexpected failure: log with the route (never the body, which may hold personal data) and return a generic message.
   console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} failed:`, err);
   return res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
@@ -68,6 +71,12 @@ export async function nextRef(tx: Tx, key: string, prefix: string) {
   tx.set('counters', { id, value });
   return `${prefix}-${year}-${String(value).padStart(5, '0')}`;
 }
+
+/** Same data, whatever the order of the keys (the database does not keep key order). Undefined fields count as missing. */
+export const sameData = (a: unknown, b: unknown) => {
+  const plain = (v: unknown) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  return isDeepStrictEqual(plain(a), plain(b));
+};
 
 export function paginate<T>(items: T[], q: { page?: unknown; pageSize?: unknown }) {
   const pageSize = Math.min(Math.max(Number(q.pageSize) || 20, 1), 100);
