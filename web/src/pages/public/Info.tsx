@@ -2,17 +2,18 @@
 // Bulk Procurement (open requirements) and Find Suppliers (verified vendor directory).
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, Building2, ChevronRight, ClipboardList, FileCheck2, Gavel, Lock, Mail, MapPin, Phone, Scale, ShieldCheck, ShoppingBag, Star, Truck } from 'lucide-react';
+import { Award, BadgeCheck, Building2, ChevronRight, ClipboardList, FileCheck2, Lock, Mail, MapPin, Phone, Scale, Search, ShieldCheck, ShoppingCart, Star, Truck, Users, Wallet } from 'lucide-react';
 import { useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { qs } from '../../lib/api';
 import { countdown, date, label, money } from '../../lib/format';
 import { PromoSlot } from '../../components/promo';
-import { Badge, Button, Card, Empty, ErrorBox, Input, Pagination, Select, Spinner, StatusBadge } from '../../components/ui';
+import { Badge, Button, Card, cx, Empty, ErrorBox, Input, Pagination, Select, Spinner, StatusBadge } from '../../components/ui';
 import { DISTRICTS, PROVINCES } from '@shared/nepal';
 import { VENDOR_TYPES, type Category, type Paginated, type Requirement, type Vendor } from '@shared/types';
 
-function Page({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
+/** full: the page lays out its own full-width sections. */
+function Page({ title, subtitle, full, children }: { title: string; subtitle?: ReactNode; full?: boolean; children: ReactNode }) {
   return (
     <div>
       <section className="on-dark bg-navy-900 text-white">
@@ -21,47 +22,74 @@ function Page({ title, subtitle, children }: { title: string; subtitle?: ReactNo
           {subtitle && <p className="mt-2 max-w-2xl text-lg text-soft">{subtitle}</p>}
         </div>
       </section>
-      <div className="wrap py-10">{children}</div>
+      {full ? children : <div className="wrap py-10">{children}</div>}
     </div>
   );
 }
 
-function Steps({ items }: { items: [typeof Lock, string, string][] }) {
+type Step = [icon: typeof Lock, title: string, text: string];
+
+/** One way to buy, as numbered stops joined by arrows: left to right on wide screens, top to bottom on small ones. */
+function Journey({ title, action, steps, dark }: { title: string; action: ReactNode; steps: Step[]; dark?: boolean }) {
   return (
-    <ol className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {items.map(([Icon, t, d], i) => (
-        <li key={t} className="card p-5">
-          <span className="grid h-10 w-10 place-items-center rounded-lg bg-brand-50 text-brand-700"><Icon className="h-5 w-5" /></span>
-          <p className="mt-3 text-xs font-semibold text-slate-400">Step {i + 1}</p>
-          <p className="font-semibold text-navy-900">{t}</p>
-          <p className="mt-1 text-sm text-slate-600">{d}</p>
-        </li>
-      ))}
-    </ol>
+    <section className={cx('py-14 lg:py-20', dark && 'on-dark bg-navy-900 text-soft')}>
+      <div className="wrap">
+        <div className="mb-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 lg:mb-12">
+          <h2 className={cx('text-[clamp(26px,2.6vw,36px)] leading-tight font-bold', dark ? 'text-white' : 'text-navy-900')}>{title}</h2>
+          {action}
+        </div>
+        <ol className="lg:grid lg:grid-cols-4">
+          {steps.map(([Icon, t, d], i) => (
+            <li key={t} className="relative pb-11 pl-[92px] last:pb-0 lg:pr-9 lg:pb-0 lg:pl-0">
+              {i < steps.length - 1 && (
+                <span aria-hidden className={cx('absolute top-[76px] bottom-1 left-[31px] flex w-0.5 flex-col items-center lg:top-[31px] lg:right-3 lg:bottom-auto lg:left-[78px] lg:h-0.5 lg:w-auto lg:flex-row', dark ? 'text-brand-300' : 'text-brand-600')}>
+                  <span className="w-0.5 flex-1 rounded-full bg-current opacity-45 lg:h-0.5 lg:w-auto" />
+                  <ChevronRight className="-mt-3.5 h-5 w-5 shrink-0 rotate-90 lg:mt-0 lg:-ml-3.5 lg:rotate-0" strokeWidth={2.5} />
+                </span>
+              )}
+              <span className={cx('absolute top-0 left-0 grid h-16 w-16 place-items-center rounded-full lg:static', dark ? 'bg-white text-navy-900' : 'bg-navy-900 text-white')}><Icon className="h-7 w-7" aria-hidden /></span>
+              <h3 className={cx('pt-1 text-[22px] leading-tight font-bold lg:mt-6 lg:pt-0', dark ? 'text-white' : 'text-navy-900')}><span className={cx('num mr-2', dark ? 'text-brand-300' : 'text-brand-600')}>{i + 1}</span>{t}</h3>
+              <p className="mt-2 max-w-[34ch]">{d}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
 
+const FAIR: Step[] = [
+  [Lock, 'Sealed until the deadline', 'Suppliers never see each other’s prices.'],
+  [ShieldCheck, 'No edits by administrators', 'They cannot change a quotation or the evaluation result.'],
+  [ClipboardList, 'Everything is recorded', 'Every award, rejection and negotiation round is in the audit trail.'],
+];
+
 export function HowItWorks() {
   return (
-    <Page title="How Byapari works" subtitle="Two ways to buy: shop ready-to-ship products, or post a requirement and let verified suppliers compete with quotations.">
-      <h2 className="mb-4 flex items-center gap-2 text-[26px] font-bold text-navy-900"><ShoppingBag className="h-5 w-5 text-brand-600" />Shopping</h2>
-      <Steps items={[
-        [ShoppingBag, 'Find a product', 'Search or browse 18 categories. Compare prices, ratings and seller details.'],
-        [BadgeCheck, 'Add to cart', 'Bulk prices apply automatically when you buy more. Orders are split per seller.'],
-        [Lock, 'Pay your way', 'Cash on delivery, bank transfer, or a digital wallet where it is enabled.'],
+    <Page title="How Byapari works" full>
+      <Journey title="Shop online" action={<Link to="/shop" className="btn">Shop products</Link>} steps={[
+        [Search, 'Find a product', 'Search or browse 18 categories. Compare prices, ratings and seller details.'],
+        [ShoppingCart, 'Add to cart', 'Bulk prices apply automatically when you buy more. Orders are split per seller.'],
+        [Wallet, 'Pay your way', 'Cash on delivery, bank transfer, or a digital wallet where it is enabled.'],
         [Truck, 'Track delivery', 'Follow each order from confirmation to delivery and confirm when it arrives.'],
       ]} />
-      <h2 className="mt-12 mb-4 flex items-center gap-2 text-[26px] font-bold text-navy-900"><Gavel className="h-5 w-5 text-rose-700" />Bulk procurement (reverse bidding)</h2>
-      <Steps items={[
+      <Journey dark title="Buy in bulk with reverse bidding" action={<Link to="/procurement/new" className="btn btn-red">Post a requirement</Link>} steps={[
         [FileCheck2, 'Post a requirement', 'Describe items, quantity, specifications, delivery location and deadline.'],
-        [BadgeCheck, 'Suppliers are matched', 'Verified suppliers in the right category and area are invited to quote.'],
-        [Scale, 'Compare quotations', 'See prices, delivery time, warranty and compliance side by side. Shortlist, ask questions, negotiate.'],
-        [ClipboardList, 'Award and order', 'Award the best-value quotation and issue a purchase order, then track delivery.'],
+        [Users, 'Suppliers are matched', 'Verified suppliers in the right category and area are invited to quote.'],
+        [Scale, 'Compare quotations', 'See price, delivery time, warranty and compliance side by side. Shortlist, ask questions, negotiate.'],
+        [Award, 'Award and order', 'Award the best-value quotation and issue a purchase order, then track delivery.'],
       ]} />
-      <div className="mt-10 grid gap-4 md:grid-cols-2">
-        <Card title="Rules that keep it fair"><ul className="list-disc space-y-1 pl-5 text-sm text-slate-600"><li>Sealed bids stay sealed until the deadline. Suppliers never see each other’s prices.</li><li>Administrators cannot edit a supplier’s quotation or the evaluation result.</li><li>Every award, rejection and negotiation round is recorded in the audit trail.</li></ul></Card>
-        <Card title="Get started"><div className="flex flex-wrap gap-2"><Link to="/shop"><Button variant="secondary">Shop products</Button></Link><Link to="/procurement/new"><Button variant="red">Post a requirement</Button></Link><Link to="/account/sell"><Button>Become a seller</Button></Link></div></Card>
-      </div>
+      <section className="wrap grid gap-x-16 gap-y-10 py-14 lg:grid-cols-[1.6fr_1fr] lg:py-20">
+        <div>
+          <h2 className="text-[26px] leading-tight font-bold text-navy-900">Rules that keep it fair</h2>
+          <ul className="mt-4 divide-y">{FAIR.map(([Icon, t, d]) => <li key={t} className="flex gap-4 py-4"><Icon className="mt-0.5 h-6 w-6 shrink-0 text-brand-600" aria-hidden /><p><b className="block font-semibold text-navy-900">{t}</b>{d}</p></li>)}</ul>
+        </div>
+        <div className="h-fit rounded-2xl bg-brand-50 p-7">
+          <h2 className="text-[26px] leading-tight font-bold text-navy-900">Want to sell?</h2>
+          <p className="mt-2 mb-5">Sell products and quote for bulk orders with the same account.</p>
+          <Link to="/account/sell" className="btn btn-line">Become a seller</Link>
+        </div>
+      </section>
     </Page>
   );
 }
