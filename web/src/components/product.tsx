@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GitCompare, Heart, Loader2, Plus, Star } from 'lucide-react';
-import type { Product, PublicUser } from '@shared/types';
+import type { CardProduct, Product, PublicUser } from '@shared/types';
 import { money } from '../lib/format';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { toggleSaved, useSavedIds } from '../lib/saved';
 import { categoryIcon } from './categoryIcons';
 import { cx, Badge, useToast } from './ui';
+import { nameOf } from '../i18n/lang';
 
 const TINTS = ['tint-lap', 'tint-furn', 'tint-net', 'tint-print', 'tint-paper'];
 const TINT: Record<string, string> = { c_laptops: 'tint-lap', c_electronics: 'tint-lap', c_network: 'tint-net', c_printers: 'tint-print', c_furniture: 'tint-furn', c_stationery: 'tint-paper' };
@@ -14,12 +16,28 @@ const tintFor = (key: string) => TINT[key] ?? TINTS[key.split('').reduce((s, c) 
 
 /** The main photo, or the category picture for a product without photos. */
 export function ProductImage({ product, className, large }: { product: Pick<Product, 'id' | 'images' | 'categoryId' | 'name' | 'manufacturer'>; className?: string; large?: boolean }) {
-  if (product.images?.[0]) return <img src={product.images[0]} alt={product.name} className={cx('bg-slate-100 object-cover', className)} loading="lazy" />;
+  if (product.images?.[0]) return <img src={product.images[0]} alt={nameOf(product)} className={cx('bg-slate-100 object-cover', className)} loading="lazy" />;
   const Icon = categoryIcon(product.categoryId);
   return (
-    <div className={cx('relative flex flex-col items-center justify-center', tintFor(product.categoryId), className)} role="img" aria-label={product.name}>
+    <div className={cx('relative flex flex-col items-center justify-center', tintFor(product.categoryId), className)} role="img" aria-label={nameOf(product)}>
       <Icon className={cx('text-navy-900/70', large ? 'h-24 w-24' : 'h-1/3 max-h-14 w-1/3 max-w-14')} strokeWidth={1.25} />
       {product.manufacturer && <span className={cx('mt-2 font-head font-semibold text-navy-900/65', large ? 'text-lg' : 'text-sm')}>{product.manufacturer}</span>}
+    </div>
+  );
+}
+
+const RATINGS = ['Tap or drag to rate', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+/** Five stars to tap or drag across. A real slider lies over them, so touch, mouse and arrow keys all work. 0 means not rated yet. */
+export function StarInput({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
+  const pick = (e: { currentTarget: HTMLInputElement }) => onChange(Number(e.currentTarget.value));
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="star-input">
+        <span aria-hidden className="flex">{[1, 2, 3, 4, 5].map((n) => <Star key={n} className={cx('h-11 w-11 p-1 transition', n <= value ? 'scale-105 fill-[#e9a23b] text-[#e9a23b]' : 'fill-slate-100 text-slate-300')} />)}</span>
+        {/* A press on the first star does not change the slider, so the press itself counts too. */}
+        <input type="range" min={1} max={5} step={1} value={value || 1} onChange={pick} onClick={pick} aria-label={label} aria-valuetext={value ? `${value} out of 5, ${RATINGS[value]}` : 'Not rated yet'} />
+      </div>
+      <span aria-hidden className={cx('text-sm', value ? 'font-semibold text-navy-900' : 'text-muted')}>{RATINGS[value]}</span>
     </div>
   );
 }
@@ -55,20 +73,30 @@ export function addToCompare(id: string) {
 
 const round = 'grid h-9 w-9 place-items-center rounded-full bg-white text-navy-900 shadow-sm transition hover:bg-brand-50';
 
-/** Product tile used across the shop. Saving and quick add work for the signed-in shopper; others are asked to sign in. */
-export function ProductCard({ p, onWish, wished, onCompare }: { p: Product & { vendorName?: string }; onWish?: () => void; wished?: boolean; onCompare?: () => void }) {
+/** The wishlist of the signed-in shopper, or the one a visitor keeps in this browser. */
+export function useWishlist() {
   const { user, setUser } = useAuth();
+  const here = useSavedIds();
+  const toast = useToast();
+  const ids = user ? user.wishlist : here;
+  const toggle = async (id: string) => {
+    if (!user) { toast(toggleSaved(id) ? 'Saved in this browser. Log in to keep it.' : 'Removed from your wishlist'); return; }
+    try { setUser((await api.post<{ user: PublicUser }>(`/auth/me/wishlist/${id}`)).user); } catch (e) { toast((e as Error).message, 'error'); }
+  };
+  return { ids, toggle };
+}
+
+/** Product tile used across the shop. Anyone can save a product; quick add asks visitors to sign in. */
+export function ProductCard({ p, onCompare }: { p: CardProduct; onCompare?: () => void }) {
+  const { user } = useAuth();
+  const wishlist = useWishlist();
   const nav = useNavigate();
   const loc = useLocation();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [peek, setPeek] = useState(false);
   const signIn = () => nav(`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`);
-  const saved = wished ?? Boolean(user?.wishlist.includes(p.id));
-  const wish = onWish ?? (async () => {
-    if (!user) return signIn();
-    try { setUser((await api.post<{ user: PublicUser }>(`/auth/me/wishlist/${p.id}`)).user); } catch (e) { toast((e as Error).message, 'error'); }
-  });
+  const saved = wishlist.ids.includes(p.id);
   const add = async () => {
     if (!user) return signIn();
     setBusy(true);
@@ -95,10 +123,10 @@ export function ProductCard({ p, onWish, wished, onCompare }: { p: Product & { v
         {p.bulkDeal?.active && <Badge color="navy">Bulk deal</Badge>}
       </div>
       <div className="absolute top-2.5 right-2.5 flex flex-col gap-1.5">
-        <button type="button" aria-label={saved ? `Remove ${p.name} from wishlist` : `Save ${p.name}`} aria-pressed={saved} onClick={wish} className={cx(round, saved && '!bg-accent-600 !text-on-accent')}><Heart className="h-[18px] w-[18px]" /></button>
-        {onCompare && <button type="button" aria-label={`Compare ${p.name}`} title="Compare" onClick={onCompare} className={round}><GitCompare className="h-[18px] w-[18px]" /></button>}
+        <button type="button" aria-label={saved ? `Remove ${nameOf(p)} from wishlist` : `Save ${nameOf(p)}`} aria-pressed={saved} onClick={() => wishlist.toggle(p.id)} className={cx(round, saved && '!bg-accent-600 !text-on-accent')}><Heart className="h-[18px] w-[18px]" /></button>
+        {onCompare && <button type="button" aria-label={`Compare ${nameOf(p)}`} title="Compare" onClick={onCompare} className={round}><GitCompare className="h-[18px] w-[18px]" /></button>}
       </div>
-      <h3 className="mt-3 !font-sans text-base leading-snug font-semibold tracking-normal text-navy-900 sm:text-[17px]"><Link to={`/product/${p.slug}`} className="line-clamp-2 hover:text-brand-700">{p.name}</Link></h3>
+      <h3 className="mt-3 !font-sans text-base leading-snug font-semibold tracking-normal text-navy-900 sm:text-[17px]"><Link to={`/product/${p.slug}`} className="line-clamp-2 hover:text-brand-700">{nameOf(p)}</Link></h3>
       <p className="mt-0.5 flex items-center justify-between gap-2 text-sm text-muted"><span className="truncate">{p.vendorName}</span><span className="hidden text-ink sm:inline"><Stars value={p.rating} count={p.ratingCount} /></span></p>
       <div className="mt-auto flex items-end justify-between gap-2 pt-2">
         <div className="min-w-0">
@@ -106,7 +134,7 @@ export function ProductCard({ p, onWish, wished, onCompare }: { p: Product & { v
           {tier && <p className="text-sm font-medium text-brand-700">{money(tier.unitPrice)} each from {tier.minQty}</p>}
           {(p.minOrderQty ?? 1) > 1 && <p className="text-sm text-muted">Min. order {p.minOrderQty}</p>}
         </div>
-        <button type="button" aria-label={`Add ${p.name} to cart`} title={p.stock === 0 ? 'Out of stock' : 'Add to cart'} disabled={busy || p.stock === 0} onClick={add} className="grid h-11 w-11 shrink-0 place-items-center rounded-[11px] bg-brand-50 text-navy-900 transition group-hover:bg-navy-900 group-hover:text-white disabled:cursor-not-allowed disabled:opacity-40">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}</button>
+        <button type="button" aria-label={`Add ${nameOf(p)} to cart`} title={p.stock === 0 ? 'Out of stock' : 'Add to cart'} disabled={busy || p.stock === 0} onClick={add} className="grid h-11 w-11 shrink-0 place-items-center rounded-[11px] bg-brand-50 text-navy-900 transition group-hover:bg-navy-900 group-hover:text-white disabled:cursor-not-allowed disabled:opacity-40">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}</button>
       </div>
     </article>
   );

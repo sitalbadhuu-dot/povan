@@ -19,7 +19,7 @@ export default function Reports() {
   const admin = can('user:manage') || can('finance:manage');
   const available = REPORTS.filter((r) => r.who === 'any' || (r.who === 'admin' && admin) || (r.who === 'vendor' && (admin || user?.vendorId)));
   const [type, setType] = useState(available[0]?.id ?? 'procurement');
-  const { data, loading, error } = useApi<Record<string, unknown>[]>(`/reports/${type}`);
+  const { data, loading, error, reload } = useApi<Record<string, unknown>[]>(`/reports/${type}`);
   const toast = useToast();
   const cols = Object.keys(data?.[0] ?? {});
   const dl = (fmt: 'csv' | 'xlsx') => download(`/reports/${type}?format=${fmt}`, `${type}-report.${fmt}`).catch((e) => toast(e.message, 'error'));
@@ -31,7 +31,7 @@ export default function Reports() {
       </>} />
       <Select value={type} onChange={(e) => setType(e.target.value)} className="mb-4 max-w-md" aria-label="Report type">{available.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</Select>
       <Card>
-        <ErrorBox message={error} />
+        <ErrorBox message={error} onRetry={reload} />
         {loading ? <Skeleton as="table" /> : !data?.length ? <Empty title="No data for this report yet" /> : (
           <div className="overflow-x-auto">
             <table className="table-base"><thead><tr>{cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>

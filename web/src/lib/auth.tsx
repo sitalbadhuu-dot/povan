@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, setTokenProvider } from './api';
+import { api, setTokenProvider, type ApiError } from './api';
 import { forgetKept } from './hooks';
+import { forgetSaved, savedIds } from './saved';
 import { isNepalPhone } from '@shared/nepal';
 import { permissionsFor, type Permission } from '@shared/roles';
 import type { DashboardId, MyAccount } from '@shared/accounts';
@@ -15,7 +16,7 @@ export interface PublicConfig {
   membersOnly?: boolean;
   dataMode: 'postgres' | 'local' | 'firebase';
   /** True only in development (or a forced demo site): enables the one-click demo sign-in panel. */
-  demoLogin?: boolean;
+  emailReady?: boolean;
   platformName: string;
   tagline: string;
   currency: string;
@@ -35,6 +36,8 @@ interface AuthState {
   user: PublicUser | null;
   config: PublicConfig | null;
   ready: boolean;
+  /** Not signed in, on a site where visitors only see the homepage and a few information pages. */
+  guest: boolean;
   /** Capabilities, seller application and dashboard settings of the signed-in account. Null while loading or signed out. */
   account: MyAccount | null;
   accountReady: boolean;
@@ -93,7 +96,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { user } = await api.get<{ user: PublicUser }>('/auth/me');
       setUser(user);
-    } catch {
+    } catch (e) {
+      // Only a refused sign-in ends the session. A server that is away for a moment must not sign anybody out.
+      if (![401, 403].includes((e as ApiError).status)) return;
       setUser(null);
       localStorage.removeItem('ph_token');
     }
@@ -221,6 +226,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (keyRef.current === k) setLoaded((prev) => ({ key: k, account: a ?? (prev?.key === k ? prev.account : null) }));
   }, []);
   useEffect(() => { reloadAccount(); }, [key, reloadAccount]);
+  // What was saved before signing in moves to the account, once the account may be used.
+  useEffect(() => {
+    const ids = savedIds();
+    if (key && ids.length) api.post<{ user: PublicUser }>('/auth/me/wishlist', { ids }).then((r) => { setUser(r.user); forgetSaved(ids); }).catch(() => undefined); // kept here and tried again next time
+  }, [Boolean(key)]); // eslint-disable-line react-hooks/exhaustive-deps
   const account = loaded?.key === key ? loaded.account : null;
   const accountReady = !key || loaded?.key === key;
   const rememberDashboard = useCallback((d: DashboardId) => {
@@ -230,7 +240,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthState>(() => {
     const perms: Set<Permission> = account ? new Set(account.permissions) : permissionsFor(user?.roles ?? []);
-    return { account, accountReady, reloadAccount, rememberDashboard, user, config, ready, can: (p) => perms.has(p), login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh, setUser, setTheme };
+    return { account, accountReady, reloadAccount, rememberDashboard, user, config, ready, guest: ready && !user && Boolean(config?.membersOnly), can: (p) => perms.has(p), login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh, setUser, setTheme };
   }, [account, accountReady, reloadAccount, rememberDashboard, user, config, ready, login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh, setTheme]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

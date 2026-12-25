@@ -4,7 +4,8 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { api, app, freshDb, loginAll, store } from './helpers';
 import { config } from '../src/config';
 import { userForFirebase } from '../src/auth/auth';
-import type { Notification, User } from '../../shared/types';
+import type { HomeView, PublicSupplier } from '../../shared/promotions';
+import type { CardProduct, Notification, Product, User } from '../../shared/types';
 
 beforeEach(async () => { await freshDb(); config.membersOnly = true; });
 afterAll(() => { config.membersOnly = false; });
@@ -85,14 +86,43 @@ describe('approval of new accounts', () => {
 });
 
 describe('members-only site', () => {
-  it('shows visitors nothing but what the sign-in pages need', async () => {
-    for (const url of ['/api/products', '/api/categories', '/api/home', '/api/features', '/api/public/requirements', '/api/stores/technova', '/api/bulk-deals', '/api/search/suggest?q=lap', '/api/auth/me']) expect((await request(app).get(url)).status, url).toBe(401);
-    expect((await request(app).get('/api/health')).status).toBe(200);
+  it('shows visitors only the homepage and what the sign-in pages need', async () => {
+    for (const url of ['/api/products', '/api/products?ids=p_dllat5450', '/api/products/p_dllat5450', '/api/brands', '/api/cart', '/api/features', '/api/construction/nav', '/api/public/requirements', '/api/stores/technova', '/api/bulk-deals', '/api/search/suggest?q=lap', '/api/auth/me']) expect((await request(app).get(url)).status, url).toBe(401);
+    for (const url of ['/api/cart/items', '/api/auth/me/wishlist', '/api/auth/me/wishlist/p_dllat5450', '/api/home', '/api/categories']) expect((await request(app).post(url).send({ ids: [] })).status, url).toBe(401);
+    for (const url of ['/api/health', '/api/home', '/api/home/products', '/api/home/suppliers', '/api/categories', '/api/promotions/live?placement=FOOTER', '/api/campaigns/active']) expect((await request(app).get(url)).status, url).toBe(200);
     expect((await request(app).get('/api/auth/config')).body.membersOnly).toBe(true);
     // Uploaded pictures are loaded without a sign-in; anything private stays hidden.
     expect((await request(app).get('/api/files/none')).status).toBe(404);
     config.membersOnly = false;
     expect((await request(app).get('/api/products')).status).toBe(200);
+  });
+  it('puts nothing on the public homepage beyond what a product card shows', async () => {
+    const CARD = ['id', 'name', 'nameNe', 'slug', 'images', 'categoryId', 'manufacturer', 'price', 'discountPercent', 'priceTiers', 'minOrderQty', 'stock', 'rating', 'ratingCount', 'bulkDeal', 'vendorName'];
+    const home = (await request(app).get('/api/home')).body as HomeView;
+    const shown = home.sections.flatMap((s) => [...(s.products ?? []), ...(s.promos ?? []).flatMap((p) => p.product ?? [])]);
+    const top = (await request(app).get('/api/home/products')).body as CardProduct[];
+    expect(shown.length).toBeGreaterThan(0);
+    expect(top).toHaveLength(3);
+    for (const p of [...shown, ...top]) expect(Object.keys(p).filter((k) => !CARD.includes(k))).toEqual([]);
+    const suppliers = (await request(app).get('/api/home/suppliers')).body as PublicSupplier[];
+    expect(suppliers.map((s) => s.name)).toContain('Everest Office Supplies');
+    expect(suppliers.map((s) => s.name)).not.toContain('Annapurna Electronics'); // not verified yet
+    for (const s of suppliers) expect(Object.keys(s).filter((k) => !['id', 'name', 'slug', 'location', 'category', 'description', 'verified', 'rating', 'reviews', 'logoUrl'].includes(k))).toEqual([]);
+    // A product that is not on sale cannot be looked up by its id either.
+    await store.update<Product>('products', top[1].id, { status: 'PENDING_REVIEW' });
+    const saved = (await request(app).get(`/api/home/products?ids=${top[0].id},${top[1].id},nothing`)).body as CardProduct[];
+    expect(saved.map((p) => p.id)).toEqual([top[0].id]);
+  });
+  it('takes over what a visitor saved, once the account is approved', async () => {
+    await loginAll('admin');
+    const p = await signUp();
+    const [a, b] = (await request(app).get('/api/home/products')).body as CardProduct[];
+    expect((await p.as('post', '/api/auth/me/wishlist', { ids: [a.id] })).status).toBe(403);
+    await decide('admin', p.id, 'ACTIVE');
+    await p.as('post', `/api/auth/me/wishlist/${b.id}`);
+    // Sent twice, with an unknown product: nothing is lost, doubled or switched off.
+    for (let i = 0; i < 2; i++) expect((await p.as('post', '/api/auth/me/wishlist', { ids: [a.id, b.id, 'nothing'] })).body.user.wishlist).toEqual([b.id, a.id]);
+    expect((await p.as('post', '/api/auth/me/wishlist', { ids: Array(51).fill(a.id) })).status).toBe(422);
   });
   it('keeps approved members working', async () => {
     await loginAll('customer');

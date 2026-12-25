@@ -10,12 +10,12 @@ import { db } from '../db';
 import { can, requirePerm } from '../auth/auth';
 import { ah, badRequest, conflict, forbidden, newId, notFound, now, nowIso, parse, sameData, stamp } from '../lib/core';
 import { audit, notify, usersWithRole } from '../lib/services';
-import { assertImages, buildHome, layout, livePromos, loadMarket, nepalDay, placementConfigs, promoSettings, publicPromo, recordEvent, sellable, subjectOk, type Market, type PromoStat } from '../lib/promotions';
+import { assertImages, buildHome, card, layout, livePromos, loadMarket, nepalDay, placementConfigs, promoSettings, publicPromo, publicSupplier, recordEvent, sellable, subjectOk, type Market, type PromoStat } from '../lib/promotions';
 import {
   bannerSchema, bannerStatus, ctr, daysBetween, DEFAULT_SECTIONS, layoutSchema, PLACEMENT_INFO, PLACEMENTS, placementSchema, promoSchema, promoSettingsSchema, promoStatus, SECTION_INFO, sectionSchema,
   type HeroBanner, type HomeLayout, type HomeSection, type Placement, type PromoCounts, type PromoInput, type Promotion, type PromotionView,
 } from '../../../shared/promotions';
-import type { Product, Vendor } from '../../../shared/types';
+import { MAX_SAVED, type Product, type Vendor } from '../../../shared/types';
 
 const r = Router();
 const manage = requirePerm('campaign:manage');
@@ -26,6 +26,24 @@ const MAX_PER_SELLER = 50;
 r.get('/home', ah(async (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.json(await buildHome((await layout('published')).sections));
+}));
+
+/** Product cards for the homepage and a visitor's wishlist: the ones asked for, otherwise the three selling best that have a photo. */
+r.get('/home/products', ah(async (req, res) => {
+  const m = await loadMarket();
+  const ids = typeof req.query.ids === 'string' ? req.query.ids.split(',').slice(0, MAX_SAVED) : null;
+  const list = ids
+    ? ids.map((id) => m.products.get(id)).filter((p): p is Product => sellable(m, p))
+    : [...m.products.values()].filter((p) => sellable(m, p) && p.stock > 0 && p.images.length > 0).sort((a, b) => b.soldCount - a.soldCount).slice(0, 3);
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(list.map((p) => card(m, p)));
+}));
+
+/** The best rated verified suppliers, for the slide about buying in bulk. */
+r.get('/home/suppliers', ah(async (_req, res) => {
+  const m = await loadMarket();
+  const best = [...m.vendors.values()].filter((v) => v.status === 'VERIFIED' && v.ratingCount > 0).sort((a, b) => b.rating - a.rating || b.ratingCount - a.ratingCount);
+  res.json(best.slice(0, 4).map((v) => publicSupplier(m, v)));
 }));
 
 r.get('/promotions/live', ah(async (req, res) => {

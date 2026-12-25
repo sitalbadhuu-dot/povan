@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Inbox, Loader2, X } from 'lucide-react';
+import { ErrorPanel } from './errors';
+import { SERVER_FAILED, UNREACHABLE } from '../lib/api';
 import { label as fmtLabel } from '../lib/format';
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -115,6 +117,8 @@ export function Spinner({ label = 'Loading…' }: { label?: string }) {
 }
 export function ErrorBox({ message, onRetry }: { message: string | null; onRetry?: () => void }) {
   if (!message) return null;
+  // Nothing the person did: a list or page that could not be loaded gets a calm panel. Forms keep the short line.
+  if (onRetry && (message === UNREACHABLE || message === SERVER_FAILED)) return <ErrorPanel kind={message === UNREACHABLE ? 'offline' : 'crash'} onRetry={onRetry} />;
   return (
     <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />

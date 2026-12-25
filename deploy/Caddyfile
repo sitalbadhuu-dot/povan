@@ -4,4 +4,14 @@
 		max_size 12MB
 	}
 	reverse_proxy app:4000
+	# While the app restarts or is stopped, people see a friendly page that tries again by itself.
+	handle_errors 502 503 504 {
+		root * /etc/caddy
+		rewrite * /down.html
+		header Cache-Control no-store
+		header Retry-After 10
+		file_server {
+			status {err.status_code}
+		}
+	}
 }

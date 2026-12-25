@@ -7,10 +7,11 @@ import { money } from '../../lib/format';
 import { ProductImage } from '../../components/product';
 import { Button, Card, Empty, ErrorBox, Input, PageHeader } from '../../components/ui';
 import { Skeleton } from '../../components/skeleton';
+import { nameOf } from '../../i18n/lang';
 
 export interface CartView {
   couponCode: string | null; couponApplied: boolean; couponMessage?: string | null; vendorCount: number;
-  items: { productId: string; variantId?: string; bulkOfferId?: string; name: string; slug: string; image?: string; vendorId: string; unitPrice: number; quantity: number; discountPercent: number; stock: number; minOrderQty?: number; retailPrice?: number; problem?: string }[];
+  items: { productId: string; variantId?: string; bulkOfferId?: string; name: string; nameNe?: string; slug: string; image?: string; vendorId: string; unitPrice: number; quantity: number; discountPercent: number; stock: number; minOrderQty?: number; retailPrice?: number; problem?: string }[];
   subtotal: number; discount: number; tax: number; shipping: number; total: number;
   /** Added to each seller order when paying cash on delivery. */
   codCharge?: number;
@@ -43,7 +44,7 @@ export default function Cart() {
   return (
     <div className="wrap py-8">
       <PageHeader title="Your cart" />
-      <ErrorBox message={error ?? act.error} />
+      <ErrorBox message={error} onRetry={reload} /><ErrorBox message={act.error} />
       {!cart?.items.length ? <Empty title="Your cart is empty"><Link to="/shop" className="font-semibold text-brand-700">Continue shopping</Link></Empty> : (
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="card divide-y">
@@ -51,7 +52,7 @@ export default function Cart() {
               <div key={i.productId + (i.variantId ?? '') + (i.bulkOfferId ?? '')} className="flex flex-wrap gap-4 p-4 sm:flex-nowrap">
                 <ProductImage product={{ id: i.productId, images: i.image ? [i.image] : [], categoryId: '', name: i.name }} className="h-20 w-24 shrink-0 rounded-lg" />
                 <div className="min-w-0 flex-1 basis-40">
-                  <Link to={`/product/${i.slug}`} className="font-semibold text-navy-900 hover:text-brand-700">{i.name}</Link>
+                  <Link to={`/product/${i.slug}`} className="font-semibold text-navy-900 hover:text-brand-700">{nameOf(i)}</Link>
                   <p className="text-sm text-slate-500">{money(i.unitPrice)} each{i.discountPercent ? ` · ${i.discountPercent}% off` : ''}</p>
                   {i.bulkOfferId && !i.problem && <p className="text-xs font-medium text-success">Agreed bulk price for {i.quantity}. The quantity is fixed by the offer.</p>}
                   {!i.bulkOfferId && (i.minOrderQty ?? 1) > 1 && <p className="text-xs text-slate-500">Minimum order: {i.minOrderQty}</p>}

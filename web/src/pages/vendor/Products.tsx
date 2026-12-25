@@ -12,7 +12,7 @@ import { FeeNotice } from '../../components/fees';
 import { useAuth } from '../../lib/auth';
 import type { Brand, Category, Paginated, Product, Vendor } from '@shared/types';
 
-const blank = { name: '', sku: '', description: '', brandId: '', manufacturer: '', model: '', images: [] as string[], priceTiers: [] as { minQty: number; unitPrice: number }[], minOrderQty: 1, categoryId: '', unit: 'pcs', price: 0, discountPercent: 0, taxPercent: 13, stock: 0, weightKg: 0, warranty: '', returnPolicy: '', shippingInfo: '', status: 'ACTIVE', featured: false, specifications: [] as { key: string; value: string }[] };
+const blank = { name: '', nameNe: '', descriptionNe: '', sku: '', description: '', brandId: '', manufacturer: '', model: '', images: [] as string[], priceTiers: [] as { minQty: number; unitPrice: number }[], minOrderQty: 1, categoryId: '', unit: 'pcs', price: 0, discountPercent: 0, taxPercent: 13, stock: 0, weightKg: 0, warranty: '', returnPolicy: '', shippingInfo: '', status: 'ACTIVE', featured: false, specifications: [] as { key: string; value: string }[] };
 
 export function ProductEditor({ product, open, onClose, onSaved }: { product: Product | null; open: boolean; onClose: () => void; onSaved: () => void }) {
   const cats = useApi<Category[]>('/categories');
@@ -39,6 +39,7 @@ export function ProductEditor({ product, open, onClose, onSaved }: { product: Pr
     }}>Save product</Button></>}>
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Product name" error={fe.name} className="md:col-span-2"><Input value={f.name} onChange={set('name')} /></Field>
+        <Field label="Product name in Nepali" hint="Optional. Shown to shoppers who read the site in Nepali." error={fe.nameNe} className="md:col-span-2"><Input lang="ne" value={f.nameNe} onChange={set('nameNe')} placeholder="जस्तै: अफिस कुर्सी" /></Field>
         <Field label="SKU" error={fe.sku}><Input value={f.sku} onChange={set('sku')} /></Field>
         <Field label="Category" error={fe.categoryId}><Select value={f.categoryId} onChange={set('categoryId')}><option value="">Choose…</option>{cats.data?.filter((c) => c.active !== false || c.id === f.categoryId).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         <Field label="Brand"><Select value={f.brandId} onChange={set('brandId')}><option value="">—</option>{brands.data?.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
@@ -71,6 +72,7 @@ export function ProductEditor({ product, open, onClose, onSaved }: { product: Pr
           <PhotoPicker images={f.images} onChange={(update) => setF((x) => ({ ...x, images: update(x.images) }))} onBusy={setUploading} />
         </div>
         <Field label="Description" className="md:col-span-2"><Textarea value={f.description} onChange={set('description')} /></Field>
+        <Field label="Description in Nepali" hint="Optional. Without it, the English description is shown." error={fe.descriptionNe} className="md:col-span-2"><Textarea lang="ne" value={f.descriptionNe} onChange={set('descriptionNe')} /></Field>
         <Field label="Specifications" hint="One per line, e.g. RAM: 16GB" className="md:col-span-2"><Textarea value={specText} onChange={(e) => setSpecText(e.target.value)} /></Field>
         <Field label="Warranty"><Input value={f.warranty} onChange={set('warranty')} /></Field>
         <Field label="Return policy"><Input value={f.returnPolicy} onChange={set('returnPolicy')} /></Field>

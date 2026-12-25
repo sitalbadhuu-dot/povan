@@ -59,6 +59,7 @@ services:
       - "${HTTPS_PORT:-443}:443"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web/public/down.html:/etc/caddy/down.html:ro
       - caddy:/data
 
 volumes:

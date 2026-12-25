@@ -1,6 +1,12 @@
 // Thin fetch wrapper. The browser never decides prices, permissions or deadlines; it only
 // displays what the API returns.
 
+import { checkServer } from './serverStatus';
+
+export const UNREACHABLE = 'Cannot reach the server. Check your connection and try again.';
+/** The server's words for an unexpected failure (server/src/lib/core.ts). */
+export const SERVER_FAILED = 'Something went wrong on our side. Please try again.';
+
 export class ApiError extends Error {
   constructor(public status: number, message: string, public details?: { fieldErrors?: Record<string, string[]>; formErrors?: string[] }) {
     super(message);
@@ -26,11 +32,14 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   try {
     res = await fetch(`/api${url}`, { method, headers, body: payload });
   } catch {
-    throw new ApiError(0, 'Cannot reach the server. Check your connection and try again.');
+    checkServer();
+    throw new ApiError(0, UNREACHABLE);
   }
   const isJson = res.headers.get('content-type')?.includes('application/json');
   const data = isJson ? await res.json() : null;
   if (!res.ok) {
+    // Not an answer from our API: the web server in front of it says that the app is not running.
+    if (res.status >= 500 && !isJson) { checkServer(); throw new ApiError(res.status, UNREACHABLE); }
     if (res.status === 401 && token) window.dispatchEvent(new Event('ph:unauthorized'));
     throw new ApiError(res.status, data?.error ?? `Request failed (${res.status})`, data?.details);
   }

@@ -43,6 +43,8 @@ export const productSchema = z.object({
   name: text(200).min(2),
   sku: text(60).min(1),
   description: text(5000).default(''),
+  nameNe: text(200).optional(),
+  descriptionNe: text(5000).optional(),
   brandId: z.string().max(60).optional(),
   manufacturer: text(120).optional(),
   model: text(120).optional(),

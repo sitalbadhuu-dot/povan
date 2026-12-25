@@ -11,12 +11,12 @@ import { Logo } from '../../components/layout';
 import type { PublicUser } from '@shared/types';
 
 export function DoorLayout() {
-  const { config } = useAuth();
+  const { config, user } = useAuth();
   const mail = config?.support?.email;
   return (
     <div className="door">
       <div className="hero-scene" aria-hidden />
-      <header className="wrap relative py-5"><Logo light /></header>
+      <header className="wrap relative flex items-center justify-between gap-4 py-5"><Logo light />{!user && <Link to="/" className="act">Back to homepage</Link>}</header>
       <main className="relative flex-1"><Suspense fallback={null}><Outlet /></Suspense></main>
       <footer className="relative bg-navy-950 text-foot"><div className="wrap flex flex-wrap items-center gap-x-6 gap-y-1 py-4 text-sm">
         <Link to="/terms" className="py-1 hover:text-white hover:underline">Terms</Link><Link to="/privacy" className="py-1 hover:text-white hover:underline">Privacy</Link>
@@ -62,7 +62,7 @@ export function WaitingForApproval() {
             <Step state={user.emailVerified ? 'done' : 'todo'} title={user.emailVerified ? 'Email verified' : 'Verify your email'}>
               {!user.emailVerified && (link === null
                 ? <>Open the link we emailed you. <button className="font-semibold text-brand-700 underline" disabled={act.busy} onClick={async () => { const r = await act.run(resendVerification); if (r) setLink(r.devVerificationLink ?? ''); }}>Send it again</button></>
-                : link ? <>No email service is connected. <a className="font-semibold text-brand-700 underline" href={link}>Open verification link</a></> : 'A new link is on its way.')}
+                : link ? <>No email service is connected. <a className="font-semibold text-brand-700 underline" href={link}>Open verification link</a></> : config?.emailReady ? 'A new link is on its way.' : 'Email is not set up on this site yet. An admin can approve you without it.')}
             </Step>
           )}
           <Step state={refused ? 'no' : 'wait'} title={refused ? 'Not approved' : 'Waiting for approval'} last>

@@ -26,8 +26,6 @@ function Shell({ title, subtitle, children }: { title: string; subtitle?: ReactN
   );
 }
 
-const DEMO = ['customer', 'procurement', 'approver', 'evaluator', 'vendor_technova', 'finance', 'orgadmin', 'superadmin'];
-
 export function Login() {
   const { login, loginWithGoogle, config } = useAuth();
   const [sp] = useSearchParams();
@@ -41,6 +39,7 @@ export function Login() {
   };
   return (
     <Shell title="Sign in" subtitle={<>New here? <Link className="font-semibold text-brand-700" to="/register">Create an account</Link></>}>
+      {sp.get('next') && <div className="mb-5"><Notice>You need an account for this. Our team approves new accounts before they can shop.</Notice></div>}
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <Field label="Email"><Input type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
         <Field label="Password"><Input type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
@@ -48,16 +47,7 @@ export function Login() {
         <Button className="w-full" busy={act.busy}>Sign in</Button>
         <div className="flex justify-between text-sm"><Link to="/forgot-password" className="text-brand-700">Forgot password?</Link></div>
       </form>
-      <Button variant="secondary" className="mt-4 w-full" disabled={config?.authMode !== 'firebase'} title={config?.authMode !== 'firebase' ? 'Available when Firebase Authentication is configured' : undefined} onClick={() => act.run(async () => { await loginWithGoogle(); nav(next); })}>
-        Continue with Google{config?.authMode !== 'firebase' && ' (not configured)'}
-      </Button>
-      {config?.demoLogin && (
-        <div className="mt-6 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-          <p className="font-semibold text-slate-700">Demo accounts (local development only)</p>
-          <p className="mt-1">Click to sign in. Password for all: <code>Demo@1234</code></p>
-          <div className="mt-2 flex flex-wrap gap-1">{DEMO.map((k) => <button key={k} type="button" onClick={() => submit(`${k}@byapari.test`, 'Demo@1234')} className="rounded border border-slate-300 bg-white px-2 py-1 hover:border-brand-500">{k}</button>)}</div>
-        </div>
-      )}
+      {config?.authMode === 'firebase' && <Button variant="secondary" className="mt-4 w-full" onClick={() => act.run(async () => { await loginWithGoogle(); nav(next); })}>Continue with Google</Button>}
     </Shell>
   );
 }
@@ -84,14 +74,14 @@ export function Register() {
 }
 
 export function ForgotPassword() {
-  const { sendPasswordReset } = useAuth();
+  const { sendPasswordReset, config } = useAuth();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState<{ devResetLink?: string } | null>(null);
   const act = useAction();
   return (
     <Shell title="Reset your password" subtitle="We'll email you a link to choose a new password.">
       {sent ? (
-        <div className="space-y-3 text-sm text-slate-600"><p>If an account exists for {email}, a reset link is on its way.</p>{sent.devResetLink && <Notice tone="amber">Development mode: <a className="font-semibold underline" href={sent.devResetLink}>open reset link</a></Notice>}</div>
+        <div className="space-y-3 text-sm text-slate-600">{config?.emailReady && <p>If an account exists for {email}, a reset link is on its way. It works for 1 hour. Check your spam folder too.</p>}{sent.devResetLink && <Notice tone="amber">No email service is connected. <a className="font-semibold underline" href={sent.devResetLink}>Open reset link</a></Notice>}{!config?.emailReady && !sent.devResetLink && <Notice tone="amber">Email is not set up on this site yet, so no link can be sent. Please contact support.</Notice>}</div>
       ) : (
         <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); const r = await act.run(() => sendPasswordReset(email)); if (r) setSent(r); }}>
           <Field label="Email"><Input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></Field>

@@ -77,8 +77,8 @@ r.post('/admin/users/:id/status', requirePerm('user:manage'), ah(async (req, res
   await audit(req, decision && status === 'ACTIVE' ? 'user.approved' : `user.${status.toLowerCase()}`, 'users', target.id, { from: target.status, reason });
   if (decision && status === 'ACTIVE') {
     await notify([target.id], { event: 'user.approved', title: 'Welcome! Your account is approved', body: 'You can now use the whole site.', link: '/dashboard' });
-    await sendSystemEmail(target.email, 'Your account is approved', `You can now sign in: ${config.appUrl}/login`);
-  } else if (decision) await sendSystemEmail(target.email, 'Your sign-up was not approved', reason || 'Contact support if you think this is a mistake.');
+    await sendSystemEmail(target.email, { subject: 'Your account is approved', body: `Hello ${target.name},\n\nWelcome! Your account is approved and you can now use the whole site.`, button: { label: 'Sign in', url: `${config.appUrl}/login` } });
+  } else if (decision) await sendSystemEmail(target.email, { subject: 'Your sign-up was not approved', body: `Hello ${target.name},\n\n${reason || 'We could not approve your account.'}`, note: 'Contact support if you think this is a mistake.' });
   res.json(publicUser(updated));
 }));
 

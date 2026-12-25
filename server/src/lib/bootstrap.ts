@@ -31,6 +31,19 @@ export async function ensureSuperAdmin(input = config.superAdmin): Promise<'crea
   return 'created';
 }
 
+/**
+ * Demo accounts share a published password, so once the owner has an account nobody can sign in with them. They stay in the list
+ * (their shops and orders are the demo data) and the owner can reactivate one under Users & roles. Runs only when demo data is loaded.
+ */
+export async function closeDemoAccounts() {
+  const demo = (await db().list<User>('users')).filter((u) => u.email.endsWith('@byapari.test') && (u.status !== 'SUSPENDED' || u.roles.includes('SUPER_ADMIN')));
+  for (const u of demo) {
+    const roles = u.roles.filter((r) => r !== 'SUPER_ADMIN');
+    await db().update<User>('users', u.id, { status: 'SUSPENDED', statusReason: 'Demo account', roles: roles.length ? roles : ['CUSTOMER'], tokenVersion: u.tokenVersion + 1, updatedAt: nowIso() });
+  }
+  return demo.length;
+}
+
 /** Adds the standard categories that do not exist yet (by id). Existing ones are left unchanged. */
 export async function addStandardCategories() {
   const t = nowIso();

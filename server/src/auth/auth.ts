@@ -98,6 +98,9 @@ const NOT_ALLOWED: Record<Exclude<User['status'], 'ACTIVE'>, string> = {
 /** What works without approval: the health check, signing in and up, and the person's own sign-in details. */
 const OPEN_PATHS = /^\/(health$|auth\/(config|register|login|verify-email|resend-verification|forgot-password|reset-password|me|logout-all)$)/;
 
+/** What the public homepage needs. Everything here is read by people without an account, so it may only send what a shop window shows. */
+const VISITOR_PATHS = /^\/(home|home\/(products|suppliers)|categories|promotions\/live|campaigns\/active)$/;
+
 /** Runs before every API route, so a new route is closed to people who are not approved unless it is listed above. */
 export function membersGate(req: Request, _res: Response, next: NextFunction) {
   const allowed = req.user?.status === 'ACTIVE';
@@ -105,7 +108,9 @@ export function membersGate(req: Request, _res: Response, next: NextFunction) {
   // Pictures are loaded by the browser without a sign-in. The route serves only public ones to visitors.
   if (req.method === 'GET' && /^\/files\/[^/]+$/.test(req.path)) { req.user = undefined; return next(); }
   if (req.user) return next(forbidden(NOT_ALLOWED[req.user.status as keyof typeof NOT_ALLOWED]));
-  next(config.membersOnly ? signInFirst() : undefined);
+  // Advertisement views on that page are counted as well; the route is rate limited and stores nothing about the person.
+  const visitor = req.method === 'GET' ? VISITOR_PATHS.test(req.path) : req.method === 'POST' && req.path === '/promotions/track';
+  next(config.membersOnly && !visitor ? signInFirst() : undefined);
 }
 
 /** Signed in, approved or not: only for the person's own sign-in details. */

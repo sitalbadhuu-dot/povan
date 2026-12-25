@@ -4,16 +4,18 @@ import {
   BarChart3, Bell, Boxes, Briefcase, Building2, ClipboardCheck, ClipboardList, CreditCard, FileText, Gavel, Heart, Home, LayoutDashboard, LogOut, MapPin, Menu, Package,
   Megaphone, Receipt, ScrollText, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Tags, Truck, User, Users, Wallet, X, History, Star, LifeBuoy, MessageCircleQuestion,
   ToggleRight, HardHat, LayoutTemplate, ImagePlus, LayoutList, BadgePercent, LineChart, SlidersHorizontal, Handshake, MessageSquare, RotateCcw, Sparkles, UserCog, PackagePlus, Percent, PackageCheck,
-  Lightbulb, FileCheck2, TrendingUp, Coins, ArrowRight, ChevronDown, ChevronRight, Palette,
+  Lightbulb, FileCheck2, TrendingUp, Coins, ChevronDown, ChevronRight, Palette,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
 import { useApi, useSwapping } from '../lib/hooks';
+import { useSavedIds } from '../lib/saved';
 import { PageOutlet } from './skeleton';
 import { cx, Empty } from './ui';
 import { categoryIcon } from './categoryIcons';
 import { MegaMenu, NotificationBell, SearchBox, useTray, type MenuId } from './trays';
 import { CampaignHost, isQuiet } from './campaignPopup';
 import { PromoSlot } from './promo';
+import { LanguageButton, LanguageSwitch } from './language';
 import type { Category, PublicUser } from '@shared/types';
 import type { Permission } from '@shared/roles';
 import { APPLICATION_LABELS, BUYER_FEATURES, isPlatformAdmin, SELLER_FEATURES, type DashboardFeature, type MyAccount } from '@shared/accounts';
@@ -189,22 +191,25 @@ function AccountMenu() {
   if (!user) return null;
   const boards = dashboardsFor(user, can, account);
   const links = SHORTCUTS.flatMap((to) => boards[0]?.nav.find((n) => n.to === to) ?? []);
+  const [hint, setHint] = useState('');
   const shut = () => setOpen(false);
+  const line = 'flex min-h-9 items-center gap-2 rounded-lg px-2 py-1 leading-tight font-medium transition';
   return (
     <div className="relative" {...box}>
       <button onClick={() => setOpen(!open)} className="act !px-2" aria-label={`Account menu, ${user.name}`} aria-expanded={open}><Avatar name={user.name} /></button>
       {open && (
-        <div className="tray tray-in absolute right-0 mt-2 max-h-[calc(100dvh-var(--bar)-16px)] w-[min(340px,calc(100vw-24px))] overflow-y-auto">
-          <div className="flex items-center gap-3 bg-brand-50 px-5 py-4"><Avatar name={user.name} big /><div className="min-w-0"><p className="truncate font-head text-xl leading-tight font-bold text-navy-900">{user.name}</p><p className="truncate text-sm text-muted">{user.email}</p></div></div>
-          <nav aria-label="Dashboards" className="p-3 pb-2">
-            <p className="px-1 pb-2 text-sm font-semibold text-muted">Go to dashboard</p>
-            <div className="grid grid-cols-2 gap-2">
-              {boards.map((b) => { const I = BOARD_ICONS[b.id] ?? LayoutDashboard; const on = pathname === b.to || pathname.startsWith(`${b.to}/`); return <Link key={b.id} to={b.to} onClick={shut} aria-current={on ? 'true' : undefined} className={cx('flex flex-col gap-2 rounded-xl border p-3 font-semibold transition last:odd:col-span-2', on ? 'border-navy-900 bg-navy-900 text-white' : 'text-navy-900 hover:border-brand-300 hover:bg-brand-50')}><I className={cx('h-6 w-6', !on && 'text-brand-600')} aria-hidden />{b.label}</Link>; })}
-            </div>
+        <div className="tray tray-in absolute right-0 mt-2 max-h-[calc(100dvh-var(--bar)-16px)] w-[min(272px,calc(100vw-24px))] overflow-y-auto p-1.5 text-sm">
+          <div className="flex items-center gap-2.5 px-2 py-1.5"><Avatar name={user.name} /><div className="min-w-0"><p className="truncate font-semibold text-navy-900" translate="no">{user.name}</p><p className="truncate text-xs text-muted">{user.email}</p></div></div>
+          <nav aria-label="Dashboards" className="mt-1 border-t pt-1.5">
+            {/* Icons only: the line above them names the one under the mouse or keyboard focus. */}
+            <div className="flex items-center justify-between gap-2 px-2 pb-1"><p className="truncate text-xs font-semibold text-muted">{hint || 'Go to dashboard'}</p><LanguageSwitch /></div>
+            <div className="flex flex-wrap gap-1 px-1" onMouseLeave={() => setHint('')}>{boards.map((b) => { const I = BOARD_ICONS[b.id] ?? LayoutDashboard; const on = pathname === b.to || pathname.startsWith(`${b.to}/`); return <Link key={b.id} to={b.to} onClick={shut} onMouseEnter={() => setHint(b.label)} onFocus={() => setHint(b.label)} onBlur={() => setHint('')} aria-label={b.label} aria-current={on ? 'true' : undefined} className={cx('grid h-9 w-9 place-items-center rounded-lg transition', on ? 'bg-navy-900 text-white' : 'text-brand-600 hover:bg-brand-50 hover:text-navy-900')}><I className="h-[18px] w-[18px]" aria-hidden /></Link>; })}</div>
           </nav>
-          <nav aria-label="Shortcuts" className="border-t p-2">{links.map((n) => <Link key={n.to} to={n.to} onClick={shut} className="tile !gap-3 !px-3 !py-2.5 font-medium text-navy-900"><span className="text-brand-600">{n.icon}</span>{n.label}</Link>)}</nav>
-          {account && !account.seller.open && !isPlatformAdmin(user.roles) && <div className="px-3 pb-3"><Link to="/account/sell" onClick={shut} className="group flex items-center gap-3 rounded-xl bg-navy-900 p-3.5 font-semibold text-white"><Store className="h-6 w-6 shrink-0" aria-hidden /><span className="min-w-0 flex-1 leading-tight">{sellLabel(account)}</span><ArrowRight className="h-5 w-5 shrink-0 transition group-hover:translate-x-0.5" aria-hidden /></Link></div>}
-          <div className="border-t p-2"><button onClick={async () => { await logout(); nav('/'); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-semibold text-rose-700 hover:bg-rose-50"><LogOut className="h-5 w-5" aria-hidden />Sign out</button></div>
+          <nav aria-label="Shortcuts" className="mt-1.5 border-t pt-1.5">{links.map((n) => <Link key={n.to} to={n.to} onClick={shut} className={cx(line, 'text-navy-900 hover:bg-brand-50')}><span className="text-brand-600 [&>svg]:h-4 [&>svg]:w-4">{n.icon}</span>{n.label}</Link>)}</nav>
+          <div className="mt-1.5 border-t pt-1.5">
+            {account && !account.seller.open && !isPlatformAdmin(user.roles) && <Link to="/account/sell" onClick={shut} className={cx(line, 'font-semibold text-brand-700 hover:bg-brand-50')}><Store className="h-4 w-4 shrink-0" aria-hidden />{sellLabel(account)}</Link>}
+            <button onClick={async () => { await logout(); nav('/'); }} className={cx(line, 'w-full text-left font-semibold text-rose-700 hover:bg-rose-50')}><LogOut className="h-4 w-4" aria-hidden />Sign out</button>
+          </div>
         </div>
       )}
     </div>
@@ -226,14 +231,14 @@ const MAIN_NAV: { to: string; label: string; icon: typeof Bell }[] = [
 
 /** The admin-managed Construction tab. Null while the module is off for this visitor. */
 function useConstructionTab() {
-  const { user } = useAuth();
-  const { data } = useApi<{ show: boolean; label: string; position: number }>(`/construction/nav?u=${user?.id ?? 'anon'}`, { remember: true });
+  const { user, guest } = useAuth();
+  const { data } = useApi<{ show: boolean; label: string; position: number }>(guest ? null : `/construction/nav?u=${user?.id ?? 'anon'}`, { remember: true });
   // The last answer is kept for the next visit, so the menu does not move when the tab arrives. The server still decides who may open it.
   const slot = `by_tab_${user?.id ?? 'anon'}`;
   useEffect(() => { if (data) localStorage.setItem(slot, JSON.stringify(data)); }, [data, slot]);
   const [last] = useState<typeof data>(() => { try { return JSON.parse(localStorage.getItem(slot) ?? 'null'); } catch { return null; } });
   const tab = data ?? last;
-  return tab?.show ? tab : null;
+  return tab?.show && !guest ? tab : null;
 }
 
 /** Menu panel for small screens. */
@@ -246,7 +251,7 @@ function Drawer({ categories, tab, onClose }: { categories: Category[]; tab: { l
   return (
     <div className="fade-in fixed inset-0 z-50 bg-navy-950/55 xl:hidden" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Menu" className="drawer-in h-full w-[min(360px,90vw)] overflow-y-auto overscroll-contain rounded-r-3xl bg-white text-ink" onClick={(e) => { e.stopPropagation(); if ((e.target as HTMLElement).closest('a')) onClose(); }}>
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-white px-4 py-3"><Logo /><button autoFocus aria-label="Close menu" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-navy-900"><X className="h-5 w-5" /></button></div>
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-white px-4 py-3"><Logo /><div className="mr-3 ml-auto"><LanguageSwitch /></div><button autoFocus aria-label="Close menu" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-navy-900"><X className="h-5 w-5" /></button></div>
         <div className="px-4 pb-6">
           {user ? <Link to="/dashboard" className="flex items-center gap-3 rounded-2xl bg-brand-50 p-4"><Avatar name={user.name} big /><span className="min-w-0 flex-1"><b className="block truncate font-head text-xl leading-tight text-navy-900">{user.name}</b><span className="text-sm text-brand-700">Open my dashboard</span></span><ChevronRight className="h-5 w-5 shrink-0 text-brand-600" aria-hidden /></Link>
             : <div className="rounded-2xl bg-brand-50 p-4"><p className="mb-3 font-head text-xl leading-tight font-bold text-navy-900">Welcome to {config?.platformName ?? 'Byapari'}</p><div className="grid grid-cols-2 gap-2"><Link to="/login" className="btn btn-line">Log in</Link><Link to="/register" className="btn">Register</Link></div></div>}
@@ -261,7 +266,8 @@ function Drawer({ categories, tab, onClose }: { categories: Category[]; tab: { l
 }
 
 function Header({ onMenu }: { onMenu?: () => void }) {
-  const { user } = useAuth();
+  const { user, guest } = useAuth();
+  const saved = useSavedIds();
   const [drawer, setDrawer] = useState(false);
   const [menu, setMenu] = useState<MenuId | null>(null);
   const bar = useRef<HTMLElement>(null);
@@ -300,13 +306,14 @@ function Header({ onMenu }: { onMenu?: () => void }) {
         <SearchBox categories={cats.data ?? []} className="mx-2 ml-auto hidden max-w-[520px] min-w-0 flex-1 md:block" />
         <nav className="ml-auto flex items-center gap-0.5 md:ml-0" aria-label="Account">
           <Link to="/procurement/new" className="btn btn-red mr-1 hidden whitespace-nowrap lg:inline-flex">Post a requirement</Link>
-          {user && <Link to="/account/wishlist" aria-label="Wishlist" className="act hidden sm:inline-flex"><Heart className="h-[23px] w-[23px]" /></Link>}
-          <Link to="/cart" aria-label={`Cart, ${count} items`} className="act">
+          <Link to={user ? '/account/wishlist' : '/wishlist'} aria-label={user ? 'Wishlist' : `Wishlist, ${saved.length} items`} className={cx('act', user && 'max-sm:hidden')}><Heart className="h-[23px] w-[23px]" />{!user && saved.length > 0 && <span className="count">{saved.length}</span>}</Link>
+          <Link to="/cart" aria-label={`Cart, ${count} items`} className={cx('act', guest && 'max-sm:hidden')}>
             <ShoppingCart className="h-[23px] w-[23px]" />
             {count > 0 && <span className="count">{count}</span>}
           </Link>
           {user ? (<><NotificationBell /><HeaderSwitch /><AccountMenu /></>) : (
             <>
+              <LanguageButton className="max-md:hidden" />
               <Link to="/login" className="act">Log in</Link>
               <Link to="/register" className="act hidden sm:inline-flex">Register</Link>
             </>

@@ -1,6 +1,6 @@
 // Sponsored advertisements and homepage banners as visitors see them. The same components render the admin and seller
 // previews (inside <PreviewContext.Provider value>), where nothing is counted and nothing is clickable.
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, useCallback, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, ChevronLeft, ChevronRight, MapPin, Star } from 'lucide-react';
 import { api, qs } from '../lib/api';
@@ -9,6 +9,7 @@ import { money, newKey } from '../lib/format';
 import { finalPrice, ProductImage } from './product';
 import { Badge, cx } from './ui';
 import { isDark, isInternalLink, type Design, type Placement, type PublicPromo, type PublicSupplier, type Template } from '@shared/promotions';
+import { nameOf } from '../i18n/lang';
 
 export const PreviewContext = createContext(false);
 
@@ -142,11 +143,11 @@ export function SponsoredProductCard({ p }: { p: PublicPromo }) {
   const x = p.product!;
   return (
     <div className="relative flex h-full flex-col">
-      <Link to={p.linkUrl} className="block">{p.imageUrl ? <img src={p.imageUrl} alt={x.name} loading="lazy" className="aspect-[4/3.2] w-full rounded-[14px] object-cover" /> : <ProductImage product={x} className="aspect-[4/3.2] w-full rounded-[14px]" />}</Link>
+      <Link to={p.linkUrl} className="block">{p.imageUrl ? <img src={p.imageUrl} alt={nameOf(x)} loading="lazy" className="aspect-[4/3.2] w-full rounded-[14px] object-cover" /> : <ProductImage product={x} className="aspect-[4/3.2] w-full rounded-[14px]" />}</Link>
       <SponsoredTag label={p.label} className="absolute top-3 left-3" />
       <div className="flex flex-1 flex-col gap-0.5 pt-3">
         <p className="order-2 truncate text-sm text-muted">Sold by {x.vendorName}</p>
-        <Link to={p.linkUrl} className="line-clamp-2 text-[17px] leading-snug font-semibold text-navy-900 hover:text-brand-700">{x.name}</Link>
+        <Link to={p.linkUrl} className="line-clamp-2 text-[17px] leading-snug font-semibold text-navy-900 hover:text-brand-700">{nameOf(x)}</Link>
         <p className="order-3 mt-auto flex flex-wrap items-baseline gap-x-2 pt-2"><span className="num text-[22px] font-bold text-navy-900">{money(finalPrice(x))}</span>{x.discountPercent > 0 && <span className="num text-base text-muted line-through">{money(x.price)}</span>}</p>
         <Link to={p.linkUrl} className="btn btn-line btn-sm order-4 mt-2">View product</Link>
       </div>
@@ -154,7 +155,7 @@ export function SponsoredProductCard({ p }: { p: PublicPromo }) {
   );
 }
 
-const Logo = ({ src, name, className }: { src: string; name: string; className: string }) => src
+export const CompanyLogo = ({ src, name, className }: { src: string; name: string; className: string }) => src
   ? <img src={src} alt={`${name} logo`} loading="lazy" className={cx('shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-1', className)} />
   : <span aria-hidden className={cx('grid shrink-0 place-items-center rounded-lg bg-navy-900 text-lg font-bold text-white', className)}>{name.slice(0, 1).toUpperCase()}</span>;
 
@@ -164,7 +165,7 @@ export function SupplierCard({ v, promo }: { v: PublicSupplier; promo?: PublicPr
   return (
     <div className={cx('card flex h-full flex-col gap-3 p-4', promo && '!bg-slate-50')}>
       <div className="flex items-start gap-3">
-        <Logo src={promo?.logoUrl || v.logoUrl} name={v.name} className="h-12 w-12" />
+        <CompanyLogo src={promo?.logoUrl || v.logoUrl} name={v.name} className="h-12 w-12" />
         <div className="min-w-0 flex-1">
           <p className="font-head text-xl leading-tight font-semibold break-words text-navy-900">{v.name}</p>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
@@ -191,7 +192,7 @@ export function CompanyStrip({ items, placement }: { items: PublicPromo[]; place
       {items.map((p) => (
         <Tracked key={p.id} promo={p} placement={placement} className="w-[calc(50%-0.375rem)] sm:w-44">
           <SmartLink to={p.linkUrl} sponsored className="card flex h-full flex-col items-center gap-2 p-4 text-center hover:border-brand-500 hover:shadow-md">
-            <Logo src={p.logoUrl} name={p.advertiserName} className="h-14 w-24" />
+            <CompanyLogo src={p.logoUrl} name={p.advertiserName} className="h-14 w-24" />
             <span className="text-sm font-semibold break-words text-navy-900">{p.advertiserName}</span>
             <SponsoredTag label={p.label} />
           </SmartLink>
@@ -202,18 +203,37 @@ export function CompanyStrip({ items, placement }: { items: PublicPromo[]; place
 }
 
 // ── Layouts ─────────────────────────────────────────────
-const COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-2 md:grid-cols-3', 4: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4', 5: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5', 6: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6' };
-const WIDE_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-2 lg:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4', 5: 'sm:grid-cols-2 lg:grid-cols-5', 6: 'sm:grid-cols-2 lg:grid-cols-6' };
-/** A grid, or a swipeable row with arrows. `wide` is for items that need a full row on phones. */
+const COLS: Record<number, string> = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-3 lg:grid-cols-4', 5: 'md:grid-cols-3 lg:grid-cols-5', 6: 'md:grid-cols-3 lg:grid-cols-6' };
+const WIDE_COLS: Record<number, string> = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-2 lg:grid-cols-3', 4: 'md:grid-cols-2 lg:grid-cols-4', 5: 'md:grid-cols-2 lg:grid-cols-5', 6: 'md:grid-cols-2 lg:grid-cols-6' };
+/** One row to swipe on phones. On wider screens a grid, or a row with arrows when the admin chose that. `wide` is for items that need most of a phone's width. */
 export function Items({ columns, carousel, wide, children }: { columns: number; carousel?: boolean; wide?: boolean; children: ReactNode[] }) {
+  if (carousel) return <Row columns={columns} wide={wide}>{children}</Row>;
+  return <div className={cx('phone-row md:auto-cols-auto', wide ? 'auto-cols-[80%] md:gap-5' : 'auto-cols-[62%] sm:auto-cols-[42%] md:gap-x-[22px] md:gap-y-[34px]', (wide ? WIDE_COLS : COLS)[columns])}>{children}</div>;
+}
+
+/** One row that slides left and right: with a finger on phones, with the arrows elsewhere. An arrow disappears at its end of the row. */
+function Row({ columns, wide, children }: { columns: number; wide?: boolean; children: ReactNode[] }) {
   const ref = useRef<HTMLDivElement>(null);
-  if (!carousel) return <div className={cx('grid', wide ? 'gap-5' : 'gap-x-[22px] gap-y-[34px]', (wide ? WIDE_COLS : COLS)[columns])}>{children}</div>;
-  const move = (dir: number) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.9, behavior: 'smooth' });
-  const arrow = 'absolute top-1/2 z-10 -translate-y-1/2 rounded-full border border-slate-200 bg-white p-2 text-navy-900 shadow-md hover:bg-slate-50';
+  const [more, setMore] = useState({ left: false, right: false });
+  const look = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const left = el.scrollLeft > 8, right = el.scrollLeft + el.clientWidth < el.scrollWidth - 8;
+    setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+  }, []);
+  useEffect(() => {
+    look();
+    const size = new ResizeObserver(look);
+    size.observe(ref.current!);
+    return () => size.disconnect();
+  }, [look, children.length]);
+  const move = (dir: number) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.9, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const arrow = 'absolute top-[38%] z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white text-navy-900 shadow-lg ring-1 ring-slate-200 transition hover:bg-navy-900 hover:text-white max-md:hidden';
   return (
     <div className="relative">
-      <div ref={ref} style={{ '--col': `calc((100% - ${(columns - 1)}rem) / ${columns})` } as React.CSSProperties} className={cx('grid snap-x snap-mandatory grid-flow-col gap-4 pt-1 overflow-x-auto pb-2 *:snap-start md:auto-cols-[31%] lg:auto-cols-[var(--col)]', wide ? 'auto-cols-[80%]' : 'auto-cols-[46%]')}>{children}</div>
-      {children.length > columns && <><button type="button" aria-label="Previous" onClick={() => move(-1)} className={cx(arrow, '-left-2')}><ChevronLeft className="h-4 w-4" /></button><button type="button" aria-label="Next" onClick={() => move(1)} className={cx(arrow, '-right-2')}><ChevronRight className="h-4 w-4" /></button></>}
+      <div ref={ref} onScroll={look} style={{ '--col': `calc((100% - ${(columns - 1) * 22}px) / ${columns})` } as React.CSSProperties} className={cx('slide-row md:auto-cols-[31%] lg:auto-cols-[var(--col)]', wide ? 'auto-cols-[80%]' : 'auto-cols-[62%] sm:auto-cols-[42%]')}>{children}</div>
+      {more.left && <button type="button" aria-label="Previous" onClick={() => move(-1)} className={cx(arrow, '-left-4')}><ChevronLeft className="h-5 w-5" /></button>}
+      {more.right && <button type="button" aria-label="Next" onClick={() => move(1)} className={cx(arrow, '-right-4')}><ChevronRight className="h-5 w-5" /></button>}
     </div>
   );
 }

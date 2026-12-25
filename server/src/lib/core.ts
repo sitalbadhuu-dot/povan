@@ -41,6 +41,8 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   // A UNIQUE index refused the save: two requests tried to create the same thing at once.
   if ((err as { code?: string }).code === '23505') return res.status(409).json({ error: 'This already exists. Refresh the page and check before trying again.' });
   // Unexpected failure: log with the route (never the body, which may hold personal data) and return a generic message.
+  // An address with broken characters, such as /%E0%A4%A, is not a failure of ours.
+  if (err instanceof URIError) return res.status(400).json({ error: 'This address is not valid.' });
   console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} failed:`, err);
   return res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
 }

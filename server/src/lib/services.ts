@@ -2,6 +2,7 @@
 import type { Request } from 'express';
 import { db, type Tx } from '../db';
 import { newId, nowIso, stamp } from './core';
+import { drainOutbox, smtpConfigured } from './mailer';
 import type { AuditLog, Notification, PlatformSettings, User } from '../../../shared/types';
 
 export async function audit(req: Request | null, action: string, entity: string, entityId: string, details?: Record<string, unknown>, tx?: Tx) {
@@ -41,10 +42,14 @@ export async function notify(userIds: string[], n: NotifyInput, tx?: Tx) {
   }
 }
 
-/** Sends a transactional email (verification, password reset). Dev mode: logged to console + outbox. */
-export async function sendSystemEmail(to: string, subject: string, body: string) {
-  await db().set('outbox', { id: newId('ob_'), to, channel: 'EMAIL', subject, body, status: 'QUEUED', createdAt: nowIso(), updatedAt: nowIso() });
-  if (!process.env.VITEST) console.log(`\n[email:dev] to=${to}\n  ${subject}\n  ${body}\n`);
+export interface SystemEmail { subject: string; body: string; button?: { label: string; url: string }; note?: string; /** Not worth sending after this many minutes. */ minutes?: number }
+/** Sends an account email (verification, password reset) at once. Without an email service it waits in the outbox and is printed to the server log. */
+export async function sendSystemEmail(to: string, { minutes, ...mail }: SystemEmail) {
+  const t = Date.now();
+  await db().set('outbox', { id: newId('ob_'), to, channel: 'EMAIL', ...mail, ...(minutes ? { sendBefore: new Date(t + minutes * 60_000).toISOString() } : {}), status: 'QUEUED', createdAt: nowIso(), updatedAt: nowIso() });
+  // Not awaited: the answer must not take longer for an address that has an account.
+  if (smtpConfigured()) drainOutbox().catch((e) => console.error('outbox drain failed', e));
+  else if (!process.env.VITEST) console.log(`\n[email not sent: no email service] to=${to}\n  ${mail.subject}\n  ${mail.body}\n  ${mail.button?.url ?? ''}\n`);
 }
 
 export async function usersWithRole(role: string, organizationId?: string) {

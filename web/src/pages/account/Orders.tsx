@@ -159,7 +159,7 @@ export function OrderDetail() {
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
   if (loading) return <Skeleton as="detail" />;
-  if (error || !data) return <ErrorBox message={error} />;
+  if (error || !data) return <ErrorBox message={error} onRetry={reload} />;
   const o = data.order;
   const mine = o.userId === user?.id;
   const reached = new Set(o.history.map((h) => h.status));

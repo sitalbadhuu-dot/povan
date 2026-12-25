@@ -142,6 +142,7 @@ describe('API robustness (negative tests)', () => {
     await loginAll('customer');
     const malformed = await request(app).post('/api/auth/login').set('Content-Type', 'application/json').send('{"email": broken');
     expect(malformed.status).toBe(400);
+    expect((await request(app).get('/api/products/%E0%A4%A')).status).toBe(400);
     expect((await request(app).get('/api/cart')).status).toBe(401);
     const forged = jwt.sign({ sub: 'u_superadmin', v: 0 }, 'not-the-real-secret');
     expect((await request(app).get('/api/admin/users').set('Authorization', `Bearer ${forged}`)).status).toBe(401);

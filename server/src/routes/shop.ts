@@ -96,7 +96,7 @@ function cartView(q: Awaited<ReturnType<typeof quote>>, cart: Cart) {
     couponCode: cart.couponCode ?? null, couponApplied: q.couponApplied, couponDiscount: q.couponDiscount,
     /** Why the coupon in the cart is not applied, in words for the customer. */
     couponMessage: !cart.couponCode || q.couponApplied ? null : q.couponIssue ?? (q.coupon ? `${cart.couponCode} needs an order of at least NPR ${q.coupon.minSubtotal.toLocaleString('en-IN')} after product discounts.` : null),
-    items: q.lines.map((l) => ({ productId: l.product.id, variantId: l.variantId, bulkOfferId: l.bulkOfferId, name: l.product.name, slug: l.product.slug, image: l.product.images?.[0], vendorId: l.product.vendorId, unitPrice: l.unitPrice, quantity: l.quantity, discountPercent: l.discountPercent, stock: l.product.stock, minOrderQty: l.product.minOrderQty ?? 1, retailPrice: l.product.price, problem: l.problem })),
+    items: q.lines.map((l) => ({ productId: l.product.id, variantId: l.variantId, bulkOfferId: l.bulkOfferId, name: l.product.name, nameNe: l.product.nameNe, slug: l.product.slug, image: l.product.images?.[0], vendorId: l.product.vendorId, unitPrice: l.unitPrice, quantity: l.quantity, discountPercent: l.discountPercent, stock: l.product.stock, minOrderQty: l.product.minOrderQty ?? 1, retailPrice: l.product.price, problem: l.problem })),
     subtotal: q.subtotal, discount: q.discount, tax: q.tax, shipping: q.shipping, total: q.total, vendorCount: q.groups.length,
     /** Added to each seller order when paying cash on delivery. */
     codCharge: q.codCharge,

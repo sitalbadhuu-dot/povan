@@ -5,6 +5,7 @@ import type { Product } from '@shared/types';
 import { uploadFile } from '../lib/api';
 import { ProductImage } from './product';
 import { cx, useToast } from './ui';
+import { nameOf } from '../i18n/lang';
 
 export const MAX_PHOTOS = 10;
 const round = 'grid h-11 w-11 place-items-center rounded-full bg-white text-navy-900 shadow-md transition hover:bg-brand-50';
@@ -33,10 +34,10 @@ export function Gallery({ p }: { p: Product }) {
   );
   const count = n > 1 && <span aria-live="polite" className="num absolute bottom-3 left-3 rounded-full bg-navy-950/70 px-3 py-1 text-sm font-medium text-white">{i + 1} / {n}</span>;
   return (
-    <div role="group" aria-label={`Photos of ${p.name}`} onKeyDown={keys}>
+    <div role="group" aria-label={`Photos of ${nameOf(p)}`} onKeyDown={keys}>
       <div className="relative" {...swipe}>
         <button type="button" aria-label="Open photo full screen" onClick={() => full.current?.showModal()} onMouseMove={follow} onMouseLeave={() => setZoom(null)} className="block w-full cursor-zoom-in overflow-hidden rounded-2xl bg-white">
-          <img src={p.images[i]} alt={`${p.name}, photo ${i + 1} of ${n}`} className="aspect-[5/4] w-full object-contain" style={zoom ? { transform: 'scale(1.8)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined} />
+          <img src={p.images[i]} alt={`${nameOf(p)}, photo ${i + 1} of ${n}`} className="aspect-[5/4] w-full object-contain" style={zoom ? { transform: 'scale(1.8)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined} />
         </button>
         {arrows}{count}
         <span aria-hidden className="pointer-events-none absolute right-3 bottom-3 grid h-9 w-9 place-items-center rounded-full bg-navy-950/70 text-white"><Maximize2 className="h-4 w-4" /></span>
@@ -47,9 +48,9 @@ export function Gallery({ p }: { p: Product }) {
         </div>
       )}
       {/* A native dialog keeps the focus inside and closes with Esc. */}
-      <dialog ref={full} aria-label={`${p.name}, full screen photo`} className="m-0 h-full max-h-none w-full max-w-none bg-navy-950/95 p-0 backdrop:bg-navy-950/60">
+      <dialog ref={full} aria-label={`${nameOf(p)}, full screen photo`} className="m-0 h-full max-h-none w-full max-w-none bg-navy-950/95 p-0 backdrop:bg-navy-950/60">
         <div className="relative grid h-full place-items-center" {...swipe}>
-          <img src={p.images[i]} alt={`${p.name}, photo ${i + 1} of ${n}`} className="max-h-dvh max-w-full object-contain p-2 sm:p-14" />
+          <img src={p.images[i]} alt={`${nameOf(p)}, photo ${i + 1} of ${n}`} className="max-h-dvh max-w-full object-contain p-2 sm:p-14" />
           {arrows}{count}
           <button type="button" aria-label="Close full screen" onClick={() => full.current?.close()} className={cx(round, 'absolute top-3 right-3')}><X className="h-5 w-5" /></button>
         </div>

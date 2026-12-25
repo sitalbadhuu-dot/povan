@@ -20,7 +20,10 @@ export default function Shop() {
   const swapping = useSwapping() && list.refreshing;
   const cats = useApi<Category[]>('/categories', { remember: true });
   const brands = useApi<Brand[]>('/brands', { remember: true });
-  const set = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); if (k !== 'page') n.delete('page'); setSp(n); };
+  // On wide screens the filters stay in view while the list scrolls, so a new choice starts the list from the top again.
+  // On phones they sit above the list, where that would pull the page away from the filter being used.
+  const show = (n: URLSearchParams, top = window.matchMedia('(min-width: 1024px)').matches) => { setSp(n); if (top) window.scrollTo({ top: 0 }); };
+  const set = (k: string, v: string) => { if (v === (sp.get(k) ?? '')) return; const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); if (k !== 'page') n.delete('page'); show(n, k === 'page' || undefined); };
   const shownCats = cats.data?.filter((c) => c.active !== false);
   const currentCat = cats.data?.find((c) => c.id === params.category);
   // Searches of signed-in shoppers feed their own recommendations. The server ignores them when personalization is off.
@@ -63,7 +66,7 @@ export default function Shop() {
       <div>
         {([['inStock', 'In stock only'], ['onSale', 'On sale'], ['bulk', 'Bulk pricing available'], ['featured', 'Featured']] as const).map(([k, l]) => <label key={k} className="flex min-h-9 items-center gap-2.5"><input type="checkbox" checked={params[k] === '1'} onChange={(e) => set(k, e.target.checked ? '1' : '')} />{l}</label>)}
       </div>
-      <div><Button variant="secondary" className="w-full" onClick={() => setSp(new URLSearchParams())}>Clear filters</Button></div>
+      <div><Button variant="secondary" className="w-full" onClick={() => show(new URLSearchParams())}>Clear filters</Button></div>
     </div>
   );
 
@@ -84,7 +87,7 @@ export default function Shop() {
         </div>
       </div>
       <div className="grid gap-x-11 gap-y-5 lg:grid-cols-[236px_minmax(0,1fr)]">
-        <aside className={`${showFilters ? 'block' : 'hidden'} h-fit lg:block`}>{filters}</aside>
+        <aside aria-label="Filters" className={cx('side-scroll', !showFilters && 'max-lg:hidden')}>{filters}</aside>
         <div>
           <ErrorBox message={list.error} onRetry={list.reload} />
           {params.category && <PromoSlot key={params.category} placement="SHOP_CATEGORY" category={params.category} className="mb-6" />}

@@ -5,21 +5,24 @@ import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, money } from '../../lib/format';
-import { addToCompare, finalPrice, ProductCard, Stars, trackRecentlyViewed } from '../../components/product';
+import { addToCompare, finalPrice, ProductCard, StarInput, Stars, trackRecentlyViewed, useWishlist } from '../../components/product';
+import { LoadError } from '../../components/errors';
 import { Gallery } from '../../components/gallery';
 import { PromoSlot } from '../../components/promo';
 import { BulkDealBox } from '../../components/bulk';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Select, Tabs, Textarea, useToast } from '../../components/ui';
 import { Skeleton } from '../../components/skeleton';
-import type { Brand, Category, Product, ProductQuestion, PublicUser, Review } from '@shared/types';
+import type { Brand, Category, Product, ProductQuestion, Review } from '@shared/types';
 import { tierUnitPrice } from '@shared/calc';
+import { aboutOf, nameOf } from '../../i18n/lang';
 
 interface Detail { product: Product; vendor: { id: string; businessName: string; slug: string; rating: number; yearsInBusiness: number; status: string } | null; reviews: Review[]; related: Product[]; brand: Brand | null; category: Category | null; questions?: ProductQuestion[] }
 
 export default function ProductDetail() {
   const { slug } = useParams();
   const { data, loading, error, reload } = useApi<Detail>(`/products/${slug}`);
-  const { user, setUser, ready } = useAuth();
+  const { user, ready } = useAuth();
+  const wishlist = useWishlist();
   const nav = useNavigate();
   const toast = useToast();
   const [qty, setQty] = useState(1);
@@ -28,12 +31,12 @@ export default function ProductDetail() {
   const [question, setQuestion] = useState('');
   const qAct = useAction();
   useEffect(() => { if (ready && data?.product.id) trackRecentlyViewed(data.product.id, Boolean(user)); }, [data?.product.id, ready, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [review, setReview] = useState({ rating: 5, comment: '' });
+  const [review, setReview] = useState({ rating: 0, comment: '' });
   const act = useAction();
   const revAct = useAction();
 
   if (loading) return <Skeleton as="product" />;
-  if (error || !data) return <div className="mx-auto max-w-3xl p-8"><ErrorBox message={error ?? 'Not found'} /></div>;
+  if (error || !data) return <LoadError message={error} onRetry={reload} />;
   const { product: p, vendor, reviews, related, brand, category } = data;
   const v = p.variants.find((x) => x.id === variant);
   const moq = p.minOrderQty ?? 1;
@@ -51,12 +54,12 @@ export default function ProductDetail() {
 
   return (
     <div className="wrap py-8">
-      <nav className="mb-4 text-sm text-slate-500"><Link to="/shop" className="hover:text-navy-900">Shop</Link> / {category && <Link to={`/shop?category=${category.id}`} className="hover:text-navy-900">{category.name}</Link>} / <span className="text-slate-700">{p.name}</span></nav>
+      <nav className="mb-4 text-sm text-slate-500"><Link to="/shop" className="hover:text-navy-900">Shop</Link> / {category && <Link to={`/shop?category=${category.id}`} className="hover:text-navy-900">{category.name}</Link>} / <span className="text-slate-700">{nameOf(p)}</span></nav>
       <div className="grid gap-8 lg:grid-cols-2">
         <Gallery key={p.id} p={p} />
         <div>
           <div className="flex flex-wrap items-center gap-2">{brand && <Badge color="navy">{brand.name}</Badge>}<span className="text-xs text-slate-500">SKU {p.sku}</span></div>
-          <h1 className="mt-2 text-[clamp(30px,3.4vw,44px)] font-bold text-navy-900">{p.name}</h1>
+          <h1 className="mt-2 text-[clamp(30px,3.4vw,44px)] font-bold text-navy-900">{nameOf(p)}</h1>
           <div className="mt-2"><Stars value={p.rating} count={p.ratingCount} /></div>
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 whitespace-nowrap">
             <span className="num text-[38px] leading-none font-bold text-navy-900">{money(price)}</span>
@@ -75,14 +78,14 @@ export default function ProductDetail() {
           <BulkDealBox product={p} />
           {moq > 1 && <p className="mt-2 text-sm font-medium text-warning">Minimum order: {moq} {p.unit}</p>}
           <p className="mt-1 text-xs text-slate-500">Price excludes {p.taxPercent}% VAT. VAT and delivery are calculated at checkout.</p>
-          <p className="mt-4 leading-relaxed text-slate-600">{p.description}</p>
+          <p className="mt-4 leading-relaxed text-slate-600">{aboutOf(p)}</p>
 
           {p.variants.length > 0 && <Field label="Variant" className="mt-4 max-w-xs"><Select value={variant} onChange={(e) => setVariant(e.target.value)}><option value="">Standard</option>{p.variants.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select></Field>}
           <div className="mt-5 flex flex-wrap items-end gap-3">
             <Field label="Quantity"><Input type="number" min={moq} max={stock} value={qtyEff} onChange={(e) => setQty(Math.max(moq, Number(e.target.value)))} className="w-24" /></Field>
             <Button size="lg" variant="red" disabled={stock === 0} busy={act.busy} onClick={() => addToCart()}>Add to cart</Button>
             <Button size="lg" disabled={stock === 0} onClick={() => addToCart(true)}>Buy now</Button>
-            <Button size="lg" variant="secondary" aria-label="Wishlist" onClick={async () => { if (!user) return nav('/login'); const r = await api.post<{ user: PublicUser }>(`/auth/me/wishlist/${p.id}`); setUser(r.user); }}><Heart className={user?.wishlist.includes(p.id) ? 'h-5 w-5 fill-rose-500 text-rose-500' : 'h-5 w-5'} /></Button>
+            <Button size="lg" variant="secondary" aria-label="Wishlist" onClick={() => wishlist.toggle(p.id)}><Heart className={wishlist.ids.includes(p.id) ? 'h-5 w-5 fill-rose-500 text-rose-500' : 'h-5 w-5'} /></Button>
             <Button size="lg" variant="secondary" aria-label="Compare" onClick={() => { addToCompare(p.id); toast('Added to comparison'); }}><GitCompare className="h-5 w-5" /></Button>
           </div>
           <ErrorBox message={act.error} />
@@ -106,20 +109,20 @@ export default function ProductDetail() {
       <div className="mt-10">
         <Tabs value={tab} onChange={setTab} tabs={[{ id: 'specs', label: 'Specifications' }, { id: 'reviews', label: `Reviews (${reviews.length})` }, { id: 'questions', label: `Questions (${questions.length})` }, { id: 'shipping', label: 'Shipping & returns' }]} />
         {tab === 'specs' && (
-          <Card><table className="table-base"><tbody>{p.specifications.map((s) => <tr key={s.key}><th className="w-1/3 !bg-white !text-slate-500">{s.key}</th><td>{s.value}</td></tr>)}<tr><th className="!bg-white !text-slate-500">Unit</th><td>{p.unit}</td></tr>{p.manufacturer && <tr><th className="!bg-white !text-slate-500">Manufacturer</th><td>{p.manufacturer}</td></tr>}</tbody></table></Card>
+          <Card><table className="table-base"><tbody>{p.specifications.map((s) => <tr key={s.key}><th translate="no" className="w-1/3 !bg-white !text-slate-500">{s.key}</th><td translate="no">{s.value}</td></tr>)}<tr><th className="!bg-white !text-slate-500">Unit</th><td>{p.unit}</td></tr>{p.manufacturer && <tr><th className="!bg-white !text-slate-500">Manufacturer</th><td>{p.manufacturer}</td></tr>}</tbody></table></Card>
         )}
         {tab === 'reviews' && (
           <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
             <div className="space-y-3">
-              {reviews.length ? reviews.map((r) => <div key={r.id} className="card p-4"><div className="flex items-center justify-between"><p className="font-semibold text-navy-900">{r.userName}</p><Stars value={r.rating} /></div><p className="mt-2 text-sm text-slate-600">{r.comment}</p><p className="mt-1 text-xs text-slate-400">{date(r.createdAt)}</p></div>) : <Empty title="No reviews yet" />}
+              {reviews.length ? reviews.map((r) => <div key={r.id} className="card p-4"><div className="flex items-center justify-between"><p className="font-semibold text-navy-900">{r.userName}</p><Stars value={r.rating} /></div><p translate="no" className="mt-2 text-sm text-slate-600">{r.comment}</p><p className="mt-1 text-xs text-slate-400">{date(r.createdAt)}</p></div>) : <Empty title="No reviews yet" />}
             </div>
             {user && (
               <Card title="Write a review">
                 <p className="mb-3 text-xs text-slate-500">Reviews are accepted from customers whose order for this product has been delivered.</p>
-                <Field label="Rating"><Select value={review.rating} onChange={(e) => setReview({ ...review, rating: Number(e.target.value) })}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} stars</option>)}</Select></Field>
+                <p className="label">Rating</p><StarInput label="Rating" value={review.rating} onChange={(rating) => setReview({ ...review, rating })} />
                 <Field label="Comment" className="mt-3"><Textarea value={review.comment} onChange={(e) => setReview({ ...review, comment: e.target.value })} /></Field>
                 <ErrorBox message={revAct.error} />
-                <Button className="mt-3" busy={revAct.busy} onClick={async () => { const ok = await revAct.run(() => api.post(`/products/${p.id}/reviews`, review)); if (ok) { toast('Thanks for your review'); setReview({ rating: 5, comment: '' }); reload(); } }}>Submit review</Button>
+                <Button className="mt-3" busy={revAct.busy} disabled={!review.rating} onClick={async () => { const ok = await revAct.run(() => api.post(`/products/${p.id}/reviews`, review)); if (ok) { toast('Thanks for your review'); setReview({ rating: 0, comment: '' }); reload(); } }}>Submit review</Button>
               </Card>
             )}
           </div>
