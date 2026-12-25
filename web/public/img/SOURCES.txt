@@ -14,7 +14,7 @@ switch: https://unsplash.com/photos/SwVkmowt7qA https://unsplash.com/photos/c-lS
 accesspoint: https://unsplash.com/photos/oZgzVU_B3sE https://unsplash.com/photos/e8_JJxiiydc
 chair: https://unsplash.com/photos/Pwt0cM6zPWw https://unsplash.com/photos/UgYT5nkXdK4
 desk: https://unsplash.com/photos/MoQ7XG0u5QU https://unsplash.com/photos/wqaQ_aKT9Uo https://unsplash.com/photos/rjASNUw3SDE
-paper: https://unsplash.com/photos/V29UWcALNko https://unsplash.com/photos/tp0BLGIv4dU https://unsplash.com/photos/NAKQe4ny0zs
+paper: https://unsplash.com/photos/EcuonJly8nE https://unsplash.com/photos/IqVqS1V1ch8 https://unsplash.com/photos/V29UWcALNko
 stapler: https://unsplash.com/photos/xG5caIE3tLU https://unsplash.com/photos/xSPxYK-5JOI
 monitor: https://unsplash.com/photos/0lansc0M8Lo https://unsplash.com/photos/dXk_NlC5wyk
 hero-store: https://unsplash.com/photos/KfvknMhkmw0
