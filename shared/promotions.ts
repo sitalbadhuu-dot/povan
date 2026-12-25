@@ -167,7 +167,7 @@ export type SectionType = (typeof SECTION_TYPES)[number];
 type SectionOption = 'columns' | 'layout' | 'limit' | 'products' | 'vendors' | 'category' | 'cards' | 'image' | 'link' | 'template' | 'single';
 /** Which settings a section type uses, so the builder never shows a control that does nothing. */
 export const SECTION_INFO: Record<SectionType, { label: string; hint: string; title: string; options: SectionOption[] }> = {
-  HERO_BANNERS: { label: 'Hero banners', hint: 'Rotating banners from Banner Management, plus hero advertisements.', title: '', options: ['single'] },
+  HERO_BANNERS: { label: 'Hero banners', hint: 'The Shop and Post a requirement slides, then banners from Banner Management and hero advertisements.', title: '', options: ['single'] },
   SPONSORED_COMPANIES: { label: 'Sponsored companies', hint: 'Logo strip of approved company advertisements.', title: 'Sponsored companies', options: ['single'] },
   FEATURED_SUPPLIERS: { label: 'Featured suppliers', hint: 'Sellers you choose, plus approved sponsored suppliers.', title: 'Featured & Sponsored Suppliers', options: ['single', 'columns', 'limit', 'vendors', 'link'] },
   FEATURED_PRODUCTS: { label: 'Featured products', hint: 'Products you choose, or those marked Featured.', title: 'Featured', options: ['columns', 'layout', 'limit', 'products', 'link'] },
@@ -219,7 +219,7 @@ export const newSection = (type: SectionType, id: string, patch: Partial<HomeSec
 /** The homepage as it was before the builder existed, plus the sponsored sections (which stay hidden while they are empty). */
 export const DEFAULT_SECTIONS: HomeSection[] = [
   newSection('HERO_BANNERS', 'hero'), newSection('TRUST_STRIP', 'trust'),
-  newSection('CATEGORY_GRID', 'categories', { columns: 6, limit: 12, linkLabel: 'All categories', linkUrl: '/categories' }),
+  newSection('CATEGORY_GRID', 'categories', { columns: 3, limit: 18, linkLabel: 'All categories', linkUrl: '/categories' }),
   newSection('SPONSORED_PRODUCTS', 'sponsored-products'),
   newSection('BEST_SELLERS', 'best', { limit: 8, linkLabel: 'View all', linkUrl: '/shop?sort=popular' }),
   newSection('AD_BANNERS', 'promo'),
@@ -227,7 +227,7 @@ export const DEFAULT_SECTIONS: HomeSection[] = [
   newSection('NEW_ARRIVALS', 'new', { width: 'HALF', linkLabel: 'View all', linkUrl: '/shop?sort=newest' }),
   newSection('SPECIAL_OFFERS', 'offers', { width: 'HALF', linkLabel: 'View all', linkUrl: '/shop?onSale=1&sort=discount' }),
   newSection('FEATURED_PRODUCTS', 'featured', { linkLabel: 'View all', linkUrl: '/shop?featured=1' }),
-  newSection('FEATURED_SUPPLIERS', 'suppliers', { linkLabel: 'Find suppliers', linkUrl: '/suppliers' }),
+  newSection('FEATURED_SUPPLIERS', 'suppliers', { columns: 1, linkLabel: 'Find suppliers', linkUrl: '/suppliers' }),
   newSection('SPONSORED_COMPANIES', 'companies'), newSection('BRANDS', 'brands', { limit: 24 }),
   newSection('RECENTLY_VIEWED', 'recent', { limit: 8, linkLabel: 'View all', linkUrl: '/account/recent' }),
 ];

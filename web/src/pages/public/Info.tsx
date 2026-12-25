@@ -15,13 +15,13 @@ import { VENDOR_TYPES, type Category, type Paginated, type Requirement, type Ven
 function Page({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
   return (
     <div>
-      <section className="bg-navy-900 text-white">
-        <div className="mx-auto max-w-[1200px] px-4 py-10">
-          <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-          {subtitle && <p className="mt-2 max-w-2xl text-slate-300">{subtitle}</p>}
+      <section className="on-dark bg-navy-900 text-white">
+        <div className="wrap py-10">
+          <h1 className="text-[clamp(30px,3.4vw,44px)] font-bold tracking-tight">{title}</h1>
+          {subtitle && <p className="mt-2 max-w-2xl text-lg text-soft">{subtitle}</p>}
         </div>
       </section>
-      <div className="mx-auto max-w-[1200px] px-4 py-10">{children}</div>
+      <div className="wrap py-10">{children}</div>
     </div>
   );
 }
@@ -32,7 +32,7 @@ function Steps({ items }: { items: [typeof Lock, string, string][] }) {
       {items.map(([Icon, t, d], i) => (
         <li key={t} className="card p-5">
           <span className="grid h-10 w-10 place-items-center rounded-lg bg-brand-50 text-brand-700"><Icon className="h-5 w-5" /></span>
-          <p className="mt-3 text-xs font-semibold tracking-wider text-slate-400 uppercase">Step {i + 1}</p>
+          <p className="mt-3 text-xs font-semibold text-slate-400">Step {i + 1}</p>
           <p className="font-semibold text-navy-900">{t}</p>
           <p className="mt-1 text-sm text-slate-600">{d}</p>
         </li>
@@ -44,14 +44,14 @@ function Steps({ items }: { items: [typeof Lock, string, string][] }) {
 export function HowItWorks() {
   return (
     <Page title="How Byapari works" subtitle="Two ways to buy: shop ready-to-ship products, or post a requirement and let verified suppliers compete with quotations.">
-      <h2 className="mb-4 flex items-center gap-2 text-xl font-bold text-navy-900"><ShoppingBag className="h-5 w-5 text-brand-600" />Shopping</h2>
+      <h2 className="mb-4 flex items-center gap-2 text-[26px] font-bold text-navy-900"><ShoppingBag className="h-5 w-5 text-brand-600" />Shopping</h2>
       <Steps items={[
         [ShoppingBag, 'Find a product', 'Search or browse 18 categories. Compare prices, ratings and seller details.'],
         [BadgeCheck, 'Add to cart', 'Bulk prices apply automatically when you buy more. Orders are split per seller.'],
         [Lock, 'Pay your way', 'Cash on delivery, bank transfer, or a digital wallet where it is enabled.'],
         [Truck, 'Track delivery', 'Follow each order from confirmation to delivery and confirm when it arrives.'],
       ]} />
-      <h2 className="mt-12 mb-4 flex items-center gap-2 text-xl font-bold text-navy-900"><Gavel className="h-5 w-5 text-accent-600" />Bulk procurement (reverse bidding)</h2>
+      <h2 className="mt-12 mb-4 flex items-center gap-2 text-[26px] font-bold text-navy-900"><Gavel className="h-5 w-5 text-rose-700" />Bulk procurement (reverse bidding)</h2>
       <Steps items={[
         [FileCheck2, 'Post a requirement', 'Describe items, quantity, specifications, delivery location and deadline.'],
         [BadgeCheck, 'Suppliers are matched', 'Verified suppliers in the right category and area are invited to quote.'],
@@ -146,7 +146,7 @@ export function Categories() {
                 {c.imageFileId && <img src={`/api/files/${c.imageFileId}`} alt="" loading="lazy" className="mb-3 h-28 w-full rounded-lg object-cover" />}
                 <Link to={`/shop?category=${c.id}`} className="flex items-center justify-between font-semibold text-navy-900 hover:text-brand-700">{c.name}<ChevronRight className="h-4 w-4" /></Link>
                 {subs.length > 0 && <ul className="mt-2 space-y-1 text-sm">{subs.map((s) => <li key={s.id}><Link to={`/shop?category=${s.id}`} className="text-slate-600 hover:text-brand-700">{s.name}</Link></li>)}</ul>}
-                <Link to={`/procurement/new?category=${c.id}`} className="mt-3 inline-block text-xs font-semibold text-accent-600">Request bulk quotation →</Link>
+                <Link to={`/procurement/new?category=${c.id}`} className="mt-3 inline-block text-sm font-semibold text-brand-700">Request bulk quotation →</Link>
               </div>
             );
           })}

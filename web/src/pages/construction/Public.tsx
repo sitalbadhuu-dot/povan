@@ -45,12 +45,12 @@ export function ConstructionHome() {
             </picture>
           )}
           <div className="absolute inset-0 bg-gradient-to-r from-navy-950/90 via-navy-900/70 to-navy-900/30" />
-          <div className="relative mx-auto max-w-[1400px] px-4 py-14 sm:py-20 lg:py-28">
+          <div className="relative wrap py-14 sm:py-20 lg:py-28">
             <div className="max-w-2xl">
               <h1 className="text-3xl leading-tight font-black sm:text-4xl lg:text-5xl">{b.heading}</h1>
               {b.description && <p className="mt-4 text-base text-slate-200 sm:text-lg">{b.description}</p>}
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <CtaLink to={b.buttonLink} className="rounded-lg bg-accent-600 px-6 py-3 text-center font-bold text-white shadow-lg hover:bg-accent-700">{b.buttonLabel}</CtaLink>
+                <CtaLink to={b.buttonLink} className="btn btn-red">{b.buttonLabel}</CtaLink>
                 {b.secondaryLabel && b.secondaryLink && <CtaLink to={b.secondaryLink} className="rounded-lg border border-white/40 px-6 py-3 text-center font-semibold text-white hover:bg-white/10">{b.secondaryLabel}</CtaLink>}
               </div>
             </div>
@@ -58,14 +58,14 @@ export function ConstructionHome() {
         </section>
       )}
 
-      <section className="mx-auto max-w-[1400px] px-4 py-12">
+      <section className="wrap py-12">
         <h2 className="text-2xl font-bold text-navy-900">What do you need?</h2>
         <p className="mt-1 text-slate-600">Choose a category, describe your need, and verified vendors send you quotations.</p>
         <div className="mt-6 grid gap-5 md:grid-cols-3">
           {data.categories.map((c, i) => {
             const Icon = ICONS[i % ICONS.length];
             return (
-              <Link key={c.id} to={`/construction/post?need=${c.needType}`} className="group overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+              <Link key={c.id} to={`/construction/post?need=${c.needType}`} className="group overflow-hidden card transition hover:border-brand-600">
                 {c.imageUrl ? <img src={c.imageUrl} alt="" className="aspect-[16/9] w-full object-cover" /> : <div className="grid aspect-[16/9] place-items-center bg-gradient-to-br from-brand-50 to-slate-100"><Icon className="h-14 w-14 text-brand-700" /></div>}
                 <div className="p-5">
                   <h3 className="text-lg font-bold text-navy-900">{c.name}</h3>
@@ -78,8 +78,8 @@ export function ConstructionHome() {
         </div>
       </section>
 
-      <section className="bg-slate-50">
-        <div className="mx-auto max-w-[1400px] px-4 py-12">
+      <section className="bg-sand">
+        <div className="wrap py-12">
           <h2 className="text-2xl font-bold text-navy-900">How it works</h2>
           <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
@@ -90,7 +90,7 @@ export function ConstructionHome() {
             ].map(([Icon, t, d], i) => {
               const I = Icon as typeof ClipboardList;
               return (
-                <li key={i} className="rounded-xl bg-white p-5 shadow-sm">
+                <li key={i} className="rounded-2xl bg-white p-5">
                   <span className="grid h-10 w-10 place-items-center rounded-full bg-navy-900 text-white"><I className="h-5 w-5" /></span>
                   <p className="mt-3 font-semibold text-navy-900">{i + 1}. {t as string}</p>
                   <p className="mt-1 text-sm text-slate-600">{d as string}</p>
@@ -99,14 +99,14 @@ export function ConstructionHome() {
             })}
           </ol>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/construction/post" className="rounded-lg bg-accent-600 px-5 py-2.5 font-semibold text-white hover:bg-accent-700">Post a Requirement</Link>
-            <Link to="/vendor/construction" className="rounded-lg border border-slate-300 bg-white px-5 py-2.5 font-semibold text-navy-900 hover:bg-slate-100">I am a construction vendor</Link>
+            <Link to="/construction/post" className="btn btn-red">Post a Requirement</Link>
+            <Link to="/vendor/construction" className="btn btn-line">I am a construction vendor</Link>
           </div>
         </div>
       </section>
 
       {data.featured.length > 0 && (
-        <section className="mx-auto max-w-[1400px] px-4 py-12">
+        <section className="wrap py-12">
           <div className="flex items-end justify-between"><h2 className="text-2xl font-bold text-navy-900">Featured construction vendors</h2><Link to="/construction/vendors" className="text-sm font-semibold text-brand-700">See all</Link></div>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{data.featured.map((v) => <VendorCard key={v.id} v={v} />)}</div>
         </section>
@@ -117,7 +117,7 @@ export function ConstructionHome() {
 
 function VendorCard({ v }: { v: VendorPublic & { serviceDistricts?: string[]; featured?: boolean } }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="card p-5">
       <div className="flex items-start gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700"><Building2 className="h-5 w-5" /></span>
         <div className="min-w-0">
@@ -141,9 +141,9 @@ export function ConstructionVendors() {
   const url = `/construction/vendors?service=${service}&district=${encodeURIComponent(district)}&q=${encodeURIComponent(query)}`;
   const { data, error, loading, reload } = useApi<(VendorPublic & { serviceDistricts: string[]; featured: boolean })[]>(url);
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-8">
+    <div className="wrap py-8">
       <Link to="/construction" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-900"><ArrowLeft className="h-4 w-4" />Construction</Link>
-      <h1 className="mt-2 text-2xl font-bold text-navy-900">Construction vendors</h1>
+      <h1 className="mt-2 text-[clamp(30px,3.4vw,44px)] font-bold text-navy-900">Construction vendors</h1>
       <p className="text-slate-600">Suppliers, contractors, engineers and professionals approved by our team.</p>
       <form className="mt-5 grid gap-3 sm:grid-cols-4" onSubmit={(e) => { e.preventDefault(); setQuery(q); }}>
         <Select aria-label="Service" value={service} onChange={(e) => setService(e.target.value)}><option value="">All services</option>{SERVICE_GROUPS.map((s) => <option key={s} value={s}>{SERVICE_GROUP_LABELS[s]}</option>)}</Select>
@@ -223,7 +223,7 @@ export function PostRequirement() {
   if (done) return (
     <div className="mx-auto max-w-xl px-4 py-16 text-center">
       <CheckCircle2 className="mx-auto h-16 w-16 text-emerald-600" />
-      <h1 className="mt-4 text-2xl font-bold text-navy-900">{editId ? 'Requirement updated' : 'Requirement submitted'}</h1>
+      <h1 className="mt-4 text-[clamp(30px,3.4vw,44px)] font-bold text-navy-900">{editId ? 'Requirement updated' : 'Requirement submitted'}</h1>
       <p className="mt-3 text-slate-600">Your construction requirement has been submitted successfully. Relevant verified vendors will be able to review your requirement and send quotations.</p>
       <p className="mt-4 rounded-lg bg-slate-100 px-4 py-3 text-sm">Requirement ID: <b className="font-mono">{done.ref}</b></p>
       <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
@@ -259,7 +259,7 @@ export function PostRequirement() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <Link to="/construction" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-navy-900"><ArrowLeft className="h-4 w-4" />Construction</Link>
-      <h1 className="mt-2 text-2xl font-bold text-navy-900">{editId ? 'Edit your requirement' : 'Post a construction requirement'}</h1>
+      <h1 className="mt-2 text-[clamp(30px,3.4vw,44px)] font-bold text-navy-900">{editId ? 'Edit your requirement' : 'Post a construction requirement'}</h1>
       <p className="text-slate-600">Free. Your phone number and exact address stay private until you choose a vendor.</p>
 
       <ol className="mt-6 grid grid-cols-4 gap-2" aria-label="Steps">

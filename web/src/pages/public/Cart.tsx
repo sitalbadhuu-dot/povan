@@ -40,7 +40,7 @@ export default function Cart() {
 
   if (loading && !cart) return <Spinner />;
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-8">
+    <div className="wrap py-8">
       <PageHeader title="Your cart" />
       <ErrorBox message={error ?? act.error} />
       {!cart?.items.length ? <Empty title="Your cart is empty"><Link to="/shop" className="font-semibold text-brand-700">Continue shopping</Link></Empty> : (
@@ -72,7 +72,7 @@ export default function Cart() {
               </form>
               {cart.couponCode && <p className="mt-2 text-xs text-slate-500">{cart.couponApplied ? `${cart.couponCode} applied.` : cart.couponMessage ?? `${cart.couponCode} is not applied.`} <button className="underline" onClick={async () => { await act.run(() => api.post('/cart/coupon', { code: '' })); reload(); }}>Remove</button></p>}
             </Card>
-            <Summary cart={cart}><Button className="mt-4 w-full" size="lg" variant="accent" disabled={cart.items.some((i) => i.problem)} onClick={() => nav('/checkout')}>Proceed to checkout</Button></Summary>
+            <Summary cart={cart}><Button className="mt-4 w-full" size="lg" variant="red" disabled={cart.items.some((i) => i.problem)} onClick={() => nav('/checkout')}>Proceed to checkout</Button></Summary>
           </div>
         </div>
       )}

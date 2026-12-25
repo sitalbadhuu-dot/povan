@@ -113,6 +113,7 @@ const PromotionEditor = lazyNamed(() => import('./pages/admin/Promotions'), 'Pro
 const PromoAnalytics = lazyNamed(() => import('./pages/admin/Promotions'), 'PromoAnalytics');
 const PromoSettingsPage = lazyNamed(() => import('./pages/admin/Promotions'), 'PromoSettingsPage');
 const VendorAdvertising = lazy(() => import('./pages/vendor/Advertising'));
+const SiteTheme = lazy(() => import('./pages/admin/Theme'));
 const AdminFeatures = lazyNamed(() => import('./pages/admin/Features'), 'AdminFeatures');
 const ConstructionHome = lazyNamed(() => import('./pages/construction/Public'), 'ConstructionHome');
 const ConstructionVendors = lazyNamed(() => import('./pages/construction/Public'), 'ConstructionVendors');
@@ -301,6 +302,7 @@ export default function App() {
         <Route path="notifications" element={<AdminNotifications />} />
         <Route path="audit" element={<AdminAudit />} />
         <Route path="settings" element={<AdminSettings />} />
+        <Route path="theme" element={<SiteTheme />} />
         <Route path="homepage" element={<HomepageOverview />} />
         <Route path="homepage/banners" element={<BannerManagement />} />
         <Route path="homepage/sections" element={<SectionBuilder />} />

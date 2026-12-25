@@ -30,7 +30,7 @@ export function BuyerOverview() {
     <div>
       <PageHeader title={`Welcome, ${user?.name.split(' ')[0]}`} subtitle="Your buyer dashboard" actions={<>
         {account && !account.seller.open && <Link to="/account/sell"><Button variant="secondary"><Store className="h-4 w-4" />{sellLabel(account)}</Button></Link>}
-        <Link to="/procurement/new"><Button variant="accent">Post a purchase requirement</Button></Link>
+        <Link to="/procurement/new"><Button variant="red">Post a purchase requirement</Button></Link>
       </>} />
       <VerifyBanner />
       <ErrorBox message={error} onRetry={reload} />
@@ -43,7 +43,7 @@ export function BuyerOverview() {
           <Stat label="Saved products" value={s.savedProducts} icon={<Heart className="h-5 w-5" />} hint={<Link to="/account/wishlist" className="text-brand-700">Wishlist</Link>} />
           <Stat label="Pending quotations" value={s.pendingQuotations} icon={<FileText className="h-5 w-5" />} hint={<Link to="/account/quotations" className="text-brand-700">Compare</Link>} />
         </div>
-        {data.toDo.length > 0 && <Card title="Waiting for you" className="mt-6"><ul className="divide-y text-sm">{data.toDo.map((t) => <li key={t.text}><Link to={t.link} className="flex items-center gap-2 py-2 hover:text-brand-700"><Clock className="h-4 w-4 shrink-0 text-amber-600" />{t.text}</Link></li>)}</ul></Card>}
+        {data.toDo.length > 0 && <ul aria-label="Waiting for you" className="on-dark mt-6 rounded-2xl bg-navy-900 px-[clamp(18px,2.6vw,30px)] py-2 text-soft">{data.toDo.map((t) => <li key={t.text} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/15 py-4 first:border-0"><Clock className="h-6 w-6 shrink-0 text-brand-200" /><b className="min-w-0 flex-1 text-lg leading-snug text-white">{t.text}</b><Link to={t.link} aria-label={`Open: ${t.text}`} className="btn btn-glass">Open</Link></li>)}</ul>}
         <Card title="Recent orders" className="mt-6" actions={<Link to="/account/orders" className="text-xs font-semibold text-brand-700">View all</Link>}>
           {data.recentOrders.length ? <ul className="divide-y text-sm">{data.recentOrders.map((o) => <li key={o.id}><Link to={`/account/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 hover:text-brand-700"><span><b>{o.orderNumber}</b> · {date(o.createdAt)} · {o.items} item{o.items === 1 ? '' : 's'}</span><span className="flex items-center gap-2">{money(o.total)}<StatusBadge status={o.status} /></span></Link></li>)}</ul>
             : <Empty title="No orders yet"><Link to="/shop" className="text-brand-700">Start shopping</Link></Empty>}
@@ -68,8 +68,8 @@ function Recommendations({ limit, only, max }: { limit: number; only: string[]; 
 function RecSection({ s }: { s: BuyerRecSection }) {
   return (
     <section aria-label={s.title}>
-      <div className="mb-3"><h2 className="text-lg font-bold text-navy-900">{s.title}</h2><p className="text-sm text-slate-500">{s.reason}</p></div>
-      {s.products && <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{s.products.map((p) => <ProductCard key={p.id} p={p} />)}</div>}
+      <div className="mb-3"><h2 className="text-[26px] font-bold text-navy-900">{s.title}</h2><p className="text-sm text-slate-500">{s.reason}</p></div>
+      {s.products && <div className="grid grid-cols-2 gap-x-[22px] gap-y-[34px] md:grid-cols-3 xl:grid-cols-4">{s.products.map((p) => <ProductCard key={p.id} p={p} />)}</div>}
       {s.vendors && <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{s.vendors.map((v) => (
         <Link key={v.id} to={`/store/${v.slug}`} className="card p-4 text-sm hover:border-brand-500">
           <p className="font-semibold text-navy-900">{v.name}</p>
@@ -104,7 +104,7 @@ export function RecentlyViewed() {
       <PageHeader title="Recently viewed" subtitle="Saved with your account. Sellers and other users cannot see it." actions={<>{personalize}{Boolean(data?.length) && <Button variant="secondary" busy={act.busy} onClick={clear}>Clear</Button>}</>} />
       <ErrorBox message={error ?? act.error} onRetry={reload} />
       {loading && !data ? <Spinner /> : !data?.length ? <Empty title="Nothing viewed yet"><Link to="/shop" className="text-brand-700">Browse products</Link></Empty>
-        : <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{data.map((p) => <ProductCard key={p.id} p={p} />)}</div>}
+        : <div className="grid grid-cols-2 gap-x-[22px] gap-y-[34px] md:grid-cols-3 xl:grid-cols-4">{data.map((p) => <ProductCard key={p.id} p={p} />)}</div>}
       {dialog}
     </div>
   );

@@ -70,14 +70,14 @@ export function ConstructionSettingsEditor({ compact }: { compact?: boolean }) {
           <Field label="Second button label (optional)"><Input value={b.secondaryLabel} onChange={(ev) => setB({ secondaryLabel: ev.target.value })} placeholder="Explore Construction Vendors" /></Field>
           <Field label="Second button destination"><Input value={b.secondaryLink} onChange={(ev) => setB({ secondaryLink: ev.target.value })} /></Field>
         </div>
-        <p className="mt-5 mb-2 text-xs font-semibold text-slate-500 uppercase">Preview</p>
+        <p className="mt-5 mb-2 text-xs font-semibold text-slate-500">Preview</p>
         <div className="relative overflow-hidden rounded-xl bg-navy-900 text-white">
           {b.desktopImageUrl && <img src={b.desktopImageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />}
           <div className="absolute inset-0 bg-gradient-to-r from-navy-950/90 via-navy-900/70 to-navy-900/30" />
           <div className="relative max-w-xl p-6 sm:p-8">
             <p className="text-xl font-black sm:text-2xl">{b.heading || 'Heading'}</p>
             <p className="mt-2 text-sm text-slate-200">{b.description}</p>
-            <div className="mt-4 flex gap-2"><span className="rounded-lg bg-accent-600 px-4 py-2 text-sm font-bold">{b.buttonLabel || 'Button'}</span>{b.secondaryLabel && <span className="rounded-lg border border-white/40 px-4 py-2 text-sm">{b.secondaryLabel}</span>}</div>
+            <div className="mt-4 flex gap-2"><span className="btn btn-red btn-sm">{b.buttonLabel || 'Button'}</span>{b.secondaryLabel && <span className="rounded-lg border border-white/40 px-4 py-2 text-sm">{b.secondaryLabel}</span>}</div>
           </div>
           {!b.enabled && <div className="absolute inset-0 grid place-items-center bg-white/60 text-sm font-semibold text-navy-900">Banner hidden</div>}
         </div>
@@ -389,7 +389,7 @@ function ActivityTab() {
                   <td className="text-xs">{a.actorEmail ?? a.actorId}</td>
                   <td><Badge color="navy">{a.action}</Badge></td>
                   <td className="text-xs">{a.entity}/{a.entityId}</td>
-                  <td className="max-w-md truncate font-mono text-[11px]" title={JSON.stringify(a.details)}>{a.details ? JSON.stringify(a.details) : ''}</td>
+                  <td className="max-w-md truncate font-mono text-xs" title={JSON.stringify(a.details)}>{a.details ? JSON.stringify(a.details) : ''}</td>
                 </tr>
               ))}</tbody>
             </table>

@@ -42,7 +42,7 @@ export default function Checkout() {
   if (done) return (
     <div className="mx-auto max-w-2xl px-4 py-16 text-center">
       <CheckCircle2 className="mx-auto h-14 w-14 text-success" />
-      <h1 className="mt-4 text-2xl font-bold text-navy-900">Order placed</h1>
+      <h1 className="mt-4 text-[clamp(30px,3.4vw,44px)] font-bold text-navy-900">Order placed</h1>
       <p className="mt-2 text-slate-600">{done.orders.length > 1 ? `Your purchase was split into ${done.orders.length} orders, one per seller.` : 'Thank you for your order.'}</p>
       <div className="card mt-6 divide-y text-left">{done.orders.map((o) => <Link key={o.id} to={`/account/orders/${o.id}`} className="flex justify-between p-4 hover:bg-slate-50"><span className="font-semibold text-navy-900">{o.orderNumber}</span><span>{money(o.total)}</span></Link>)}</div>
       <div className="mt-4 text-left"><Notice><span className="whitespace-pre-line">{done.payment.instructions}</span></Notice></div>
@@ -55,7 +55,7 @@ export default function Checkout() {
   const online = payment === 'ESEWA' || payment === 'KHALTI';
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-8">
+    <div className="wrap py-8">
       <PageHeader title="Checkout" back="/cart" />
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">

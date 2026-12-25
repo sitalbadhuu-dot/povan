@@ -3,9 +3,12 @@ import { api, setTokenProvider } from './api';
 import { isNepalPhone } from '@shared/nepal';
 import { permissionsFor, type Permission } from '@shared/roles';
 import type { DashboardId, MyAccount } from '@shared/accounts';
+import { DEFAULT_THEME, isThemeId, type ThemeId } from '@shared/theme';
 import type { PaymentMethodCode, PlatformSettings, PublicUser } from '@shared/types';
 
 export interface PublicConfig {
+  /** The site theme a super admin chose. */
+  theme: ThemeId;
   authMode: 'local' | 'firebase';
   dataMode: 'postgres' | 'local' | 'firebase';
   /** True only in development (or a forced demo site): enables the one-click demo sign-in panel. */
@@ -44,7 +47,11 @@ interface AuthState {
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   setUser: (u: PublicUser) => void;
+  setTheme: (t: ThemeId) => void;
 }
+
+/** Shows a theme on this page. The server already sends pages with the right one; this covers development and later changes. */
+export const showTheme = (theme: unknown) => { document.documentElement.dataset.theme = isThemeId(theme) ? theme : DEFAULT_THEME; };
 
 const Ctx = createContext<AuthState | null>(null);
 
@@ -93,6 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (async () => {
       const cfg = await api.get<PublicConfig>('/auth/config').catch(() => null);
       setConfig(cfg);
+      if (cfg) showTheme(cfg.theme);
       if (cfg?.platformName) document.title = cfg.platformName;
       if (cfg?.authMode === 'firebase' && cfg.firebaseWeb) {
         const auth = await firebase(cfg.firebaseWeb);
@@ -115,6 +123,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener('ph:unauthorized', onUnauthorized);
     return () => window.removeEventListener('ph:unauthorized', onUnauthorized);
   }, [refresh]);
+
+  // A page left open picks up a new site theme when its tab is looked at again.
+  useEffect(() => {
+    const check = async () => {
+      if (document.visibilityState !== 'visible') return;
+      const cfg = await api.get<PublicConfig>('/auth/config').catch(() => null);
+      if (cfg) { setTheme(cfg.theme); }
+    };
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, []);
+  /** Applies a theme here at once, for example after a super admin saved it. */
+  const setTheme = useCallback((theme: ThemeId) => { setConfig((c) => (c && c.theme !== theme ? { ...c, theme } : c)); showTheme(theme); }, []);
 
   const login = useCallback(async (email: string, password: string) => {
     if (config?.authMode === 'firebase' && config.firebaseWeb) {
@@ -202,8 +223,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthState>(() => {
     const perms: Set<Permission> = account ? new Set(account.permissions) : permissionsFor(user?.roles ?? []);
-    return { account, accountReady, reloadAccount, rememberDashboard, user, config, ready, can: (p) => perms.has(p), login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh, setUser };
-  }, [account, accountReady, reloadAccount, rememberDashboard, user, config, ready, login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh]);
+    return { account, accountReady, reloadAccount, rememberDashboard, user, config, ready, can: (p) => perms.has(p), login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh, setUser, setTheme };
+  }, [account, accountReady, reloadAccount, rememberDashboard, user, config, ready, login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh, setTheme]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

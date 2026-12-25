@@ -10,6 +10,8 @@ import { feeOn, round2 } from '../../../shared/calc';
 import { addPlatformCommissionRule } from '../lib/finance';
 import type { AuditLog, Bid, Invoice, Notification, Order, Organization, PlatformSettings, Product, PurchaseOrder, Requirement, User, Vendor } from '../../../shared/types';
 import { canViewRequirementAsBuyer, refreshStatus } from './procurementAccess';
+import { getTheme, saveTheme } from '../lib/theme';
+import { THEME_IDS } from '../../../shared/theme';
 import { sendRows } from '../lib/exporter';
 import { ORDER_STATUSES } from '../../../shared/types';
 
@@ -101,6 +103,16 @@ r.put('/admin/settings', requirePerm('settings:manage'), ah(async (req, res) => 
   if (input.commissionPercent !== cur.commissionPercent) await addPlatformCommissionRule(input.commissionPercent, req.user!.id, 'Changed in platform settings');
   await audit(req, 'settings.update', 'settings', 'platform', { changed: Object.keys(input) });
   res.json(next);
+}));
+
+/** Site-wide colour theme: everyone sees it, only a super admin can change it. */
+r.put('/admin/theme', requireAuth, ah(async (req, res) => {
+  if (!req.user!.roles.includes('SUPER_ADMIN')) throw forbidden('Only a super admin can change the site theme.');
+  const { theme } = parse(z.object({ theme: z.enum(THEME_IDS) }), req.body);
+  const before = await getTheme();
+  await saveTheme(theme, req.user!.id, nowIso());
+  if (theme !== before) await audit(req, 'settings.theme_update', 'settings', 'theme', { before, after: theme });
+  res.json({ theme });
 }));
 
 r.get('/admin/outbox', requirePerm('settings:manage'), ah(async (_req, res) => {

@@ -2,8 +2,8 @@
 // here from the stored state and the dates, so a campaign starts and expires on time without a background job.
 import crypto from 'node:crypto';
 import { db } from '../db';
-import { badRequest, now, stamp } from './core';
-import { getSettings } from './services';
+import { badRequest, now, nowIso, stamp } from './core';
+import { DEFAULT_SETTINGS, getSettings } from './services';
 import { isPublic } from '../routes/catalog';
 import {
   bannerStatus, DEFAULT_DESIGN, DEFAULT_PROMO_SETTINGS, DEFAULT_SECTIONS, PLACEMENT_INFO, PLACEMENTS, PROMO_IMAGE_MAX_BYTES, PROMO_IMAGE_TYPES, promoStatus, SECTION_INFO,
@@ -52,6 +52,24 @@ export async function importSettingsBanners() {
   }
   await db().set('settings', { ...DEFAULT_PROMO_SETTINGS, ...cur, id: 'promotions', bannersImported: true });
   return old.length;
+}
+
+/**
+ * The homepage slideshow now opens with its own Shop and Post a requirement slides, which replace the two starter banners.
+ * Runs once and only hides starters nobody has edited; they stay in Banner Management and can be switched on again.
+ */
+export async function hideStarterBanners() {
+  const cur = await db().get<{ id: string; startersHidden?: boolean }>('settings', 'promotions');
+  if (cur?.startersHidden) return 0;
+  let changed = 0;
+  for (const b of DEFAULT_SETTINGS.banners) {
+    const doc = await db().get<HeroBanner>('homeBanners', `hb_${b.id}`);
+    if (!doc?.enabled || doc.updatedAt !== doc.createdAt || doc.title !== b.title) continue;
+    await db().update<HeroBanner>('homeBanners', doc.id, { enabled: false, updatedAt: nowIso() });
+    changed++;
+  }
+  await db().set('settings', { ...DEFAULT_PROMO_SETTINGS, ...cur, id: 'promotions', startersHidden: true });
+  return changed;
 }
 
 // ── What is live ────────────────────────────────────────

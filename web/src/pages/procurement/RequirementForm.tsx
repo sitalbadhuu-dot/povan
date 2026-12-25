@@ -231,7 +231,7 @@ export default function RequirementForm() {
           ['Preferred brand', f.preferredBrand ? `${f.preferredBrand}${f.alternativeBrandsAllowed ? ' (alternatives accepted)' : ' only'}` : 'Any'], ['Warranty', f.warrantyRequirement || '—'],
         ]} /></div>
         {multi && <table className="table-base mt-4"><thead><tr><th>Item</th><th>Qty</th><th>Specifications</th></tr></thead><tbody>{f.items.map((i, k) => <tr key={k}><td>{i.name}</td><td>{i.quantity} {i.unit}</td><td>{i.specifications}{i.preferredBrand && <div className="text-xs text-slate-500">Preferred: {i.preferredBrand}</div>}</td></tr>)}</tbody></table>}
-        {f.specifications.some((s) => s.key) && <table className="table-base mt-4"><tbody>{f.specifications.filter((s) => s.key).map((s, k) => <tr key={k}><th className="w-1/3 !normal-case">{s.key}</th><td>{s.value}</td></tr>)}</tbody></table>}
+        {f.specifications.some((s) => s.key) && <table className="table-base mt-4"><tbody>{f.specifications.filter((s) => s.key).map((s, k) => <tr key={k}><th className="w-1/3">{s.key}</th><td>{s.value}</td></tr>)}</tbody></table>}
         {f.minimumSpecifications && <p className="mt-3 text-sm"><b>Minimum specifications:</b> {f.minimumSpecifications}</p>}
       </Modal>
     </div>

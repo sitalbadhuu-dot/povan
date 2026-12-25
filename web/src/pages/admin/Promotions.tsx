@@ -77,7 +77,7 @@ function usePromoActions(reload: () => void) {
         {p.state === 'APPROVED' && p.status !== 'EXPIRED' && <Button size="sm" variant="secondary" busy={act.busy} onClick={() => post(p, 'pause', 'Advertisement paused')}>Pause</Button>}
         {p.state === 'PAUSED' && p.status !== 'EXPIRED' && <Button size="sm" variant="secondary" busy={act.busy} onClick={() => post(p, 'resume', 'Advertisement resumed')}>Resume</Button>}
         <Link to={`/admin/promotions/${p.id}`} className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50">Edit</Link>
-        <Button size="sm" variant="ghost" className="text-accent-700" onClick={async () => { if (await confirm({ title: 'Remove this advertisement?', body: `“${p.title}” stops showing at once. Its history and numbers are kept if it was ever submitted or approved.`, confirmLabel: 'Remove', danger: true })) run(() => api.delete(`/admin/promotions/${p.id}`), 'Advertisement removed'); }}>Remove</Button>
+        <Button size="sm" variant="ghost" className="text-rose-700" onClick={async () => { if (await confirm({ title: 'Remove this advertisement?', body: `“${p.title}” stops showing at once. Its history and numbers are kept if it was ever submitted or approved.`, confirmLabel: 'Remove', danger: true })) run(() => api.delete(`/admin/promotions/${p.id}`), 'Advertisement removed'); }}>Remove</Button>
       </div>
     );
   };
@@ -218,7 +218,7 @@ export function PromoSettingsPage() {
         <p className="mt-3 text-xs text-slate-600">Online payment is not connected for advertising. The cost is each placement's daily rate × days (a rate of 0 is free and needs no payment), sellers pay outside the system, and staff record the payment after it arrives.</p>
         <div className="mt-4 space-y-3"><ErrorBox message={act.error} /><Button busy={act.busy} onClick={async () => { if (await act.run(() => api.put('/admin/promo-settings', s))) { toast('Settings saved'); reload(); } }}>Save settings</Button></div>
       </Card>
-      <h2 className="mt-8 mb-3 text-lg font-bold text-navy-900">Placements</h2>
+      <h2 className="mt-8 mb-3 text-[26px] font-bold text-navy-900">Placements</h2>
       <div className="space-y-3">{data.placements.map((p) => <PlacementRow key={p.id} value={p} rates={s.paymentRequired} />)}</div>
     </div>
   );

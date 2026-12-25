@@ -7,6 +7,7 @@ import { db } from '../db';
 import { publicUser, requireAuth, signToken } from '../auth/auth';
 import { ah, badRequest, conflict, HttpError, newId, now, nowIso, parse, stamp } from '../lib/core';
 import { audit, getSettings, sendSystemEmail } from '../lib/services';
+import { getTheme } from '../lib/theme';
 import { addressSchema, loginSchema, profileSchema, registerSchema } from '../../../shared/schemas';
 import type { Address, User } from '../../../shared/types';
 import type { Role } from '../../../shared/roles';
@@ -31,8 +32,9 @@ async function consumeToken(token: string, purpose: 'VERIFY' | 'RESET') {
 
 /** Public runtime config for the web app (no secrets). */
 r.get('/config', ah(async (_req, res) => {
-  const s = await getSettings();
+  const [s, theme] = await Promise.all([getSettings(), getTheme()]);
   res.json({
+    theme,
     authMode: config.authMode,
     dataMode: config.dataMode,
     // One-click demo sign-in is offered only where demo data may exist: development, or an explicitly forced demo site.

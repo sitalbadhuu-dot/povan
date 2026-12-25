@@ -15,7 +15,7 @@ export default function BulkDeals() {
   const { data, loading, error, reload } = useApi<Paginated<Product & { vendorName: string }> & { enabled: boolean }>(`/bulk-deals${qs({ ...f, page, pageSize: 12 })}`);
   const set = (p: Partial<typeof f>) => { setF({ ...f, ...p }); setPage(1); };
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-8">
+    <div className="wrap py-8">
       <PageHeader title="Bulk deals" subtitle="Wholesale prices from approved sellers. Take the price or make an offer. To let sellers compete for your own list, post a requirement instead." />
       {data?.enabled === false ? <Empty title="Bulk deals are not available right now"><Link to="/shop" className="text-brand-700">Browse the shop</Link></Empty> : <>
         <div className="mb-6 flex flex-wrap gap-3">
@@ -24,13 +24,13 @@ export default function BulkDeals() {
         </div>
         <ErrorBox message={error} onRetry={reload} />
         {loading && !data ? <Spinner /> : !data?.items.length ? <Empty title="No bulk deals right now">Need a large quantity? <Link to="/procurement/new" className="font-semibold text-brand-700">Post a purchase requirement</Link>.</Empty> : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{data.items.map((p) => (
-            <Link key={p.id} to={`/product/${p.slug}`} className="card flex flex-col overflow-hidden hover:border-brand-500">
-              <ProductImage product={p} className="h-36 w-full" />
-              <div className="flex flex-1 flex-col gap-1 p-3 text-sm">
-                <p className="line-clamp-2 font-semibold text-navy-900">{p.name}</p>
+          <div className="grid grid-cols-2 gap-x-[22px] gap-y-[34px] md:grid-cols-3 xl:grid-cols-4">{data.items.map((p) => (
+            <Link key={p.id} to={`/product/${p.slug}`} className="group flex flex-col">
+              <ProductImage product={p} className="aspect-[4/3.2] w-full rounded-[14px]" />
+              <div className="flex flex-1 flex-col gap-0.5 pt-3 text-sm">
+                <p className="line-clamp-2 text-[17px] leading-snug font-semibold text-navy-900 group-hover:text-brand-700">{p.name}</p>
                 <p className="text-xs text-slate-500">{p.vendorName}</p>
-                <p className="mt-auto pt-2 font-bold text-navy-900">{money(p.bulkDeal!.unitPrice)} <span className="text-xs font-normal text-slate-500">per {p.unit}</span></p>
+                <p className="num mt-auto pt-2 text-[22px] font-bold text-navy-900">{money(p.bulkDeal!.unitPrice)} <span className="font-sans text-sm font-normal text-slate-500">per {p.unit}</span></p>
                 <p className="text-xs text-slate-600">From {p.bulkDeal!.minQty} {p.unit}{p.bulkDeal!.unitPrice < p.price ? ` · normally ${money(p.price)}` : ''}</p>
                 {p.bulkDeal!.negotiable && <span><Badge color="blue">Open to offers</Badge></span>}
               </div>

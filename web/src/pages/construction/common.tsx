@@ -216,7 +216,7 @@ export function Messages({ requirementId, vendorId, canPost }: { requirementId: 
         <ul className="max-h-72 space-y-2 overflow-y-auto">
           {data.map((m) => (
             <li key={m.id} className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${m.mine ? 'ml-auto bg-brand-50' : 'bg-slate-100'}`}>
-              <p className="text-[11px] text-slate-500">{m.fromRole === 'CUSTOMER' ? 'Customer' : 'Vendor'} · {dateTime(m.createdAt)}</p>
+              <p className="text-xs text-slate-500">{m.fromRole === 'CUSTOMER' ? 'Customer' : 'Vendor'} · {dateTime(m.createdAt)}</p>
               <p className="whitespace-pre-line">{m.body}</p>
             </li>
           ))}

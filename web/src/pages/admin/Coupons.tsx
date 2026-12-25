@@ -68,7 +68,7 @@ export function CouponManager() {
       {loading && !data ? <Spinner /> : !data?.length ? (!error && <Empty title="No coupons yet" />) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
-            <thead><tr className="border-b text-xs uppercase text-slate-500"><th className="py-2 pr-3">Code</th><th className="pr-3">Discount</th><th className="pr-3">Rules</th><th className="pr-3">Validity</th><th className="pr-3">Used</th><th className="pr-3">Status</th><th className="text-right">Actions</th></tr></thead>
+            <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">Code</th><th className="pr-3">Discount</th><th className="pr-3">Rules</th><th className="pr-3">Validity</th><th className="pr-3">Used</th><th className="pr-3">Status</th><th className="text-right">Actions</th></tr></thead>
             <tbody className="divide-y">
               {data.map((c) => (
                 <tr key={c.id} className={c.archivedAt ? 'text-slate-500' : ''}>
