@@ -117,7 +117,7 @@ export const card = (m: Market, p: Product): CardProduct => ({
 export function publicSupplier(m: Market, v: Vendor): PublicSupplier {
   return {
     id: v.id, name: v.businessName, slug: v.slug, location: [v.district, v.province].filter(Boolean).join(', ') || v.address, category: m.categories.find((c) => v.categories.includes(c.id))?.name ?? '',
-    description: v.description ?? '', verified: v.status === 'VERIFIED', rating: v.rating, logoUrl: imageUrl(v.logoFileId),
+    description: v.description ?? '', verified: v.status === 'VERIFIED', rating: v.rating, reviews: v.ratingCount, logoUrl: imageUrl(v.logoFileId),
   };
 }
 export function publicPromo(m: Market, p: Promotion): PublicPromo {

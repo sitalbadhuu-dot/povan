@@ -10,7 +10,7 @@ import { db } from '../db';
 import { can, requirePerm } from '../auth/auth';
 import { ah, badRequest, conflict, forbidden, newId, notFound, now, nowIso, parse, sameData, stamp } from '../lib/core';
 import { audit, notify, usersWithRole } from '../lib/services';
-import { assertImages, buildHome, card, layout, livePromos, loadMarket, nepalDay, placementConfigs, promoSettings, publicPromo, recordEvent, sellable, subjectOk, type Market, type PromoStat } from '../lib/promotions';
+import { assertImages, buildHome, card, layout, livePromos, loadMarket, nepalDay, placementConfigs, promoSettings, publicPromo, publicSupplier, recordEvent, sellable, subjectOk, type Market, type PromoStat } from '../lib/promotions';
 import {
   bannerSchema, bannerStatus, ctr, daysBetween, DEFAULT_SECTIONS, layoutSchema, PLACEMENT_INFO, PLACEMENTS, placementSchema, promoSchema, promoSettingsSchema, promoStatus, SECTION_INFO, sectionSchema,
   type HeroBanner, type HomeLayout, type HomeSection, type Placement, type PromoCounts, type PromoInput, type Promotion, type PromotionView,
@@ -37,6 +37,13 @@ r.get('/home/products', ah(async (req, res) => {
     : [...m.products.values()].filter((p) => sellable(m, p) && p.stock > 0 && p.images.length > 0).sort((a, b) => b.soldCount - a.soldCount).slice(0, 3);
   res.setHeader('Cache-Control', 'no-store');
   res.json(list.map((p) => card(m, p)));
+}));
+
+/** The best rated verified suppliers, for the slide about buying in bulk. */
+r.get('/home/suppliers', ah(async (_req, res) => {
+  const m = await loadMarket();
+  const best = [...m.vendors.values()].filter((v) => v.status === 'VERIFIED' && v.ratingCount > 0).sort((a, b) => b.rating - a.rating || b.ratingCount - a.ratingCount);
+  res.json(best.slice(0, 4).map((v) => publicSupplier(m, v)));
 }));
 
 r.get('/promotions/live', ah(async (req, res) => {

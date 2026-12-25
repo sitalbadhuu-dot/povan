@@ -62,7 +62,7 @@ export function WaitingForApproval() {
             <Step state={user.emailVerified ? 'done' : 'todo'} title={user.emailVerified ? 'Email verified' : 'Verify your email'}>
               {!user.emailVerified && (link === null
                 ? <>Open the link we emailed you. <button className="font-semibold text-brand-700 underline" disabled={act.busy} onClick={async () => { const r = await act.run(resendVerification); if (r) setLink(r.devVerificationLink ?? ''); }}>Send it again</button></>
-                : link ? <>No email service is connected. <a className="font-semibold text-brand-700 underline" href={link}>Open verification link</a></> : 'A new link is on its way.')}
+                : link ? <>No email service is connected. <a className="font-semibold text-brand-700 underline" href={link}>Open verification link</a></> : config?.emailReady ? 'A new link is on its way.' : 'Email is not set up on this site yet. An admin can approve you without it.')}
             </Step>
           )}
           <Step state={refused ? 'no' : 'wait'} title={refused ? 'Not approved' : 'Waiting for approval'} last>

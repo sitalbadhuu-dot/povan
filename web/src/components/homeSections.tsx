@@ -1,15 +1,15 @@
 // Renders the homepage from the layout an admin published. The section builder uses the same component for its preview.
 import { useContext, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, FileCheck2, FileText, Lock, MapPin, Pause, Play, Scale, TrendingUp, Truck, Users } from 'lucide-react';
+import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, FileCheck2, FileText, Lock, MapPin, Pause, Play, Scale, Star, TrendingUp, Truck, Users } from 'lucide-react';
 import { useApi } from '../lib/hooks';
 import { useAuth } from '../lib/auth';
 import { money } from '../lib/format';
 import { finalPrice, ProductCard, recentlyViewedIds, Stars } from './product';
 import { categoryIcon } from './categoryIcons';
-import { CompanyStrip, Creative, Items, PreviewContext, PromoGroup, SmartLink, SponsoredTag, SponsoredProducts, SupplierCard, Tracked, TrackedHero, TrackedSupplier, useRotation } from './promo';
+import { CompanyLogo, CompanyStrip, Creative, Items, PreviewContext, PromoGroup, SmartLink, SponsoredTag, SponsoredProducts, SupplierCard, Tracked, TrackedHero, TrackedSupplier, useRotation } from './promo';
 import { Badge, cx } from './ui';
-import { isDark, type HomeView, type PublicBanner, type PublicPromo, type PublicSection, type Template } from '@shared/promotions';
+import { isDark, type HomeView, type PublicBanner, type PublicPromo, type PublicSection, type PublicSupplier, type Template } from '@shared/promotions';
 import type { CardProduct } from '@shared/types';
 
 type P = CardProduct;
@@ -43,8 +43,15 @@ function ShopSlide() {
     </PhotoSlide>
   );
 }
-/** The second slide: reverse bidding. */
+/** Five stars, filled as far as the rating goes. */
+function StarRow({ value }: { value: number }) {
+  const five = (cls: string) => [0, 1, 2, 3, 4].map((i) => <Star key={i} className={cx('h-4 w-4 shrink-0', cls)} />);
+  return <span className="relative inline-flex" aria-hidden><span className="flex">{five('fill-slate-200 text-slate-200')}</span><span className="absolute inset-y-0 left-0 flex overflow-hidden" style={{ width: `${value * 20}%` }}>{five('fill-[#e9a23b] text-[#e9a23b]')}</span></span>;
+}
+/** The second slide: suppliers who are ready to quote for bulk orders. */
 function RequirementSlide() {
+  const { data, loading } = useApi<PublicSupplier[]>('/home/suppliers', { remember: true });
+  const list = data ?? [];
   return (
     <PhotoSlide src="/img/hero-requirement.webp">
       <div>
@@ -52,13 +59,28 @@ function RequirementSlide() {
         <p className="hero-lead">Post one requirement. Verified suppliers send sealed quotations, and you choose the best one.</p>
         <div className="flex flex-wrap gap-3"><Link to="/procurement/new" className="btn btn-red btn-big">Post a requirement</Link><Link to="/how-it-works" className="btn btn-glass btn-big">How it works</Link></div>
       </div>
-      <div className="mt-9 w-full max-w-[440px] self-center rounded-2xl bg-white p-5 text-ink shadow-2xl min-[1101px]:mt-0 min-[1101px]:justify-self-end sm:p-7">
-        <p className="flex items-center justify-between gap-3 text-sm text-muted">Your requirement<span className="rounded-[7px] bg-brand-50 px-2.5 py-0.5 font-semibold text-brand-700">Example</span></p>
-        <p className="mt-1 font-head text-2xl leading-tight font-bold text-navy-900">10 office laptops</p>
-        <p className="text-muted">Kathmandu, needed in 14 days</p>
-        <ul className="mt-4">{['Supplier A', 'Supplier B', 'Supplier C'].map((s) => <li key={s} className="flex items-center justify-between gap-3 border-t py-3 max-md:last:hidden"><b className="font-semibold text-navy-900">{s}</b><span className="flex items-center gap-2 text-muted"><Lock className="h-4 w-4" />Sealed quotation</span></li>)}</ul>
-        <p className="border-t pt-3 text-sm text-muted max-md:hidden">Prices open together when bidding closes.</p>
-      </div>
+      {(loading || list.length > 1) && (
+        <div className="mt-9 w-full max-w-[520px] min-w-0 self-center min-[1101px]:mt-0 min-[1101px]:justify-self-end">
+          <p className="mb-3 flex w-fit items-center gap-2 rounded-full bg-navy-950/75 px-3.5 py-1.5 font-semibold"><BadgeCheck className="h-5 w-5" />Verified suppliers, ready for your bulk order</p>
+          <ul className="space-y-2.5">
+            {loading ? [0, 1, 2, 3].map((i) => <li key={i} className="bone bone-dark h-[76px] !rounded-[14px] max-md:last:hidden" />) : list.map((v) => (
+              <li key={v.id} className="max-md:nth-4:hidden">
+                <Link to={`/store/${v.slug}`} className="flex min-h-[76px] items-center gap-3.5 rounded-[14px] bg-white px-4 py-3 text-ink shadow-xl transition hover:-translate-y-0.5">
+                  <CompanyLogo src={v.logoUrl} name={v.name} className="h-12 w-12" />
+                  <span className="min-w-0 flex-1 leading-snug">
+                    <span className="flex items-center gap-1.5"><b className="truncate text-[17px] font-semibold text-navy-900">{v.name}</b><BadgeCheck className="h-[18px] w-[18px] shrink-0 fill-brand-600 text-white" aria-label="Verified" /></span>
+                    <span className="block truncate text-sm text-muted">{[v.category, v.location.split(',')[0]].filter(Boolean).join(' · ')}</span>
+                  </span>
+                  <span className="shrink-0 text-right leading-snug">
+                    <span className="flex items-center justify-end gap-1.5"><span className="max-sm:hidden"><StarRow value={v.rating} /></span><Star className="h-4 w-4 fill-[#e9a23b] text-[#e9a23b] sm:hidden" aria-hidden /><b className="num font-bold text-navy-900">{v.rating.toFixed(1)}</b></span>
+                    <span className="block text-sm text-muted">{v.reviews} reviews</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </PhotoSlide>
   );
 }

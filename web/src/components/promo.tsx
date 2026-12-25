@@ -154,7 +154,7 @@ export function SponsoredProductCard({ p }: { p: PublicPromo }) {
   );
 }
 
-const Logo = ({ src, name, className }: { src: string; name: string; className: string }) => src
+export const CompanyLogo = ({ src, name, className }: { src: string; name: string; className: string }) => src
   ? <img src={src} alt={`${name} logo`} loading="lazy" className={cx('shrink-0 rounded-lg border border-slate-200 bg-white object-contain p-1', className)} />
   : <span aria-hidden className={cx('grid shrink-0 place-items-center rounded-lg bg-navy-900 text-lg font-bold text-white', className)}>{name.slice(0, 1).toUpperCase()}</span>;
 
@@ -164,7 +164,7 @@ export function SupplierCard({ v, promo }: { v: PublicSupplier; promo?: PublicPr
   return (
     <div className={cx('card flex h-full flex-col gap-3 p-4', promo && '!bg-slate-50')}>
       <div className="flex items-start gap-3">
-        <Logo src={promo?.logoUrl || v.logoUrl} name={v.name} className="h-12 w-12" />
+        <CompanyLogo src={promo?.logoUrl || v.logoUrl} name={v.name} className="h-12 w-12" />
         <div className="min-w-0 flex-1">
           <p className="font-head text-xl leading-tight font-semibold break-words text-navy-900">{v.name}</p>
           <p className="flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
@@ -191,7 +191,7 @@ export function CompanyStrip({ items, placement }: { items: PublicPromo[]; place
       {items.map((p) => (
         <Tracked key={p.id} promo={p} placement={placement} className="w-[calc(50%-0.375rem)] sm:w-44">
           <SmartLink to={p.linkUrl} sponsored className="card flex h-full flex-col items-center gap-2 p-4 text-center hover:border-brand-500 hover:shadow-md">
-            <Logo src={p.logoUrl} name={p.advertiserName} className="h-14 w-24" />
+            <CompanyLogo src={p.logoUrl} name={p.advertiserName} className="h-14 w-24" />
             <span className="text-sm font-semibold break-words text-navy-900">{p.advertiserName}</span>
             <SponsoredTag label={p.label} />
           </SmartLink>

@@ -148,7 +148,7 @@
 
   /* Homepage slideshow: a photo, a shade in the theme colour, then the text. */
   .hero { position: relative; display: grid; overflow: hidden; background: var(--deep); color: #fff; }
-  .hero-photo { position: relative; display: grid; height: 100%; --hero-ink: #fff; --hero-soft: #eef3f7; }
+  .hero-photo { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; --hero-ink: #fff; --hero-soft: #eef3f7; }
   .hero-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .hero-photo::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--deep) 92%, transparent), color-mix(in srgb, var(--deep) 68%, transparent) 50%, color-mix(in srgb, var(--deep) 22%, transparent)); }
   .hero-top { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / 1.35fr 1fr; gap: 12px; aspect-ratio: 1.5; }

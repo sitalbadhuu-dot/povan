@@ -3,7 +3,7 @@ import { closeStore, db, initStore } from './db';
 import { createApp } from './app';
 import { seedDemo } from './seed/seed';
 import { refreshStatus } from './routes/procurementAccess';
-import { addStandardCategories, ensureSuperAdmin } from './lib/bootstrap';
+import { addStandardCategories, closeDemoAccounts, ensureSuperAdmin } from './lib/bootstrap';
 import { migrate } from './lib/migrate';
 import { drainOutbox, smtpConfigured } from './lib/mailer';
 import { sweepOnlinePayments } from './lib/orderPayments';
@@ -14,17 +14,20 @@ import type { Requirement } from '../../shared/types';
 
 async function main() {
   await initStore();
+  let seeded = false;
   if (config.autoSeed && (await db().count('users')) === 0) {
     if (config.isProd && !config.allowDemoInProduction) {
       console.warn('AUTO_SEED ignored in production: demo accounts use a published password. Create an admin with `npm run create-admin` instead.');
     } else {
       console.log('Empty database: loading demonstration data…');
       await seedDemo();
+      seeded = true;
     }
   }
   if ((await db().count('categories')) === 0) console.log(`Added ${await addStandardCategories()} standard categories.`);
   const owner = await ensureSuperAdmin();
   if (owner === 'created' || owner === 'promoted') console.log(`Super Admin ${owner} from SUPERADMIN_EMAIL.`);
+  if (seeded && owner !== 'skipped') await closeDemoAccounts();
   await migrate();
   const app = createApp();
   const server = app.listen(config.port, () => {

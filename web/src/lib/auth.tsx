@@ -16,7 +16,7 @@ export interface PublicConfig {
   membersOnly?: boolean;
   dataMode: 'postgres' | 'local' | 'firebase';
   /** True only in development (or a forced demo site): enables the one-click demo sign-in panel. */
-  demoLogin?: boolean;
+  emailReady?: boolean;
   platformName: string;
   tagline: string;
   currency: string;

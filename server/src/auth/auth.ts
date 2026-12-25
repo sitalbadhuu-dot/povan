@@ -99,7 +99,7 @@ const NOT_ALLOWED: Record<Exclude<User['status'], 'ACTIVE'>, string> = {
 const OPEN_PATHS = /^\/(health$|auth\/(config|register|login|verify-email|resend-verification|forgot-password|reset-password|me|logout-all)$)/;
 
 /** What the public homepage needs. Everything here is read by people without an account, so it may only send what a shop window shows. */
-const VISITOR_PATHS = /^\/(home|home\/products|categories|promotions\/live|campaigns\/active)$/;
+const VISITOR_PATHS = /^\/(home|home\/(products|suppliers)|categories|promotions\/live|campaigns\/active)$/;
 
 /** Runs before every API route, so a new route is closed to people who are not approved unless it is listed above. */
 export function membersGate(req: Request, _res: Response, next: NextFunction) {

@@ -153,7 +153,7 @@ export const ctr = (c: PromoCounts) => (c.impressions ? Math.round((c.clicks / c
 export const daysBetween = (a: string, b: string) => Math.max(1, Math.ceil((Date.parse(b) - Date.parse(a)) / 86_400_000));
 export type PromotionView = Promotion & { status: PromoStatus; stats: PromoCounts & { ctr: number }; subject?: string };
 
-export interface PublicSupplier { id: string; name: string; slug: string; location: string; category: string; description: string; verified: boolean; rating: number; logoUrl: string }
+export interface PublicSupplier { id: string; name: string; slug: string; location: string; category: string; description: string; verified: boolean; rating: number; reviews?: number; logoUrl: string }
 /** What visitors receive. Contact details, budget, notes and payment never leave the admin and seller screens. */
 export interface PublicPromo {
   id: string; type: PromoType; label: string; advertiserName: string; title: string; description: string;

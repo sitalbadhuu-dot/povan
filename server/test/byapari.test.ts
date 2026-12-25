@@ -9,7 +9,6 @@ import { addressSchema, registerSchema } from '../../shared/schemas';
 import { isNepalPhone, districtsOf, provinceOfDistrict } from '../../shared/nepal';
 import { esewaSignedFields, gatewayConfigured, verifyEsewa } from '../src/lib/payments';
 import { tierUnitPrice } from '../../shared/calc';
-import { config } from '../src/config';
 import type { Product } from '../../shared/types';
 
 beforeEach(async () => {
@@ -129,19 +128,6 @@ describe('procurement: multi-line RFQ, shortlist and negotiation', () => {
     const offer = await api('vendor_everest').post('/api/requirements/rq_office_kit/my-bid/negotiated-offer', { unitPrices: { item1: 15500 } });
     expect(offer.status).toBe(200);
     expect((await api('vendor_everest').post('/api/requirements/rq_office_kit/my-bid/negotiated-offer', { unitPrices: { item1: 15000 } })).status).toBe(409);
-  });
-});
-
-describe('demo sign-in exposure', () => {
-  it('offers demo sign-in in development but never on a production server', async () => {
-    expect((await request(app).get('/api/auth/config')).body.demoLogin).toBe(true);
-    const cfg = config as { isProd: boolean };
-    cfg.isProd = true;
-    try {
-      expect((await request(app).get('/api/auth/config')).body.demoLogin).toBe(false);
-    } finally {
-      cfg.isProd = false;
-    }
   });
 });
 

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import { config } from '../config';
 import { closeStore, initStore } from '../db';
 import { PostgresStore } from '../db/postgresStore';
-import { ensureSuperAdmin } from '../lib/bootstrap';
+import { closeDemoAccounts, ensureSuperAdmin } from '../lib/bootstrap';
 import { seedDemo, DEMO_PASSWORD } from './seed';
 
 if (config.isProd && !config.allowDemoInProduction) {
@@ -18,7 +18,8 @@ if (config.dataMode === 'local' && fs.existsSync(config.dataFile)) fs.rmSync(con
 const store = await initStore();
 if (store instanceof PostgresStore) await store.reset();
 await seedDemo();
-await ensureSuperAdmin();
+const owner = await ensureSuperAdmin();
+if (owner !== 'skipped') await closeDemoAccounts();
 await closeStore();
-console.log(`Demo data loaded. Sign in with e.g. procurement@byapari.test / ${DEMO_PASSWORD}`);
+console.log(owner === 'skipped' ? `Demo data loaded. Sign in with e.g. procurement@byapari.test / ${DEMO_PASSWORD}` : 'Demo data loaded. Sign in with your Super Admin account; the demo accounts are suspended (Users & roles).');
 process.exit(0);

@@ -7,6 +7,7 @@ import { db } from '../db';
 import { announceSignUp, publicUser, requireAuth, requireSession, signToken } from '../auth/auth';
 import { ah, badRequest, conflict, HttpError, newId, now, nowIso, parse, stamp } from '../lib/core';
 import { audit, getSettings, sendSystemEmail } from '../lib/services';
+import { smtpConfigured } from '../lib/mailer';
 import { getTheme } from '../lib/theme';
 import { addressSchema, loginSchema, profileSchema, registerSchema } from '../../../shared/schemas';
 import { MAX_SAVED, type Address, type Product, type User } from '../../../shared/types';
@@ -30,6 +31,13 @@ async function consumeToken(token: string, purpose: 'VERIFY' | 'RESET') {
   return t.userId;
 }
 
+/** On a developer's computer without an email service, the page shows the link that would have been emailed. */
+const showLinks = () => !config.isProd && !smtpConfigured();
+const sendVerification = (user: User, link: string) => sendSystemEmail(user.email, {
+  subject: 'Verify your email', minutes: 48 * 60, body: `Hello ${user.name},\n\nThank you for signing up. Please confirm that this is your email address. The link works for 48 hours.`,
+  button: { label: 'Verify my email', url: link }, note: 'If you did not create this account, you can ignore this email.',
+});
+
 /** Public runtime config for the web app (no secrets). */
 r.get('/config', ah(async (_req, res) => {
   const [s, theme] = await Promise.all([getSettings(), getTheme()]);
@@ -38,8 +46,8 @@ r.get('/config', ah(async (_req, res) => {
     authMode: config.authMode,
     membersOnly: config.membersOnly,
     dataMode: config.dataMode,
-    // One-click demo sign-in is offered only where demo data may exist: development, or an explicitly forced demo site.
-    demoLogin: config.authMode === 'local' && (!config.isProd || config.allowDemoInProduction),
+    /** Whether links for passwords and verification can really be emailed. */
+    emailReady: config.authMode === 'firebase' || smtpConfigured(),
     platformName: s.platformName,
     tagline: s.tagline,
     currency: s.currency,
@@ -67,10 +75,10 @@ r.post('/register', authLimiter, ah(async (req, res) => {
   await db().set('users', user);
   const token = await issueToken(user.id, 'VERIFY', 48 * 3600 * 1000);
   const link = `${config.appUrl}/verify-email?token=${token}`;
-  await sendSystemEmail(user.email, 'Verify your email', `Open this link to verify your account: ${link}`);
+  await sendVerification(user, link);
   await audit({ ...req, user } as never, 'user.register', 'users', user.id, { accountType: input.accountType });
   await announceSignUp(user);
-  res.status(201).json({ token: signToken(user), user: publicUser(user), ...(config.isProd ? {} : { devVerificationLink: link }) });
+  res.status(201).json({ token: signToken(user), user: publicUser(user), ...(showLinks() ? { devVerificationLink: link } : {}) });
 }));
 
 r.post('/login', authLimiter, ah(async (req, res) => {
@@ -113,7 +121,10 @@ async function recordFailedLogin(req: Parameters<typeof audit>[0], user: User, t
   const lockedUntil = new Date(t + LOCK_MINUTES * 60_000).toISOString();
   await db().update('users', user.id, { failedLoginCount: 0, lockedUntil });
   await audit({ ...req, user } as never, 'user.login_locked', 'users', user.id, { minutes: LOCK_MINUTES });
-  await sendSystemEmail(user.email, 'Sign-in paused after incorrect passwords', `Someone entered the wrong password for your Byapari account ${LOCK_AFTER} times. Sign-in is paused for ${LOCK_MINUTES} minutes. If this was not you, reset your password: ${config.appUrl}/forgot-password`);
+  await sendSystemEmail(user.email, {
+    subject: 'Sign-in paused after incorrect passwords', body: `Hello ${user.name},\n\nSomeone entered the wrong password for your Byapari account ${LOCK_AFTER} times. Sign-in is paused for ${LOCK_MINUTES} minutes.`,
+    button: { label: 'Reset your password', url: `${config.appUrl}/forgot-password` }, note: 'If this was you, wait and try again. If it was not, choose a new password.',
+  });
   throw lockedError(lockedUntil, t);
 }
 
@@ -127,8 +138,8 @@ r.post('/verify-email', ah(async (req, res) => {
 r.post('/resend-verification', requireSession, authLimiter, ah(async (req, res) => {
   const token = await issueToken(req.user!.id, 'VERIFY', 48 * 3600 * 1000);
   const link = `${config.appUrl}/verify-email?token=${token}`;
-  await sendSystemEmail(req.user!.email, 'Verify your email', `Open this link to verify your account: ${link}`);
-  res.json({ ok: true, ...(config.isProd ? {} : { devVerificationLink: link }) });
+  await sendVerification(req.user!, link);
+  res.json({ ok: true, ...(showLinks() ? { devVerificationLink: link } : {}) });
 }));
 
 r.post('/forgot-password', authLimiter, ah(async (req, res) => {
@@ -138,10 +149,15 @@ r.post('/forgot-password', authLimiter, ah(async (req, res) => {
   if (user && user.authProvider === 'local') {
     const token = await issueToken(user.id, 'RESET', 3600 * 1000);
     devResetLink = `${config.appUrl}/reset-password?token=${token}`;
-    await sendSystemEmail(user.email, 'Reset your password', `Open this link within 1 hour to choose a new password: ${devResetLink}`);
+    await sendSystemEmail(user.email, {
+      subject: 'Reset your password', minutes: 60,
+      body: `Hello ${user.name},\n\nWe received a request to choose a new password for your account. Use the button below within 1 hour. It works once.`,
+      button: { label: 'Choose a new password', url: devResetLink },
+      note: 'Did you not ask for this? You can ignore this email. Your password stays the same.',
+    });
   }
   // Same response whether or not the account exists (prevents account enumeration).
-  res.json({ ok: true, ...(config.isProd || !devResetLink ? {} : { devResetLink }) });
+  res.json({ ok: true, ...(devResetLink && showLinks() ? { devResetLink } : {}) });
 }));
 
 r.post('/reset-password', authLimiter, ah(async (req, res) => {

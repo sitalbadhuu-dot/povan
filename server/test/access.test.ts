@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { api, app, freshDb, loginAll, store } from './helpers';
 import { config } from '../src/config';
 import { userForFirebase } from '../src/auth/auth';
-import type { HomeView } from '../../shared/promotions';
+import type { HomeView, PublicSupplier } from '../../shared/promotions';
 import type { CardProduct, Notification, Product, User } from '../../shared/types';
 
 beforeEach(async () => { await freshDb(); config.membersOnly = true; });
@@ -89,7 +89,7 @@ describe('members-only site', () => {
   it('shows visitors only the homepage and what the sign-in pages need', async () => {
     for (const url of ['/api/products', '/api/products?ids=p_dllat5450', '/api/products/p_dllat5450', '/api/brands', '/api/cart', '/api/features', '/api/construction/nav', '/api/public/requirements', '/api/stores/technova', '/api/bulk-deals', '/api/search/suggest?q=lap', '/api/auth/me']) expect((await request(app).get(url)).status, url).toBe(401);
     for (const url of ['/api/cart/items', '/api/auth/me/wishlist', '/api/auth/me/wishlist/p_dllat5450', '/api/home', '/api/categories']) expect((await request(app).post(url).send({ ids: [] })).status, url).toBe(401);
-    for (const url of ['/api/health', '/api/home', '/api/home/products', '/api/categories', '/api/promotions/live?placement=FOOTER', '/api/campaigns/active']) expect((await request(app).get(url)).status, url).toBe(200);
+    for (const url of ['/api/health', '/api/home', '/api/home/products', '/api/home/suppliers', '/api/categories', '/api/promotions/live?placement=FOOTER', '/api/campaigns/active']) expect((await request(app).get(url)).status, url).toBe(200);
     expect((await request(app).get('/api/auth/config')).body.membersOnly).toBe(true);
     // Uploaded pictures are loaded without a sign-in; anything private stays hidden.
     expect((await request(app).get('/api/files/none')).status).toBe(404);
@@ -104,6 +104,10 @@ describe('members-only site', () => {
     expect(shown.length).toBeGreaterThan(0);
     expect(top).toHaveLength(3);
     for (const p of [...shown, ...top]) expect(Object.keys(p).filter((k) => !CARD.includes(k))).toEqual([]);
+    const suppliers = (await request(app).get('/api/home/suppliers')).body as PublicSupplier[];
+    expect(suppliers.map((s) => s.name)).toContain('Everest Office Supplies');
+    expect(suppliers.map((s) => s.name)).not.toContain('Annapurna Electronics'); // not verified yet
+    for (const s of suppliers) expect(Object.keys(s).filter((k) => !['id', 'name', 'slug', 'location', 'category', 'description', 'verified', 'rating', 'reviews', 'logoUrl'].includes(k))).toEqual([]);
     // A product that is not on sale cannot be looked up by its id either.
     await store.update<Product>('products', top[1].id, { status: 'PENDING_REVIEW' });
     const saved = (await request(app).get(`/api/home/products?ids=${top[0].id},${top[1].id},nothing`)).body as CardProduct[];
