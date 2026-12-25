@@ -3,8 +3,8 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../db';
 import { can, isAdmin, publicUser, requireAuth, requirePerm } from '../auth/auth';
-import { ah, badRequest, forbidden, notFound, nowIso, paginate, parse } from '../lib/core';
-import { audit, getSettings, notify, DEFAULT_SETTINGS } from '../lib/services';
+import { ah, badRequest, conflict, forbidden, notFound, nowIso, paginate, parse } from '../lib/core';
+import { audit, getSettings, notify, sendSystemEmail, DEFAULT_SETTINGS } from '../lib/services';
 import { roleAssignSchema, weightsSchema } from '../../../shared/schemas';
 import { feeOn, round2 } from '../../../shared/calc';
 import { addPlatformCommissionRule } from '../lib/finance';
@@ -13,7 +13,8 @@ import { canViewRequirementAsBuyer, refreshStatus } from './procurementAccess';
 import { getTheme, saveTheme } from '../lib/theme';
 import { THEME_IDS } from '../../../shared/theme';
 import { sendRows } from '../lib/exporter';
-import { ORDER_STATUSES } from '../../../shared/types';
+import { ORDER_STATUSES, type UserStatus } from '../../../shared/types';
+import { config } from '../config';
 
 const r = Router();
 
@@ -37,11 +38,14 @@ r.post('/notifications/read-all', requireAuth, ah(async (req, res) => {
 // ── Users & roles ────────────────────────────────────────
 r.get('/admin/users', requirePerm('user:manage'), ah(async (req, res) => {
   let items = await db().list<User>('users');
+  const waiting = items.filter((u) => u.status === 'PENDING').length;
+  if (req.query.status) items = items.filter((u) => u.status === req.query.status);
   if (req.query.q) { const q = String(req.query.q).toLowerCase(); items = items.filter((u) => u.email.includes(q) || u.name.toLowerCase().includes(q)); }
   if (req.query.role) items = items.filter((u) => u.roles.includes(req.query.role as never));
-  items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // People waiting for a decision come first.
+  items.sort((a, b) => Number(b.status === 'PENDING') - Number(a.status === 'PENDING') || b.createdAt.localeCompare(a.createdAt));
   const page = paginate(items, req.query);
-  res.json({ ...page, items: page.items.map(publicUser) });
+  res.json({ ...page, waiting, items: page.items.map(publicUser) });
 }));
 
 r.patch('/admin/users/:id/roles', requirePerm('user:manage'), ah(async (req, res) => {
@@ -51,20 +55,30 @@ r.patch('/admin/users/:id/roles', requirePerm('user:manage'), ah(async (req, res
   const actorSuper = req.user!.roles.includes('SUPER_ADMIN');
   if ((roles.includes('SUPER_ADMIN') || target.roles.includes('SUPER_ADMIN')) && !actorSuper) throw forbidden('Only a super admin can grant or change super admin access.');
   if (target.id === req.user!.id && !roles.includes('SUPER_ADMIN') && actorSuper) throw badRequest('You cannot remove your own super admin role.');
-  const updated = await db().update<User>('users', target.id, { roles, tokenVersion: target.tokenVersion + 1, updatedAt: nowIso() });
+  const updated = await db().update<User>('users', target.id, { roles, tokenVersion: target.tokenVersion + (target.status === 'PENDING' ? 0 : 1), updatedAt: nowIso() });
   await audit(req, 'user.roles', 'users', target.id, { from: target.roles, to: roles });
   res.json(publicUser(updated));
 }));
 
+/** What an admin may do next with an account in each state. */
+const NEXT_STATUS: Record<UserStatus, UserStatus[]> = { PENDING: ['ACTIVE', 'REJECTED'], REJECTED: ['ACTIVE'], ACTIVE: ['SUSPENDED'], SUSPENDED: ['ACTIVE'] };
+
+/** Approves or turns down a sign-up, suspends an account or brings it back. */
 r.post('/admin/users/:id/status', requirePerm('user:manage'), ah(async (req, res) => {
-  const { status, reason } = parse(z.object({ status: z.enum(['ACTIVE', 'SUSPENDED']), reason: z.string().trim().max(500).optional() }), req.body);
+  const { status, reason } = parse(z.object({ status: z.enum(['ACTIVE', 'REJECTED', 'SUSPENDED']), reason: z.string().trim().max(500).optional() }), req.body);
   const target = await db().get<User>('users', req.params.id);
   if (!target) throw notFound('User not found');
-  if (target.id === req.user!.id) throw badRequest('You cannot suspend yourself.');
+  if (target.id === req.user!.id) throw badRequest('You cannot change your own access.');
   if (target.roles.includes('SUPER_ADMIN') && !req.user!.roles.includes('SUPER_ADMIN')) throw forbidden();
-  // Suspension also revokes every active session.
-  const updated = await db().update<User>('users', target.id, { status, tokenVersion: target.tokenVersion + 1, updatedAt: nowIso() });
-  await audit(req, `user.${status.toLowerCase()}`, 'users', target.id, { reason });
+  if (!NEXT_STATUS[target.status].includes(status)) throw conflict('This account was already updated. Refresh the list to see its current status.');
+  // Suspension revokes every active session. A person waiting for approval stays signed in and sees the decision.
+  const decision = target.status === 'PENDING' || target.status === 'REJECTED';
+  const updated = await db().update<User>('users', target.id, { status, statusReason: status === 'ACTIVE' ? '' : reason ?? '', tokenVersion: target.tokenVersion + (decision ? 0 : 1), updatedAt: nowIso() });
+  await audit(req, decision && status === 'ACTIVE' ? 'user.approved' : `user.${status.toLowerCase()}`, 'users', target.id, { from: target.status, reason });
+  if (decision && status === 'ACTIVE') {
+    await notify([target.id], { event: 'user.approved', title: 'Welcome! Your account is approved', body: 'You can now use the whole site.', link: '/dashboard' });
+    await sendSystemEmail(target.email, 'Your account is approved', `You can now sign in: ${config.appUrl}/login`);
+  } else if (decision) await sendSystemEmail(target.email, 'Your sign-up was not approved', reason || 'Contact support if you think this is a mistake.');
   res.json(publicUser(updated));
 }));
 
@@ -154,7 +168,7 @@ r.get('/reports/summary', requireAuth, ah(async (req, res) => {
   const u = req.user!;
   const out: Record<string, unknown> = {};
   if (isAdmin(u) || can(u, 'finance:manage')) {
-    const [orders, products, vendors, users, orgs] = await Promise.all([db().list<Order>('orders'), db().list<Product>('products'), db().list<Vendor>('vendors'), db().count('users'), db().count('organizations')]);
+    const [orders, products, vendors, users, orgs] = await Promise.all([db().list<Order>('orders'), db().list<Product>('products'), db().list<Vendor>('vendors'), db().list<User>('users'), db().count('organizations')]);
     const live = orders.filter((o) => o.status !== 'CANCELLED');
     const settings = await getSettings();
     out.marketplace = {
@@ -162,7 +176,7 @@ r.get('/reports/summary', requireAuth, ah(async (req, res) => {
       commission: round2(live.filter((o) => o.status === 'DELIVERED').reduce((s, o) => s + (o.commission ?? feeOn(o.subtotal - o.discount, settings.commissionPercent)), 0)),
       products: products.length, lowStock: products.filter((p) => p.stock > 0 && p.stock < 5).length, outOfStock: products.filter((p) => p.stock === 0).length,
       pendingProducts: products.filter((p) => p.status === 'PENDING_REVIEW').length, pendingPayments: (await db().list<{ status: string }>('payments')).filter((p) => p.status === 'PENDING').length, openTickets: (await db().list<{ status: string }>('tickets')).filter((t) => ['OPEN', 'IN_PROGRESS'].includes(t.status)).length, pendingOrgVerifications: (await db().list<Organization>('organizations')).filter((o) => o.verificationStatus === 'SUBMITTED').length,
-      vendors: vendors.length, pendingVendors: vendors.filter((v) => ['SUBMITTED', 'UNDER_REVIEW'].includes(v.status)).length, users, organizations: orgs,
+      vendors: vendors.length, pendingVendors: vendors.filter((v) => ['SUBMITTED', 'UNDER_REVIEW'].includes(v.status)).length, users: users.length, pendingUsers: users.filter((x) => x.status === 'PENDING').length, organizations: orgs,
       byStatus: Object.fromEntries(ORDER_STATUSES.map((s) => [s, orders.filter((o) => o.status === s).length])),
       salesByDay: Object.entries(live.reduce<Record<string, number>>((m, o) => { const d = o.createdAt.slice(0, 10); m[d] = round2((m[d] ?? 0) + o.total); return m; }, {})).sort().slice(-14),
     };

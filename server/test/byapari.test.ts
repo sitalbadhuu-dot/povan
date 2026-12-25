@@ -3,7 +3,7 @@
 import crypto from 'node:crypto';
 import request from 'supertest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, app, freshDb, login, loginAll, store } from './helpers';
+import { approve, api, app, freshDb, login, loginAll, store } from './helpers';
 import { addressSchema, registerSchema } from '../../shared/schemas';
 import { isNepalPhone, districtsOf, provinceOfDistrict } from '../../shared/nepal';
 import { esewaSignedFields, gatewayConfigured, verifyEsewa } from '../src/lib/payments';
@@ -224,6 +224,7 @@ describe('seller staff', () => {
   it('lets only the vendor owner add and remove staff, and staff act for that vendor only', async () => {
     await loginAll('vendor_everest', 'vendor_technova', 'customer');
     const reg = await request(app).post('/api/auth/register').send({ name: 'Shop Helper', email: 'helper@example.com', phone: '9812345670', password: 'secret123', accountType: 'CUSTOMER' });
+    await approve('helper@example.com');
     expect(reg.status).toBe(201);
     const helper = () => request(app).post('/api/auth/login').send({ email: 'helper@example.com', password: 'secret123' });
     // Customers and other vendors cannot manage this vendor's staff.

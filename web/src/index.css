@@ -126,6 +126,7 @@
   @keyframes tray-in { from { opacity: 0; translate: 0 -8px; } }
   @keyframes drawer-in { from { translate: -100% 0; } }
   @keyframes fade-in { from { opacity: 0; } }
+  @keyframes wait-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sup-600) 40%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
 
   /* Homepage slideshow. The scene is far wider than any screen and is cropped, never enlarged, so text sits over open sky. */
   .hero { position: relative; display: grid; overflow: hidden; background: var(--sky, var(--main)); color: var(--hero-ink, #fff); }
@@ -133,6 +134,10 @@
   .hero-slide[data-on="true"] { visibility: visible; opacity: 1; transition: opacity .6s; }
   .hero-scene { position: absolute; inset: 0; background: var(--hero) 50% 100% / cover no-repeat; }
   .hero-scene.hills { background-position: 5% 100%; }
+  /* Pages before sign-in: open sky above, hills along the bottom */
+  .door { position: relative; display: flex; min-height: 100dvh; flex-direction: column; overflow: hidden; background: var(--sky, var(--main)); color: var(--hero-ink, #fff); }
+  .door .hero-scene { top: auto; bottom: 48px; height: 460px; background-size: auto 460px; }
+  .wait-ring { animation: wait-ring 2s ease-out infinite; }
   .hero-text { position: relative; min-height: clamp(500px, 46vw, 640px); padding-block: clamp(40px, 5.5vw, 84px) 72px; }
   .hero h1 { font-size: clamp(36px, 4.4vw, 62px); line-height: 1.02; font-weight: 700; max-width: 11.5em; }
   .hero-lead { margin: 18px 0 26px; max-width: 27em; font-size: 19px; text-wrap: balance; color: var(--hero-soft, var(--soft)); }
@@ -167,4 +172,4 @@
 /* On phones a wide table scrolls inside its box instead of widening the page. */
 @layer base { .grid > * { min-width: 0; } }
 @media (max-width: 767px) { :has(> .table-base) { overflow-x: auto; } }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; } .tray-in, .drawer-in, .fade-in { animation: none; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; } .tray-in, .drawer-in, .fade-in, .wait-ring { animation: none; } }

@@ -5,7 +5,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { config } from './config';
-import { authenticate } from './auth/auth';
+import { authenticate, membersGate } from './auth/auth';
 import { ah, errorHandler } from './lib/core';
 import { db } from './db';
 import { esewaFormOrigins } from './lib/payments';
@@ -65,7 +65,7 @@ export function createApp() {
   app.use(cors({ origin: config.isProd ? config.appUrl : true, credentials: false }));
   app.use(express.json({ limit: '1mb' }));
   app.use('/api', rateLimit({ windowMs: 60_000, limit: config.isTest ? 100_000 : 600, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Slow down a little.' } }));
-  app.use('/api', authenticate);
+  app.use('/api', authenticate, membersGate);
 
   app.get('/api/health', ah(async (_req, res) => {
     let ok = true;

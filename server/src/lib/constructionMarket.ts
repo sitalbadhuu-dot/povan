@@ -29,7 +29,7 @@ export interface ApprovedVendor { vendor: Vendor; profile: ConstructionProfile }
 
 /** The caller's vendor and construction profile when both are verified by an admin; otherwise null. */
 export async function approvedVendorOf(user: User | undefined): Promise<ApprovedVendor | null> {
-  if (!user?.vendorId || user.status === 'SUSPENDED') return null;
+  if (!user?.vendorId || user.status !== 'ACTIVE') return null;
   const vendor = await db().get<Vendor>('vendors', user.vendorId);
   if (!vendor || vendor.status !== 'VERIFIED') return null;
   const profile = await profileOf(vendor.id);
@@ -65,7 +65,7 @@ export function vendorMaySee(av: ApprovedVendor, r: ConstructionRequirement, has
 /** Users who act for a vendor (owner and staff): recipients of vendor notifications. */
 export async function vendorUserIds(vendorId: string) {
   const users = await db().list<User>('users', { where: [['vendorId', '==', vendorId]] });
-  return users.filter((u) => u.status !== 'SUSPENDED').map((u) => u.id);
+  return users.filter((u) => u.status === 'ACTIVE').map((u) => u.id);
 }
 
 /** Download rule for construction attachments (requirement photos/plans and quotation PDFs). */

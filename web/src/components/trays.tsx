@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, Bell, BellOff, Boxes, Building2, CheckCheck, ChevronRight, ClipboardCheck, ClipboardList, FileText, Gavel, Handshake, HardHat, LifeBuoy, Lightbulb, Megaphone, Package, PackageSearch, Percent, Search, ShoppingBag, Store, Tag, Truck, Wallet, X, type LucideIcon,
+  ArrowRight, Bell, BellOff, Boxes, Building2, CheckCheck, ChevronRight, ClipboardCheck, ClipboardList, FileText, Gavel, Handshake, HardHat, LifeBuoy, Lightbulb, Megaphone, Package, PackageSearch, Percent, Search, ShoppingBag, Store, Tag, Truck, Wallet, X, type LucideIcon, UserPlus,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useApi } from '../lib/hooks';
@@ -230,7 +230,7 @@ export function SearchBox({ className, categories }: { className?: string; categ
 // ───────────────────────── Notifications ─────────────────────────
 const EVENT_ICONS: Record<string, LucideIcon> = {
   order: ShoppingBag, goods: Truck, po: FileText, invoice: FileText, bid: Gavel, negotiation: Handshake, bulk: Handshake, requirement: ClipboardList, clarification: ClipboardList, approval: ClipboardCheck, payment: Wallet, refund: Wallet, finance: Wallet,
-  ticket: LifeBuoy, product: Package, construction: HardHat, promotion: Megaphone, admin: Megaphone, vendor: Store, org: Building2,
+  ticket: LifeBuoy, product: Package, construction: HardHat, promotion: Megaphone, admin: Megaphone, vendor: Store, org: Building2, user: UserPlus,
 };
 
 export function NotificationBell() {

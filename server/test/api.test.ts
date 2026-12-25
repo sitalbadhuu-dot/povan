@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { api, app, freshDb, hours, login, loginAll, sampleBid, store } from './helpers';
+import { approve, api, app, freshDb, hours, login, loginAll, sampleBid, store } from './helpers';
 import { clock } from '../src/lib/core';
 import type { User } from '../../shared/types';
 
@@ -82,6 +82,7 @@ describe('vendor verification', () => {
   });
   it('registration starts as draft and needs documents before submission', async () => {
     const reg = await request(app).post('/api/auth/register').send({ name: 'Vend', email: 'vend@example.com', phone: '+977 9800001111', password: 'secret123', accountType: 'VENDOR' });
+    await approve('vend@example.com');
     const t = reg.body.token;
     const v = await request(app).post('/api/vendors').set('Authorization', `Bearer ${t}`).send({ businessName: 'New Co', ownerName: 'Owner', authorizedRepresentative: 'Owner', email: 'vend@example.com', phone: '9800001111', address: 'Kathmandu', registrationNumber: 'R-1', categories: ['c_laptops'], serviceAreas: ['Kathmandu'], bankDetails: { bankName: 'B', accountName: 'N', accountNumber: '0123456789' } });
     expect(v.status).toBe(201);

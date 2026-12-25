@@ -4,6 +4,7 @@ import { config } from '../config';
 import { db } from '../db';
 import { currentControl, loadControl } from '../lib/accounts';
 import { forbidden, HttpError, stamp } from '../lib/core';
+import { notify, usersWithRole } from '../lib/services';
 import { effectivePermissions } from '../../../shared/accounts';
 import { hasPermission, type Permission, type Role } from '../../../shared/roles';
 import type { PublicUser, User } from '../../../shared/types';
@@ -35,17 +36,27 @@ export async function userForFirebase(decoded: { uid: string; email?: string; em
     }
     return existing;
   }
-  // First sign-in: provision a customer profile. Elevated roles are only ever granted by admins.
+  // First sign-in: provision a customer profile that waits for approval. Elevated roles are only ever granted by admins.
   const user: User = stamp({
     id: `u_${decoded.uid}`, email: (decoded.email ?? '').toLowerCase(), name: decoded.name ?? decoded.email ?? 'User', roles: ['CUSTOMER'] as Role[],
-    status: 'ACTIVE' as const, emailVerified: Boolean(decoded.email_verified), tokenVersion: 0, authProvider: 'firebase' as const, firebaseUid: decoded.uid, addresses: [], wishlist: [],
+    status: 'PENDING' as const, emailVerified: Boolean(decoded.email_verified), tokenVersion: 0, authProvider: 'firebase' as const, firebaseUid: decoded.uid, addresses: [], wishlist: [],
   });
   // The browser sends several requests at once on the first sign-in; the fixed id and transaction keep it to one profile.
-  return db().transaction(async (tx) => {
+  let isNew = false;
+  const saved = await db().transaction(async (tx) => {
     const made = await tx.get<User>('users', user.id);
+    isNew = !made;
     if (!made) tx.set('users', user);
     return made ?? user;
   });
+  if (isNew) await announceSignUp(saved);
+  return saved;
+}
+
+/** Tells every admin that somebody is waiting for approval. */
+export async function announceSignUp(user: User) {
+  const admins = [...(await usersWithRole('SUPER_ADMIN')), ...(await usersWithRole('ADMIN'))].filter((u) => u.status === 'ACTIVE');
+  await notify(admins.map((u) => u.id), { event: 'user.pending', title: `New sign-up: ${user.name}`, body: `${user.email} is waiting for approval.`, link: '/admin/users?status=PENDING' });
 }
 
 async function userFromFirebaseToken(token: string): Promise<User | null> {
@@ -79,9 +90,32 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   next();
 }
 
+const signInFirst = () => new HttpError(401, 'Please sign in to continue');
+const NOT_ALLOWED: Record<Exclude<User['status'], 'ACTIVE'>, string> = {
+  PENDING: 'Your account is waiting for approval.', REJECTED: 'Your sign-up was not approved. Contact support.', SUSPENDED: 'Your account is suspended. Contact support.',
+};
+
+/** What works without approval: the health check, signing in and up, and the person's own sign-in details. */
+const OPEN_PATHS = /^\/(health$|auth\/(config|register|login|verify-email|resend-verification|forgot-password|reset-password|me|logout-all)$)/;
+
+/** Runs before every API route, so a new route is closed to people who are not approved unless it is listed above. */
+export function membersGate(req: Request, _res: Response, next: NextFunction) {
+  const allowed = req.user?.status === 'ACTIVE';
+  if (allowed || OPEN_PATHS.test(req.path)) return next();
+  // Pictures are loaded by the browser without a sign-in. The route serves only public ones to visitors.
+  if (req.method === 'GET' && /^\/files\/[^/]+$/.test(req.path)) { req.user = undefined; return next(); }
+  if (req.user) return next(forbidden(NOT_ALLOWED[req.user.status as keyof typeof NOT_ALLOWED]));
+  next(config.membersOnly ? signInFirst() : undefined);
+}
+
+/** Signed in, approved or not: only for the person's own sign-in details. */
+export function requireSession(req: Request, _res: Response, next: NextFunction) {
+  next(!req.user ? signInFirst() : req.user.status === 'SUSPENDED' ? forbidden(NOT_ALLOWED.SUSPENDED) : undefined);
+}
+
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {
-  if (!req.user) return next(new HttpError(401, 'Please sign in to continue'));
-  if (req.user.status === 'SUSPENDED') return next(forbidden('Your account is suspended. Contact support.'));
+  if (!req.user) return next(signInFirst());
+  if (req.user.status !== 'ACTIVE') return next(forbidden(NOT_ALLOWED[req.user.status]));
   next();
 }
 

@@ -10,6 +10,8 @@ export interface PublicConfig {
   /** The site theme a super admin chose. */
   theme: ThemeId;
   authMode: 'local' | 'firebase';
+  /** Visitors who are not signed in only see the sign-in pages. */
+  membersOnly?: boolean;
   dataMode: 'postgres' | 'local' | 'firebase';
   /** True only in development (or a forced demo site): enables the one-click demo sign-in panel. */
   demoLogin?: boolean;
@@ -204,7 +206,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Loaded for each sign-in and again whenever roles or the business change (for example after an approval).
   const [loaded, setLoaded] = useState<{ key: string; account: MyAccount | null } | null>(null);
-  const key = user ? `${user.id}:${user.vendorId ?? ''}:${user.roles.join()}` : '';
+  const key = user?.status === 'ACTIVE' ? `${user.id}:${user.vendorId ?? ''}:${user.roles.join()}` : '';
   const keyRef = useRef(key);
   keyRef.current = key;
   const reloadAccount = useCallback(async () => {
@@ -215,7 +217,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => { reloadAccount(); }, [key, reloadAccount]);
   const account = loaded?.key === key ? loaded.account : null;
-  const accountReady = !user || loaded?.key === key;
+  const accountReady = !key || loaded?.key === key;
   const rememberDashboard = useCallback((d: DashboardId) => {
     setLoaded((l) => (l?.account ? { ...l, account: { ...l.account, dashboard: d } } : l));
     api.put('/me/dashboard', { dashboard: d }).catch(() => undefined); // a convenience only: never blocks switching

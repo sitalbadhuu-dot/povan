@@ -51,6 +51,8 @@ export const config = {
     storageBucket: process.env.FIREBASE_STORAGE_BUCKET,
     serviceAccountJson: process.env.FIREBASE_SERVICE_ACCOUNT_JSON,
   },
+  /** Only approved members see the site; visitors get the sign-in page. Off: visitors may browse, but new accounts still wait for approval. */
+  membersOnly: bool(process.env.MEMBERS_ONLY, true),
   maxUploadBytes: Number(process.env.MAX_UPLOAD_MB ?? 10) * 1024 * 1024,
   allowedUploadTypes: ['application/pdf', 'image/png', 'image/jpeg', 'image/webp', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
   /** Load demo data into an empty store on start-up. Off by default in production and whenever Firebase is connected. */

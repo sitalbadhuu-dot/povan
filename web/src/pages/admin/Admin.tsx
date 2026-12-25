@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Boxes, Building2, ClipboardList, DollarSign, ShieldCheck, ShoppingBag, Users } from 'lucide-react';
 import { api, download, qs, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
@@ -11,9 +11,9 @@ import { CouponManager } from './Coupons';
 import { ProductsTable } from '../vendor/Products';
 import { OrdersTable } from '../account/Orders';
 import { ROLES, ROLE_LABELS, type Role } from '@shared/roles';
-import { VENDOR_STATUSES, type AuditLog, type Brand, type Category, type Organization, type Paginated, type PlatformSettings, type PublicUser, type Vendor, type VendorDocument } from '@shared/types';
+import { VENDOR_STATUSES, type AuditLog, type Brand, type Category, type Organization, type Paginated, type PlatformSettings, type PublicUser, type UserStatus, type Vendor, type VendorDocument } from '@shared/types';
 
-interface Summary { marketplace?: { orders: number; revenue: number; paid: number; commission: number; products: number; lowStock: number; outOfStock: number; vendors: number; pendingVendors: number; users: number; organizations: number; byStatus: Record<string, number>; salesByDay: [string, number][]; pendingProducts?: number; pendingPayments?: number; openTickets?: number; pendingOrgVerifications?: number }; procurement?: { requirements: number; open: number; awarded: number; bidsReceived: number; spend: number; savings: number } }
+interface Summary { marketplace?: { orders: number; revenue: number; paid: number; commission: number; products: number; lowStock: number; outOfStock: number; vendors: number; pendingVendors: number; users: number; pendingUsers?: number; organizations: number; byStatus: Record<string, number>; salesByDay: [string, number][]; pendingProducts?: number; pendingPayments?: number; openTickets?: number; pendingOrgVerifications?: number }; procurement?: { requirements: number; open: number; awarded: number; bidsReceived: number; spend: number; savings: number } }
 
 export function AdminOverview() {
   const { data, loading } = useApi<Summary>('/reports/summary');
@@ -28,7 +28,7 @@ export function AdminOverview() {
         <Stat label="Gross order value" value={money(m?.revenue ?? 0)} hint={`${money(m?.paid ?? 0)} paid`} icon={<DollarSign className="h-5 w-5" />} />
         <Stat label="Commission earned" value={money(m?.commission ?? 0)} hint="On delivered orders" icon={<DollarSign className="h-5 w-5" />} />
         <Stat label="Orders" value={m?.orders ?? 0} icon={<ShoppingBag className="h-5 w-5" />} />
-        <Stat label="Users / organizations" value={`${m?.users ?? 0} / ${m?.organizations ?? 0}`} icon={<Users className="h-5 w-5" />} />
+        <Stat label="Users / organizations" value={`${m?.users ?? 0} / ${m?.organizations ?? 0}`} hint={<Link to="/admin/users?status=PENDING" className="text-brand-700">{m?.pendingUsers ?? 0} awaiting approval</Link>} icon={<Users className="h-5 w-5" />} />
         <Stat label="Vendors" value={m?.vendors ?? 0} hint={<Link to="/admin/vendors" className="text-brand-700">{m?.pendingVendors ?? 0} awaiting verification</Link>} icon={<ShieldCheck className="h-5 w-5" />} />
         <Stat label="Products" value={m?.products ?? 0} hint={`${m?.lowStock ?? 0} low · ${m?.outOfStock ?? 0} out of stock`} icon={<Boxes className="h-5 w-5" />} />
         <Stat label="Requirements" value={p?.requirements ?? 0} hint={`${p?.open ?? 0} open · ${p?.awarded ?? 0} awarded`} icon={<ClipboardList className="h-5 w-5" />} />
@@ -49,31 +49,50 @@ export function AdminOverview() {
   );
 }
 
+const USER_TABS: [UserStatus | '', string][] = [['', 'All'], ['PENDING', 'Waiting for approval'], ['ACTIVE', 'Active'], ['REJECTED', 'Rejected'], ['SUSPENDED', 'Suspended']];
+/** The questions asked before an admin changes someone's access. */
+const ACCESS: Record<'APPROVE' | 'REJECT' | 'SUSPEND' | 'REACTIVATE', { status: UserStatus; title: string; body: string; button: string; done: string; danger?: boolean }> = {
+  APPROVE: { status: 'ACTIVE', title: 'Approve', body: 'They can use the site straight away.', button: 'Approve', done: 'Approved' },
+  REJECT: { status: 'REJECTED', title: 'Reject', body: 'They cannot use the site and will see your reason. You can still approve them later.', button: 'Reject', done: 'Sign-up rejected', danger: true },
+  SUSPEND: { status: 'SUSPENDED', title: 'Suspend', body: 'They are signed out now and cannot sign in.', button: 'Suspend', done: 'Account suspended', danger: true },
+  REACTIVATE: { status: 'ACTIVE', title: 'Reactivate', body: 'They can sign in again.', button: 'Reactivate', done: 'Account reactivated' },
+};
+
 export function AdminUsers() {
   const { user: me } = useAuth();
+  const [sp, setSp] = useSearchParams();
+  const status = USER_TABS.find(([s]) => s === sp.get('status'))?.[0] ?? '';
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const [role, setRole] = useState('');
-  const { data, loading, error, reload } = useApi<Paginated<PublicUser>>(`/admin/users${qs({ page, q, role })}`);
+  const { data, loading, error, reload } = useApi<Paginated<PublicUser> & { waiting: number }>(`/admin/users${qs({ page, q, role, status })}`);
   const [edit, setEdit] = useState<PublicUser | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const act = useAction();
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
+  const change = async (u: PublicUser, what: keyof typeof ACCESS) => {
+    const a = ACCESS[what];
+    const reason = await confirm({ title: `${a.title} ${u.name}?`, body: a.body, reason: a.danger, danger: a.danger, confirmLabel: a.button });
+    if (!reason) return;
+    if (await act.run(() => api.post(`/admin/users/${u.id}/status`, { status: a.status, reason: a.danger ? reason : undefined }))) toast(a.done);
+    reload();
+  };
   return (
     <div>
-      <PageHeader title="Users & roles" subtitle="Role changes and suspensions take effect immediately and sign the user out everywhere." />
+      <PageHeader title="Users & roles" subtitle="New accounts wait here until an admin approves them. Role changes and suspensions sign the person out everywhere." />
+      <Tabs<UserStatus | ''> value={status} onChange={(s) => { setSp(s ? { status: s } : {}); setPage(1); }} tabs={USER_TABS.map(([id, name]) => ({ id, label: id === 'PENDING' && data?.waiting ? <>{name} <span className="ml-1 rounded-full bg-accent-600 px-2 py-0.5 text-sm text-on-accent">{data.waiting}</span></> : name }))} />
       <Card>
         <div className="mb-4 flex flex-wrap gap-2"><Input placeholder="Search name or email" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} className="max-w-xs" aria-label="Search users" /><Select value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} className="max-w-xs" aria-label="Filter by role"><option value="">All roles</option>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}</Select></div>
         <ErrorBox message={error ?? act.error} onRetry={reload} />
         {loading ? <Spinner /> : (
           <div className="overflow-x-auto">
-            <table className="table-base"><thead><tr><th>User</th><th>Roles</th><th>Verified</th><th>Joined</th><th>Status</th><th /></tr></thead>
+            {!data?.items.length ? <Empty title={status === 'PENDING' ? 'Nobody is waiting for approval' : 'No users found'} /> : <table className="table-base"><thead><tr><th>User</th><th>Roles</th><th>Email verified</th><th>Joined</th><th>Status</th><th /></tr></thead>
               <tbody>{data?.items.map((u) => (
-                <tr key={u.id}><td><p className="font-medium">{u.name}</p><p className="text-xs text-slate-500">{u.email}</p></td><td><div className="flex flex-wrap gap-1">{u.roles.map((r) => <Badge key={r} color={r.includes('ADMIN') ? 'navy' : 'teal'}>{ROLE_LABELS[r]}</Badge>)}</div></td><td>{u.emailVerified ? 'Yes' : 'No'}</td><td className="text-xs">{date(u.createdAt)}</td><td><StatusBadge status={u.status} /></td>
-                  <td className="whitespace-nowrap">{u.id !== me?.id && <><Button size="sm" variant="ghost" onClick={() => { setEdit(u); setRoles(u.roles); }}>Roles</Button><Button size="sm" variant="ghost" onClick={async () => { const next = u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'; const reason = await confirm({ title: `${next === 'SUSPENDED' ? 'Suspend' : 'Reactivate'} ${u.name}?`, body: next === 'SUSPENDED' ? 'They will be signed out immediately and cannot sign in.' : 'They will be able to sign in again.', reason: next === 'SUSPENDED', danger: next === 'SUSPENDED' }); if (reason) { const ok = await act.run(() => api.post(`/admin/users/${u.id}/status`, { status: next, reason: reason === 'ok' ? undefined : reason })); if (ok) { toast('User updated'); reload(); } } }}>{u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}</Button></>}</td></tr>
+                <tr key={u.id}><td><p className="font-medium">{u.name}</p><p className="text-xs text-slate-500">{u.email}{u.phone ? ` · ${u.phone}` : ''}</p></td><td><div className="flex flex-wrap gap-1">{u.roles.map((r) => <Badge key={r} color={r.includes('ADMIN') ? 'navy' : 'teal'}>{ROLE_LABELS[r]}</Badge>)}</div></td><td>{u.emailVerified ? 'Yes' : 'No'}</td><td className="text-xs whitespace-nowrap">{date(u.createdAt)}</td><td><StatusBadge status={u.status} />{u.status !== 'ACTIVE' && u.statusReason && <p className="mt-1 max-w-[220px] text-xs text-slate-500">{u.statusReason}</p>}</td>
+                  <td><div className="flex justify-end gap-1 whitespace-nowrap">{u.id !== me?.id && <><Button size="sm" variant="ghost" onClick={() => { setEdit(u); setRoles(u.roles); }}>Roles</Button>{(u.status === 'ACTIVE' ? ['SUSPEND'] as const : u.status === 'SUSPENDED' ? ['REACTIVATE'] as const : u.status === 'REJECTED' ? ['APPROVE'] as const : ['REJECT', 'APPROVE'] as const).map((w) => <Button key={w} size="sm" variant={w === 'APPROVE' ? 'primary' : 'ghost'} onClick={() => change(u, w)}>{ACCESS[w].button}</Button>)}</>}</div></td></tr>
               ))}</tbody>
-            </table>
+            </table>}
             {data && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
           </div>
         )}

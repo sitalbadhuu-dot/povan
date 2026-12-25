@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './lib/auth';
 import { DashboardLayout, PublicLayout, dashboardsFor } from './components/layout';
 import { Empty, ErrorBox, Spinner } from './components/ui';
+import { DoorLayout, WaitingForApproval } from './pages/auth/Door';
 import type { Permission } from '@shared/roles';
 
 // Keep the storefront shell eager, but load each workflow only when its route is visited.
@@ -159,9 +160,33 @@ function HomeDashboard() {
 
 const dash = (board: string, perm?: Permission | Permission[]) => <RequireAuth perm={perm}><DashboardLayout board={board} /></RequireAuth>;
 
-export default function App() {
+/** Everything a person can open before an admin has let them in. The API refuses the rest on its own. */
+function DoorRoutes({ waiting }: { waiting: boolean }) {
+  const loc = useLocation();
   return (
-    <Suspense fallback={<div className="grid min-h-[60vh] place-items-center"><Spinner /></div>}>
+    <Routes>
+      <Route element={<DoorLayout />}>
+        <Route path="reset-password" element={<ResetPassword />} />
+        <Route path="verify-email" element={<VerifyEmail />} />
+        <Route path="terms" element={<Policy kind="terms" />} />
+        <Route path="privacy" element={<Policy kind="privacy" />} />
+        {!waiting && <Route path="login" element={<Login />} />}
+        {!waiting && <Route path="register" element={<Register />} />}
+        {!waiting && <Route path="forgot-password" element={<ForgotPassword />} />}
+        <Route path="*" element={waiting ? <WaitingForApproval /> : <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />} />
+      </Route>
+    </Routes>
+  );
+}
+
+export default function App() {
+  const { user, ready, config } = useAuth();
+  const busy = <div className="grid min-h-[60vh] place-items-center"><Spinner /></div>;
+  if (!ready) return busy;
+  const waiting = Boolean(user && user.status !== 'ACTIVE');
+  if (waiting || (!user && config?.membersOnly)) return <Suspense fallback={busy}><DoorRoutes waiting={waiting} /></Suspense>;
+  return (
+    <Suspense fallback={busy}>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<Home />} />
