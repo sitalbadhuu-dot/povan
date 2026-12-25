@@ -54,6 +54,8 @@
 @layer base {
   *, ::before, ::after, ::backdrop, ::file-selector-button { border-color: var(--line); }
   html { -webkit-font-smoothing: antialiased; scroll-padding-top: calc(var(--bar) + 16px); }
+  /* The search box is inside the sticky header: with the padding on, each key press would scroll the page up to reveal it. */
+  html:has(.site-top :focus) { scroll-padding-top: 0; }
   body { @apply bg-white text-ink; line-height: 1.5; }
   h1, h2, h3 { font-family: var(--font-head); letter-spacing: -0.01em; line-height: 1.15; text-wrap: balance; }
   button:not(:disabled), select, label:has(input[type="checkbox"], input[type="radio"]) { cursor: pointer; }
