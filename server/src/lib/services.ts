@@ -2,7 +2,8 @@
 import type { Request } from 'express';
 import { db, type Tx } from '../db';
 import { newId, nowIso, stamp } from './core';
-import { drainOutbox, smtpConfigured } from './mailer';
+import { drainOutbox } from './mailer';
+import { emailConnected } from './mailSettings';
 import type { AuditLog, Notification, PlatformSettings, User } from '../../../shared/types';
 
 export async function audit(req: Request | null, action: string, entity: string, entityId: string, details?: Record<string, unknown>, tx?: Tx) {
@@ -48,7 +49,7 @@ export async function sendSystemEmail(to: string, { minutes, ...mail }: SystemEm
   const t = Date.now();
   await db().set('outbox', { id: newId('ob_'), to, channel: 'EMAIL', ...mail, ...(minutes ? { sendBefore: new Date(t + minutes * 60_000).toISOString() } : {}), status: 'QUEUED', createdAt: nowIso(), updatedAt: nowIso() });
   // Not awaited: the answer must not take longer for an address that has an account.
-  if (smtpConfigured()) drainOutbox().catch((e) => console.error('outbox drain failed', e));
+  if (await emailConnected()) drainOutbox().catch((e) => console.error('outbox drain failed', e));
   else if (!process.env.VITEST) console.log(`\n[email not sent: no email service] to=${to}\n  ${mail.subject}\n  ${mail.body}\n  ${mail.button?.url ?? ''}\n`);
 }
 

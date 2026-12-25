@@ -234,3 +234,10 @@ export const ticketSchema = z.object({
 });
 
 export const roleAssignSchema = z.object({ roles: z.array(z.enum(ROLES)).min(1) });
+
+const emailSender = { key: z.string().trim().max(500).optional(), fromEmail: z.string().trim().email('Enter the sender email address'), fromName: z.string().trim().min(1, 'Enter the sender name').max(80).regex(/^[^\r\n]*$/) };
+export const emailServiceSchema = z.discriminatedUnion('service', [
+  z.object({ service: z.literal('SENDGRID'), ...emailSender, key: z.string().trim().max(500).regex(/^(SG\.[\w.-]+)?$/, 'A SendGrid API key starts with SG.').optional() }),
+  z.object({ service: z.literal('SMTP'), ...emailSender, host: z.string().trim().max(200).regex(/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/i, 'Enter the server name, such as smtp.example.com'), port: z.coerce.number().int().min(1).max(65535), user: z.string().trim().max(200) }),
+]);
+export type EmailServiceInput = z.infer<typeof emailServiceSchema>;

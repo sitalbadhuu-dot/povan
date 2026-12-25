@@ -5,7 +5,8 @@ import { seedDemo } from './seed/seed';
 import { refreshStatus } from './routes/procurementAccess';
 import { addStandardCategories, closeDemoAccounts, ensureSuperAdmin } from './lib/bootstrap';
 import { migrate } from './lib/migrate';
-import { drainOutbox, smtpConfigured } from './lib/mailer';
+import { drainOutbox } from './lib/mailer';
+import { emailConnected } from './lib/mailSettings';
 import { sweepOnlinePayments } from './lib/orderPayments';
 import { runScheduledSettlements } from './lib/finance';
 import { purgeSeen } from './lib/promotions';
@@ -67,8 +68,8 @@ async function main() {
   setInterval(() => { purgeSeen().catch((e) => console.error('advertisement marker cleanup failed', e)); }, 60 * 60_000).unref();
   // Anonymous demand counters behind seller recommendations are kept for 90 days only.
   setInterval(() => { purgeDemand().catch((e) => console.error('demand counter cleanup failed', e)); }, 60 * 60_000).unref();
-  // Outbox worker: delivers queued email when SMTP is configured; otherwise messages stay QUEUED.
-  if (!smtpConfigured()) console.log('SMTP not configured: email notifications stay QUEUED in the outbox (in-app notifications still work).');
+  // Outbox worker: delivers queued email once an email service is connected; otherwise messages stay QUEUED.
+  if (!(await emailConnected())) console.log('No email service: emails stay QUEUED in the outbox. Connect one in Admin > System settings.');
   setInterval(() => { drainOutbox().catch((e) => console.error('outbox drain failed', e)); }, 30_000).unref();
 }
 

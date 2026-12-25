@@ -1,10 +1,11 @@
 // Outbound delivery for the notification outbox.
-// Email goes out over SMTP (nodemailer) only when SMTP_* variables are set. A message is marked SENT only
-// after the SMTP server accepts it, and FAILED (with the error) otherwise. Without SMTP it stays QUEUED.
+// Email goes out over SMTP (nodemailer) once an email service is connected (mailSettings.ts). A message is marked SENT only
+// after the SMTP server accepts it, and FAILED (with the error) otherwise. Without a service it stays QUEUED.
 // SMS has a provider interface but no provider is connected, so SMS messages stay QUEUED.
 import nodemailer, { type Transporter } from 'nodemailer';
 import { db } from '../db';
 import { nowIso } from './core';
+import { mailConfig, type MailConfig } from './mailSettings';
 import { getSettings } from './services';
 import { renderEmail, type EmailContent } from './emailTemplate';
 import { config } from '../config';
@@ -16,25 +17,48 @@ interface OutboxItem {
   status: 'QUEUED' | 'SENT' | 'FAILED' | 'SKIPPED'; attempts?: number; error?: string; providerId?: string; createdAt: string; updatedAt: string;
 }
 
-export function smtpConfigured() {
-  return Boolean(process.env.SMTP_HOST && process.env.MAIL_FROM);
-}
-
 /** SMS providers (e.g. Sparrow SMS, Aakash SMS) plug in here. None is configured in this build. */
 export interface SmsProvider { send(to: string, text: string): Promise<{ id: string }> }
 export const smsProvider: SmsProvider | null = null;
 
-let transporter: Transporter | null = null;
-function getTransport() {
-  if (!smtpConfigured()) return null;
-  transporter ??= nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: Number(process.env.SMTP_PORT ?? 587),
-    secure: Number(process.env.SMTP_PORT ?? 587) === 465,
-    requireTLS: Boolean(process.env.SMTP_USER), // the password never travels unencrypted
-    auth: process.env.SMTP_USER ? { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS } : undefined,
-  });
-  return transporter;
+let cached: { key: string; transport: Transporter } | null = null;
+/** The connection is kept until the email settings change. */
+function transportFor(c: MailConfig) {
+  const key = JSON.stringify(c);
+  if (cached?.key !== key) {
+    cached?.transport.close();
+    cached = {
+      key, transport: nodemailer.createTransport({
+        host: c.host, port: c.port, secure: c.port === 465,
+        requireTLS: Boolean(c.user), // the password never travels unencrypted
+        auth: c.user ? { user: c.user, pass: c.pass } : undefined,
+        connectionTimeout: 10_000, greetingTimeout: 10_000, socketTimeout: 20_000,
+      }),
+    };
+  }
+  return cached.transport;
+}
+
+/** What went wrong, in words an owner can act on. */
+function explain(e: unknown) {
+  const { code, responseCode, message = '' } = e as { code?: string; responseCode?: number; message?: string };
+  if (code === 'EAUTH' || responseCode === 535) return 'The email service refused this key or password. Create a new one there and save it here.';
+  if (/sender identity|verified sender|from address/i.test(message)) return 'The email service does not know this sender address. Verify it there first, then try again.';
+  if (['ECONNECTION', 'ETIMEDOUT', 'EDNS', 'ESOCKET', 'ENOTFOUND', 'ECONNREFUSED', 'ETLS'].includes(code ?? '')) return 'The email service could not be reached. Check the server name and port.';
+  return `The email service answered: ${message.slice(0, 200)}`;
+}
+/** Signs in to the email service without sending anything. Null means it works. */
+export async function checkEmail(): Promise<string | null> {
+  const c = await mailConfig();
+  if (!c) return 'No email service is connected.';
+  try { await transportFor(c).verify(); return null; } catch (e) { return explain(e); }
+}
+export async function sendTestEmail(to: string): Promise<string | null> {
+  const c = await mailConfig();
+  if (!c) return 'No email service is connected.';
+  const s = await getSettings();
+  const { text, html } = renderEmail({ heading: 'Email is working', body: `This is a test from ${s.platformName}. Password resets and other emails can now be sent.` }, { name: s.platformName, url: config.appUrl });
+  try { await transportFor(c).sendMail({ from: c.from, to, subject: `Test email | ${s.platformName}`, text, html, headers: headersFor(c) }); return null; } catch (e) { return explain(e); }
 }
 
 const MAX_ATTEMPTS = 5;
@@ -44,6 +68,7 @@ const MAX_AGE = 24 * 3600_000;
 const UNREACHABLE = /[@.](test|example|invalid|localhost)$|[@.]example\.(com|net|org)$/i;
 /** SendGrid would otherwise send people, and their private links, through its own tracking address. */
 const NO_TRACKING = { 'X-SMTPAPI': JSON.stringify({ filters: { clicktrack: { settings: { enable: 0 } }, opentrack: { settings: { enable: 0 } } } }) };
+const headersFor = (c: MailConfig) => (/sendgrid/i.test(c.host) ? NO_TRACKING : undefined);
 
 let running: Promise<unknown> | null = null;
 /** Sends what is waiting. One run at a time, so nothing goes out twice; a message added meanwhile gets its own run. */
@@ -55,7 +80,8 @@ export async function drainOutbox(limit = 25) {
 }
 
 async function drain(limit: number) {
-  const smtp = getTransport();
+  const mail = await mailConfig();
+  const smtp = mail && transportFor(mail);
   const settings = await getSettings();
   const queued = (await db().list<OutboxItem>('outbox')).filter((o) => o.status === 'QUEUED' && (o.attempts ?? 0) < MAX_ATTEMPTS)
     // Password and verification links are being waited for, so they go before notices.
@@ -63,7 +89,7 @@ async function drain(limit: number) {
   let sent = 0;
   for (const o of queued) {
     if (o.channel === 'EMAIL') {
-      if (!smtp) continue; // stays QUEUED until a provider is configured
+      if (!mail || !smtp) continue; // stays QUEUED until a provider is configured
       if (!settings.notifications.email && o.userId) { await db().update('outbox', o.id, { status: 'SKIPPED', error: 'Email notifications are turned off in settings', updatedAt: nowIso() }); continue; }
       const to = o.to ?? (o.userId ? (await db().get<User>('users', o.userId))?.email : undefined);
       if (!to) { await db().update('outbox', o.id, { status: 'FAILED', error: 'No recipient address', updatedAt: nowIso() }); continue; }
@@ -74,7 +100,7 @@ async function drain(limit: number) {
           { heading: o.subject, body: o.body, note: o.note, button: o.button ?? (o.link ? { label: 'Open', url: `${config.appUrl}${o.link}` } : null) },
           { name: settings.platformName, url: config.appUrl, support: UNREACHABLE.test(settings.support.email) ? undefined : settings.support.email },
         );
-        const info = await smtp.sendMail({ from: process.env.MAIL_FROM, to, subject: `${o.subject} | ${settings.platformName}`, text, html, headers: /sendgrid/i.test(process.env.SMTP_HOST!) ? NO_TRACKING : undefined });
+        const info = await smtp.sendMail({ from: mail.from, to, subject: `${o.subject} | ${settings.platformName}`, text, html, headers: headersFor(mail) });
         // The private link is not kept once it is on its way.
         await db().update('outbox', o.id, { status: 'SENT', button: null, providerId: info.messageId, attempts: (o.attempts ?? 0) + 1, updatedAt: nowIso() });
         sent++;

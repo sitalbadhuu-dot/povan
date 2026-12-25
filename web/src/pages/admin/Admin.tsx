@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/auth';
 import { date, dateTime, label, money } from '../../lib/format';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, Select, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
 import { Skeleton } from '../../components/skeleton';
+import { EmailServiceCard } from './EmailService';
 import { ConstructionSettingsEditor } from '../construction/Admin';
 import { CouponManager } from './Coupons';
 import { ProductsTable } from '../vendor/Products';
@@ -248,11 +249,11 @@ function OutboxCard() {
       <ErrorBox message={error} onRetry={reload} />
       {loading ? <Skeleton as="lines" n={4} /> : data && <div className="space-y-3 text-sm">
         <div className="flex flex-wrap gap-2">
-          <Badge color={data.smtpConfigured ? 'green' : 'amber'}>Email (SMTP): {data.smtpConfigured ? 'configured' : 'not configured'}</Badge>
+          <Badge color={data.smtpConfigured ? 'green' : 'amber'}>Email: {data.smtpConfigured ? 'connected' : 'not connected'}</Badge>
           <Badge color="amber">SMS: no provider connected</Badge>
           {Object.entries(data.counts).map(([k, v]) => <Badge key={k} color={k === 'SENT' ? 'green' : k === 'FAILED' ? 'red' : 'gray'}>{label(k)}: {v}</Badge>)}
         </div>
-        {!data.smtpConfigured && <Notice>Emails stay <b>Queued</b> until SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS and MAIL_FROM are set on the server. A message is only marked <b>Sent</b> after the mail server accepts it.</Notice>}
+        {!data.smtpConfigured && <Notice>Emails stay queued until an email service is connected in <Link to="/admin/settings" className="font-semibold underline">System settings</Link>.</Notice>}
         {data.recent.length ? <div className="overflow-x-auto"><table className="table-base"><thead><tr><th>Queued</th><th>Channel</th><th>Subject</th><th>Status</th></tr></thead><tbody>{data.recent.map((o) => <tr key={o.id}><td className="text-xs whitespace-nowrap">{dateTime(o.createdAt)}</td><td className="text-xs">{o.channel}</td><td className="max-w-xs truncate" title={o.error}>{o.subject}{o.error && <p className="text-xs text-rose-600">{o.error}</p>}</td><td><StatusBadge status={o.status} /></td></tr>)}</tbody></table></div> : <Empty title="Outbox is empty" />}
       </div>}
     </Card>
@@ -266,7 +267,7 @@ export function AdminNotifications() {
   const toast = useToast();
   return (
     <div className="max-w-4xl space-y-6">
-      <PageHeader title="Notifications" subtitle="In-app announcements are delivered immediately. Email is delivered through the outbox when SMTP is configured; SMS and push have no provider connected." />
+      <PageHeader title="Notifications" subtitle="In-app announcements are delivered immediately. Email is sent once an email service is connected; SMS and push have no provider connected." />
       {can('settings:manage') && <OutboxCard />}
       <Card title="Broadcast announcement">
         <div className="space-y-3">
@@ -323,6 +324,7 @@ export function AdminSettings() {
   return (
     <div className="max-w-4xl">
       <PageHeader title="System settings" subtitle={editable ? 'Changes are audit-logged.' : 'Read-only: only super admins can change settings.'} />
+      {user?.roles.includes('SUPER_ADMIN') && <EmailServiceCard />}
       <fieldset disabled={!editable} className="space-y-6">
         <Card title="Brand" actions={user?.roles.includes('SUPER_ADMIN') && <Link to="/admin/theme" className="more">Change site theme</Link>}>
           <div className="grid gap-4 md:grid-cols-3">
