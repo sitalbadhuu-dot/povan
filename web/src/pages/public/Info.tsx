@@ -160,12 +160,12 @@ export function Policy({ kind }: { kind: 'terms' | 'privacy' | 'returns' }) {
 }
 
 export function Categories() {
-  const { data, loading, error } = useApi<Category[]>('/categories');
+  const { data, loading, error, reload } = useApi<Category[]>('/categories');
   const shown = (data ?? []).filter((c) => c.active !== false);
   const tops = shown.filter((c) => !c.parentId).sort((a, b) => Number(b.featured ?? false) - Number(a.featured ?? false) || (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
   return (
     <Page title="All categories" subtitle="Browse products by category, or post a bulk requirement in any of them.">
-      <ErrorBox message={error} />
+      <ErrorBox message={error} onRetry={reload} />
       {loading ? <Skeleton as="cards" /> : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {tops.map((c) => {
@@ -191,7 +191,7 @@ export function BulkProcurement() {
   const cats = useApi<Category[]>('/categories');
   const [f, setF] = useState({ q: '', category: '', location: '', sort: 'newest' });
   const [page, setPage] = useState(1);
-  const { data, loading, error } = useApi<Paginated<PublicReq>>(`/public/requirements${qs({ ...f, page, pageSize: 12 })}`);
+  const { data, loading, error, reload } = useApi<Paginated<PublicReq>>(`/public/requirements${qs({ ...f, page, pageSize: 12 })}`);
   const { user, can, account } = useAuth();
   return (
     <Page title="Bulk Procurement" subtitle="Open purchase requirements from buyers across Nepal. Verified suppliers can submit sealed quotations.">
@@ -206,7 +206,7 @@ export function BulkProcurement() {
         <Input placeholder="Location / district" value={f.location} onChange={(e) => { setF({ ...f, location: e.target.value }); setPage(1); }} className="max-w-[200px]" aria-label="Location" />
         <Select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} className="max-w-[180px]" aria-label="Sort"><option value="newest">Newest</option><option value="deadline">Closing soon</option><option value="budget">Largest budget</option></Select>
       </div>
-      <ErrorBox message={error} />
+      <ErrorBox message={error} onRetry={reload} />
       {loading ? <Skeleton as="cards" /> : !data?.items.length ? <Empty title="No open requirements match">Try other filters, or post your own requirement.</Empty> : (
         <>
           <div className="grid gap-4 md:grid-cols-2">
@@ -244,7 +244,7 @@ type PublicVendor = Pick<Vendor, 'id' | 'businessName' | 'slug' | 'province' | '
 export function FindSuppliers() {
   const cats = useApi<Category[]>('/categories');
   const [f, setF] = useState({ q: '', category: '', type: '', location: '' });
-  const { data, loading, error } = useApi<PublicVendor[]>(`/vendors/directory${qs(f)}`);
+  const { data, loading, error, reload } = useApi<PublicVendor[]>(`/vendors/directory${qs(f)}`);
   const catName = new Map((cats.data ?? []).map((c) => [c.id, c.name]));
   return (
     <Page title="Find Suppliers" subtitle="Browse suppliers verified by the Byapari team. Invite them to quote when you post a requirement.">
@@ -254,7 +254,7 @@ export function FindSuppliers() {
         <Select value={f.type} onChange={(e) => setF({ ...f, type: e.target.value })} className="max-w-[200px]" aria-label="Supplier type"><option value="">All supplier types</option>{VENDOR_TYPES.map((t) => <option key={t} value={t}>{label(t)}</option>)}</Select>
         <Select value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} className="max-w-[200px]" aria-label="District"><option value="">Anywhere in Nepal</option>{PROVINCES.map((p) => <optgroup key={p} label={p}>{DISTRICTS[p].map((d) => <option key={d} value={d}>{d}</option>)}</optgroup>)}</Select>
       </div>
-      <ErrorBox message={error} />
+      <ErrorBox message={error} onRetry={reload} />
       {loading ? <Skeleton as="cards" /> : !data?.length ? <Empty title="No verified suppliers match these filters" /> : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {data.map((v) => (

@@ -6,6 +6,7 @@ import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, money } from '../../lib/format';
 import { addToCompare, finalPrice, ProductCard, Stars, trackRecentlyViewed, useWishlist } from '../../components/product';
+import { LoadError } from '../../components/errors';
 import { Gallery } from '../../components/gallery';
 import { PromoSlot } from '../../components/promo';
 import { BulkDealBox } from '../../components/bulk';
@@ -34,7 +35,7 @@ export default function ProductDetail() {
   const revAct = useAction();
 
   if (loading) return <Skeleton as="product" />;
-  if (error || !data) return <div className="mx-auto max-w-3xl p-8"><ErrorBox message={error ?? 'Not found'} /></div>;
+  if (error || !data) return <LoadError message={error} onRetry={reload} />;
   const { product: p, vendor, reviews, related, brand, category } = data;
   const v = p.variants.find((x) => x.id === variant);
   const moq = p.minOrderQty ?? 1;

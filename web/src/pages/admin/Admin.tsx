@@ -311,12 +311,12 @@ export function AdminAudit() {
 
 export function AdminSettings() {
   const { can, user } = useAuth();
-  const { data, loading, error } = useApi<PlatformSettings>('/admin/settings');
+  const { data, loading, error, reload } = useApi<PlatformSettings>('/admin/settings');
   const [s, setS] = useState<PlatformSettings | null>(null);
   const act = useAction();
   const toast = useToast();
   useEffect(() => { if (data) setS(data); }, [data]);
-  if (loading || !s) return error ? <ErrorBox message={error} /> : <Skeleton as="formPage" />;
+  if (loading || !s) return error ? <ErrorBox message={error} onRetry={reload} /> : <Skeleton as="formPage" />;
   const editable = can('settings:manage');
   const w = s.defaultWeights;
   const total = w.price + w.technical + w.warranty + w.delivery + w.experience;

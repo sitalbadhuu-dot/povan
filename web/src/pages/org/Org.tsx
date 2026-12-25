@@ -90,7 +90,7 @@ export default function OrgPage() {
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
   if (loading) return <Skeleton as="detail" />;
-  if (error) return <ErrorBox message={error} />;
+  if (error) return <ErrorBox message={error} onRetry={reload} />;
   const org = data?.organization;
   if (!org) return <div className="max-w-3xl"><PageHeader title="Organization" />{can('org:create') ? <CreateOrg onDone={reload} /> : <Empty title="You are not part of an organization" />}</div>;
   const isAdmin = user?.roles.includes('ORGANIZATION_ADMIN');

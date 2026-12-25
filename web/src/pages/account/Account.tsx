@@ -135,11 +135,11 @@ export function Profile() {
 }
 
 export function MyReviews() {
-  const { data, loading, error } = useApi<(Review & { productName?: string; productSlug?: string })[]>('/my/reviews');
+  const { data, loading, error, reload } = useApi<(Review & { productName?: string; productSlug?: string })[]>('/my/reviews');
   return (
     <div>
       <PageHeader title="My reviews" subtitle="Reviews can only be written for products you bought and received." />
-      <ErrorBox message={error} />
+      <ErrorBox message={error} onRetry={reload} />
       {loading ? <Skeleton as="rows" /> : !data?.length ? <Empty title="No reviews yet">After an order is delivered, open the product page to rate it.</Empty> : (
         <div className="space-y-3">{data.map((r) => (
           <div key={r.id} className="card p-4 text-sm">

@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, setTokenProvider } from './api';
+import { api, setTokenProvider, type ApiError } from './api';
 import { forgetKept } from './hooks';
 import { forgetSaved, savedIds } from './saved';
 import { isNepalPhone } from '@shared/nepal';
@@ -96,7 +96,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { user } = await api.get<{ user: PublicUser }>('/auth/me');
       setUser(user);
-    } catch {
+    } catch (e) {
+      // Only a refused sign-in ends the session. A server that is away for a moment must not sign anybody out.
+      if (![401, 403].includes((e as ApiError).status)) return;
       setUser(null);
       localStorage.removeItem('ph_token');
     }

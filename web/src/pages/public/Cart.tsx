@@ -43,7 +43,7 @@ export default function Cart() {
   return (
     <div className="wrap py-8">
       <PageHeader title="Your cart" />
-      <ErrorBox message={error ?? act.error} />
+      <ErrorBox message={error} onRetry={reload} /><ErrorBox message={act.error} />
       {!cart?.items.length ? <Empty title="Your cart is empty"><Link to="/shop" className="font-semibold text-brand-700">Continue shopping</Link></Empty> : (
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="card divide-y">

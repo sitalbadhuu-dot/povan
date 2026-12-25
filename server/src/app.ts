@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import express from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
@@ -86,6 +86,13 @@ export function createApp() {
       const theme = await getTheme().catch(() => DEFAULT_THEME);
       res.set('Cache-Control', 'no-cache').type('html').send(withTheme(page, theme));
     }));
+    // People get a page, not JSON. The API keeps answering in JSON below.
+    app.use((err: unknown, req: Request, res: Response, next: NextFunction) => {
+      if (req.path.startsWith('/api')) return next(err);
+      if (err instanceof URIError) return res.redirect('/page-not-found');
+      console.error(`[${new Date().toISOString()}] ${req.method} page failed:`, err);
+      res.status(500).set('Cache-Control', 'no-store').sendFile(path.join(dist, 'down.html'));
+    });
   }
   app.use(errorHandler);
   return app;

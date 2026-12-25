@@ -9,6 +9,7 @@ import '@fontsource/mukta/700.css';
 import './index.css';
 import { AuthProvider } from './lib/auth';
 import { ToastProvider } from './components/ui';
+import { CatchCrash, ServerDownBar } from './components/errors';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(
@@ -16,7 +17,8 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <App />
+          <CatchCrash full><App /></CatchCrash>
+          <ServerDownBar />
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

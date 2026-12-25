@@ -1,6 +1,7 @@
 import { lazy, Suspense, useLayoutEffect, type ComponentType, type ReactNode } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
+import { createRoutesFromElements, matchRoutes, Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { useAuth } from './lib/auth';
+import { ErrorPage, ServerAway } from './components/errors';
 import { DashboardLayout, PublicLayout, dashboardsFor } from './components/layout';
 import { Empty, ErrorBox } from './components/ui';
 import { FrameSkeleton, PageSkeleton } from './components/skeleton';
@@ -177,6 +178,178 @@ function DoorRoutes() {
   );
 }
 
+/** Every page of the site for members. */
+const PAGES = (
+  <>
+  <Route element={<PublicLayout />}>
+    <Route index element={<Home />} />
+    <Route path="shop" element={<Shop />} />
+    <Route path="product/:slug" element={<ProductDetail />} />
+    <Route path="store/:slug" element={<StorePage />} />
+    <Route path="bulk-deals" element={<BulkDeals />} />
+    <Route path="compare" element={<Compare />} />
+    <Route path="construction" element={<ConstructionHome />} />
+    <Route path="construction/post" element={<PostRequirement />} />
+    <Route path="construction/vendors" element={<ConstructionVendors />} />
+    <Route path="categories" element={<Categories />} />
+    <Route path="bulk-procurement" element={<BulkProcurement />} />
+    <Route path="suppliers" element={<FindSuppliers />} />
+    <Route path="how-it-works" element={<HowItWorks />} />
+    <Route path="about" element={<About />} />
+    <Route path="help" element={<Help />} />
+    <Route path="terms" element={<Policy kind="terms" />} />
+    <Route path="privacy" element={<Policy kind="privacy" />} />
+    <Route path="returns" element={<Policy kind="returns" />} />
+    <Route path="payment/esewa/success" element={<RequireAuth><EsewaReturn /></RequireAuth>} />
+    <Route path="payment/esewa/failure" element={<RequireAuth><EsewaReturn failed /></RequireAuth>} />
+    <Route path="payment/khalti/return" element={<RequireAuth><KhaltiReturn /></RequireAuth>} />
+    <Route path="wishlist" element={<VisitorWishlist />} />
+    <Route path="cart" element={<RequireAuth><Cart /></RequireAuth>} />
+    <Route path="checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
+    <Route path="login" element={<Login />} />
+    <Route path="dashboard" element={<HomeDashboard />} />
+    <Route path="register" element={<Register />} />
+    <Route path="forgot-password" element={<ForgotPassword />} />
+    <Route path="reset-password" element={<ResetPassword />} />
+    <Route path="verify-email" element={<VerifyEmail />} />
+  </Route>
+
+  <Route path="account" element={dash('account')}>
+    <Route index element={<BuyerOverview />} />
+    <Route path="tracking" element={<TrackOrders />} />
+    <Route path="recommended" element={<RecommendedProducts />} />
+    <Route path="recommended-vendors" element={<RecommendedVendors />} />
+    <Route path="bulk-bids" element={<MyBulkBids />} />
+    <Route path="quotations" element={<MyQuotations />} />
+    <Route path="messages" element={<Messages side="buyer" />} />
+    <Route path="returns" element={<Returns />} />
+    <Route path="invoices" element={<MyInvoices />} />
+    <Route path="personalization" element={<Personalization />} />
+    <Route path="sell" element={<BecomeSeller />} />
+    <Route path="orders" element={<OrdersList />} />
+    <Route path="orders/:id" element={<OrderDetail />} />
+    <Route path="wishlist" element={<Wishlist />} />
+    <Route path="recent" element={<RecentlyViewed />} />
+    <Route path="reviews" element={<MyReviews />} />
+    <Route path="addresses" element={<Addresses />} />
+    <Route path="profile" element={<Profile />} />
+    <Route path="construction" element={<MyConstructionRequirements />} />
+    <Route path="construction/:id" element={<CustomerRequirementDetail />} />
+  </Route>
+  <Route element={dash('shared')}>
+    <Route path="notifications" element={<Notifications />} />
+    <Route path="reports" element={<Reports />} />
+    <Route path="purchase-orders/:id" element={<PurchaseOrderDetail />} />
+    <Route path="support" element={<TicketList />} />
+    <Route path="support/new" element={<NewTicket />} />
+    <Route path="support/:id" element={<TicketDetail />} />
+  </Route>
+
+  <Route path="procurement" element={dash('procurement')}>
+    <Route index element={<ProcurementOverview />} />
+    <Route path="new" element={<RequirementForm />} />
+    <Route path="requirements" element={<RequirementsList />} />
+    <Route path="requirements/:id" element={<RequirementDetail />} />
+    <Route path="requirements/:id/edit" element={<RequirementForm />} />
+    <Route path="approvals" element={<Approvals />} />
+    <Route path="purchase-orders" element={<PurchaseOrdersList scope="auto" />} />
+  </Route>
+
+  <Route path="vendor" element={<RequireAuth><SellerGate /></RequireAuth>}>
+    <Route index element={<SellerOverview />} />
+    <Route path="verification" element={<VendorProfile key="verification" view="verification" />} />
+    <Route path="products/new" element={<VendorProducts key="new" adding />} />
+    <Route path="inventory" element={<Inventory />} />
+    <Route path="discounts" element={<Discounts />} />
+    <Route path="fulfilment" element={<Fulfilment />} />
+    <Route path="reviews" element={<CustomerReviews />} />
+    <Route path="messages" element={<Messages side="seller" />} />
+    <Route path="bulk-listings" element={<BulkListings />} />
+    <Route path="bulk-bids" element={<BulkBidsReceived />} />
+    <Route path="bid-negotiations" element={<BidNegotiations />} />
+    <Route path="construction-quotations" element={<ConstructionQuotations />} />
+    <Route path="analytics" element={<SalesAnalytics />} />
+    <Route path="performance" element={<ProductPerformance />} />
+    <Route path="recommendations" element={<SellerRecommendations />} />
+    <Route path="commission" element={<CommissionHistory />} />
+    <Route path="reports" element={<Reports />} />
+    <Route path="settings" element={<SellerSettings />} />
+    <Route path="profile" element={<VendorProfile />} />
+    <Route path="products" element={<VendorProducts />} />
+    <Route path="orders" element={<VendorOrders />} />
+    <Route path="questions" element={<VendorQuestions />} />
+    <Route path="opportunities" element={<Opportunities />} />
+    <Route path="opportunities/:id" element={<OpportunityDetail />} />
+    <Route path="bids" element={<MyBids />} />
+    <Route path="purchase-orders" element={<PurchaseOrdersList scope="vendor" />} />
+    <Route path="invoices" element={<Invoices vendorView />} />
+    <Route path="finance" element={<VendorFinance />} />
+    <Route path="advertising" element={<RequireAuth perm="promotion:submit_own"><VendorAdvertising /></RequireAuth>} />
+    <Route path="construction" element={<VendorConstruction />} />
+    <Route path="construction/:id" element={<VendorRequirementDetail />} />
+  </Route>
+
+  <Route path="finance" element={dash('finance', 'finance:manage')}>
+    <Route index element={<Invoices />} />
+    <Route path="payments" element={<Payments />} />
+    <Route path="refunds" element={<Refunds />} />
+    <Route path="marketplace" element={<FinanceOverview />} />
+    <Route path="commission" element={<CommissionPage />} />
+    <Route path="settlements" element={<SettlementsPage />} />
+    <Route path="delivery" element={<DeliveryCodPage />} />
+    <Route path="ledger" element={<LedgerPage />} />
+  </Route>
+
+  <Route path="org" element={dash('org')}>
+    <Route index element={<OrgPage />} />
+  </Route>
+
+  <Route path="admin/support" element={dash('admin', 'ticket:handle')}>
+    <Route index element={<TicketList queue />} />
+    <Route path=":id" element={<TicketDetail queue />} />
+  </Route>
+
+  <Route path="admin" element={dash('admin', 'user:manage')}>
+    <Route index element={<AdminOverview />} />
+    <Route path="accounts" element={<AdminAccounts />} />
+    <Route path="users" element={<AdminUsers />} />
+    <Route path="organizations" element={<AdminOrgs />} />
+    <Route path="vendors" element={<AdminVendors />} />
+    <Route path="catalog" element={<AdminCatalog />} />
+    <Route path="products" element={<AdminProducts />} />
+    <Route path="orders" element={<AdminOrders />} />
+    <Route path="notifications" element={<AdminNotifications />} />
+    <Route path="audit" element={<AdminAudit />} />
+    <Route path="settings" element={<AdminSettings />} />
+    <Route path="theme" element={<SiteTheme />} />
+    <Route path="homepage" element={<HomepageOverview />} />
+    <Route path="homepage/banners" element={<BannerManagement />} />
+    <Route path="homepage/sections" element={<SectionBuilder />} />
+    <Route path="promotions" element={<AdminPromotions key="all" />} />
+    <Route path="promotions/companies" element={<AdminPromotions key="companies" view="companies" />} />
+    <Route path="promotions/products" element={<AdminPromotions key="products" view="products" />} />
+    <Route path="promotions/approvals" element={<CampaignApprovals />} />
+    <Route path="promotions/analytics" element={<PromoAnalytics />} />
+    <Route path="promotions/settings" element={<PromoSettingsPage />} />
+    <Route path="promotions/new" element={<PromotionEditor key="new" />} />
+    <Route path="promotions/:id" element={<PromotionEditor />} />
+    <Route path="campaigns" element={<AdminCampaigns />} />
+    <Route path="campaigns/new" element={<CampaignForm />} />
+    <Route path="campaigns/:id" element={<CampaignForm />} />
+    <Route path="features" element={<AdminFeatures />} />
+    <Route path="construction" element={<RequireAuth perm="construction:manage"><AdminConstruction /></RequireAuth>} />
+    <Route path="construction/requirements/:id" element={<RequireAuth perm="construction:manage"><CustomerRequirementDetail /></RequireAuth>} />
+  </Route>
+
+  <Route path="preview" element={<PreviewPage />} />
+  <Route element={<PublicLayout />}>
+    <Route path="*" element={<ErrorPage kind="missing" />} />
+  </Route>
+  </>
+);
+const MATCHER = createRoutesFromElements(PAGES);
+const exists = (path: string) => matchRoutes(MATCHER, path)?.at(-1)?.route.path !== '*';
+
 /** What people see without an account: the homepage, the pages that explain the site, and a wishlist. The rest asks them to sign in. */
 function VisitorRoutes() {
   const loc = useLocation();
@@ -191,6 +364,7 @@ function VisitorRoutes() {
         <Route path="terms" element={<Policy kind="terms" />} />
         <Route path="privacy" element={<Policy kind="privacy" />} />
         <Route path="returns" element={<Policy kind="returns" />} />
+        {!exists(loc.pathname) && <Route path="*" element={<ErrorPage kind="missing" />} />}
       </Route>
       <Route element={<DoorLayout />}>
         <Route path="login" element={<Login />} />
@@ -213,179 +387,15 @@ function useStartAtTop() {
 
 export default function App() {
   useStartAtTop();
-  const { user, ready, guest } = useAuth();
+  const { user, config, ready, guest } = useAuth();
   if (!ready) return <FrameSkeleton />;
+  if (!config) return <ServerAway />;
   const waiting = Boolean(user && user.status !== 'ACTIVE');
   if (waiting) return <DoorRoutes />;
   if (guest) return <VisitorRoutes />;
   return (
     <Suspense fallback={<FrameSkeleton />}>
-    <Routes>
-      <Route element={<PublicLayout />}>
-        <Route index element={<Home />} />
-        <Route path="shop" element={<Shop />} />
-        <Route path="product/:slug" element={<ProductDetail />} />
-        <Route path="store/:slug" element={<StorePage />} />
-        <Route path="bulk-deals" element={<BulkDeals />} />
-        <Route path="compare" element={<Compare />} />
-        <Route path="construction" element={<ConstructionHome />} />
-        <Route path="construction/post" element={<PostRequirement />} />
-        <Route path="construction/vendors" element={<ConstructionVendors />} />
-        <Route path="categories" element={<Categories />} />
-        <Route path="bulk-procurement" element={<BulkProcurement />} />
-        <Route path="suppliers" element={<FindSuppliers />} />
-        <Route path="how-it-works" element={<HowItWorks />} />
-        <Route path="about" element={<About />} />
-        <Route path="help" element={<Help />} />
-        <Route path="terms" element={<Policy kind="terms" />} />
-        <Route path="privacy" element={<Policy kind="privacy" />} />
-        <Route path="returns" element={<Policy kind="returns" />} />
-        <Route path="payment/esewa/success" element={<RequireAuth><EsewaReturn /></RequireAuth>} />
-        <Route path="payment/esewa/failure" element={<RequireAuth><EsewaReturn failed /></RequireAuth>} />
-        <Route path="payment/khalti/return" element={<RequireAuth><KhaltiReturn /></RequireAuth>} />
-        <Route path="wishlist" element={<VisitorWishlist />} />
-        <Route path="cart" element={<RequireAuth><Cart /></RequireAuth>} />
-        <Route path="checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
-        <Route path="login" element={<Login />} />
-        <Route path="dashboard" element={<HomeDashboard />} />
-        <Route path="register" element={<Register />} />
-        <Route path="forgot-password" element={<ForgotPassword />} />
-        <Route path="reset-password" element={<ResetPassword />} />
-        <Route path="verify-email" element={<VerifyEmail />} />
-      </Route>
-
-      <Route path="account" element={dash('account')}>
-        <Route index element={<BuyerOverview />} />
-        <Route path="tracking" element={<TrackOrders />} />
-        <Route path="recommended" element={<RecommendedProducts />} />
-        <Route path="recommended-vendors" element={<RecommendedVendors />} />
-        <Route path="bulk-bids" element={<MyBulkBids />} />
-        <Route path="quotations" element={<MyQuotations />} />
-        <Route path="messages" element={<Messages side="buyer" />} />
-        <Route path="returns" element={<Returns />} />
-        <Route path="invoices" element={<MyInvoices />} />
-        <Route path="personalization" element={<Personalization />} />
-        <Route path="sell" element={<BecomeSeller />} />
-        <Route path="orders" element={<OrdersList />} />
-        <Route path="orders/:id" element={<OrderDetail />} />
-        <Route path="wishlist" element={<Wishlist />} />
-        <Route path="recent" element={<RecentlyViewed />} />
-        <Route path="reviews" element={<MyReviews />} />
-        <Route path="addresses" element={<Addresses />} />
-        <Route path="profile" element={<Profile />} />
-        <Route path="construction" element={<MyConstructionRequirements />} />
-        <Route path="construction/:id" element={<CustomerRequirementDetail />} />
-      </Route>
-      <Route element={dash('shared')}>
-        <Route path="notifications" element={<Notifications />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="purchase-orders/:id" element={<PurchaseOrderDetail />} />
-        <Route path="support" element={<TicketList />} />
-        <Route path="support/new" element={<NewTicket />} />
-        <Route path="support/:id" element={<TicketDetail />} />
-      </Route>
-
-      <Route path="procurement" element={dash('procurement')}>
-        <Route index element={<ProcurementOverview />} />
-        <Route path="new" element={<RequirementForm />} />
-        <Route path="requirements" element={<RequirementsList />} />
-        <Route path="requirements/:id" element={<RequirementDetail />} />
-        <Route path="requirements/:id/edit" element={<RequirementForm />} />
-        <Route path="approvals" element={<Approvals />} />
-        <Route path="purchase-orders" element={<PurchaseOrdersList scope="auto" />} />
-      </Route>
-
-      <Route path="vendor" element={<RequireAuth><SellerGate /></RequireAuth>}>
-        <Route index element={<SellerOverview />} />
-        <Route path="verification" element={<VendorProfile key="verification" view="verification" />} />
-        <Route path="products/new" element={<VendorProducts key="new" adding />} />
-        <Route path="inventory" element={<Inventory />} />
-        <Route path="discounts" element={<Discounts />} />
-        <Route path="fulfilment" element={<Fulfilment />} />
-        <Route path="reviews" element={<CustomerReviews />} />
-        <Route path="messages" element={<Messages side="seller" />} />
-        <Route path="bulk-listings" element={<BulkListings />} />
-        <Route path="bulk-bids" element={<BulkBidsReceived />} />
-        <Route path="bid-negotiations" element={<BidNegotiations />} />
-        <Route path="construction-quotations" element={<ConstructionQuotations />} />
-        <Route path="analytics" element={<SalesAnalytics />} />
-        <Route path="performance" element={<ProductPerformance />} />
-        <Route path="recommendations" element={<SellerRecommendations />} />
-        <Route path="commission" element={<CommissionHistory />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="settings" element={<SellerSettings />} />
-        <Route path="profile" element={<VendorProfile />} />
-        <Route path="products" element={<VendorProducts />} />
-        <Route path="orders" element={<VendorOrders />} />
-        <Route path="questions" element={<VendorQuestions />} />
-        <Route path="opportunities" element={<Opportunities />} />
-        <Route path="opportunities/:id" element={<OpportunityDetail />} />
-        <Route path="bids" element={<MyBids />} />
-        <Route path="purchase-orders" element={<PurchaseOrdersList scope="vendor" />} />
-        <Route path="invoices" element={<Invoices vendorView />} />
-        <Route path="finance" element={<VendorFinance />} />
-        <Route path="advertising" element={<RequireAuth perm="promotion:submit_own"><VendorAdvertising /></RequireAuth>} />
-        <Route path="construction" element={<VendorConstruction />} />
-        <Route path="construction/:id" element={<VendorRequirementDetail />} />
-      </Route>
-
-      <Route path="finance" element={dash('finance', 'finance:manage')}>
-        <Route index element={<Invoices />} />
-        <Route path="payments" element={<Payments />} />
-        <Route path="refunds" element={<Refunds />} />
-        <Route path="marketplace" element={<FinanceOverview />} />
-        <Route path="commission" element={<CommissionPage />} />
-        <Route path="settlements" element={<SettlementsPage />} />
-        <Route path="delivery" element={<DeliveryCodPage />} />
-        <Route path="ledger" element={<LedgerPage />} />
-      </Route>
-
-      <Route path="org" element={dash('org')}>
-        <Route index element={<OrgPage />} />
-      </Route>
-
-      <Route path="admin/support" element={dash('admin', 'ticket:handle')}>
-        <Route index element={<TicketList queue />} />
-        <Route path=":id" element={<TicketDetail queue />} />
-      </Route>
-
-      <Route path="admin" element={dash('admin', 'user:manage')}>
-        <Route index element={<AdminOverview />} />
-        <Route path="accounts" element={<AdminAccounts />} />
-        <Route path="users" element={<AdminUsers />} />
-        <Route path="organizations" element={<AdminOrgs />} />
-        <Route path="vendors" element={<AdminVendors />} />
-        <Route path="catalog" element={<AdminCatalog />} />
-        <Route path="products" element={<AdminProducts />} />
-        <Route path="orders" element={<AdminOrders />} />
-        <Route path="notifications" element={<AdminNotifications />} />
-        <Route path="audit" element={<AdminAudit />} />
-        <Route path="settings" element={<AdminSettings />} />
-        <Route path="theme" element={<SiteTheme />} />
-        <Route path="homepage" element={<HomepageOverview />} />
-        <Route path="homepage/banners" element={<BannerManagement />} />
-        <Route path="homepage/sections" element={<SectionBuilder />} />
-        <Route path="promotions" element={<AdminPromotions key="all" />} />
-        <Route path="promotions/companies" element={<AdminPromotions key="companies" view="companies" />} />
-        <Route path="promotions/products" element={<AdminPromotions key="products" view="products" />} />
-        <Route path="promotions/approvals" element={<CampaignApprovals />} />
-        <Route path="promotions/analytics" element={<PromoAnalytics />} />
-        <Route path="promotions/settings" element={<PromoSettingsPage />} />
-        <Route path="promotions/new" element={<PromotionEditor key="new" />} />
-        <Route path="promotions/:id" element={<PromotionEditor />} />
-        <Route path="campaigns" element={<AdminCampaigns />} />
-        <Route path="campaigns/new" element={<CampaignForm />} />
-        <Route path="campaigns/:id" element={<CampaignForm />} />
-        <Route path="features" element={<AdminFeatures />} />
-        <Route path="construction" element={<RequireAuth perm="construction:manage"><AdminConstruction /></RequireAuth>} />
-        <Route path="construction/requirements/:id" element={<RequireAuth perm="construction:manage"><CustomerRequirementDetail /></RequireAuth>} />
-      </Route>
-
-      <Route path="preview" element={<PreviewPage />} />
-      <Route element={<PublicLayout />}>
-        <Route path="*" element={<Empty title="Page not found">The page you're looking for doesn't exist.</Empty>} />
-      </Route>
-    </Routes>
+    <Routes>{PAGES}</Routes>
     </Suspense>
   );
 }

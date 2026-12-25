@@ -165,6 +165,9 @@
   /* Pages before sign-in: open sky above, hills along the bottom */
   .door { position: relative; display: flex; min-height: 100dvh; flex-direction: column; overflow: hidden; background: var(--sky, var(--main)); color: var(--hero-ink, #fff); }
   .door .hero-scene { top: auto; bottom: 48px; height: 460px; background-size: auto 460px; }
+  .error-page { text-wrap: balance; }
+  .error-page .hero-scene { bottom: 0; height: 340px; background-size: auto 340px; }
+  .error-page + footer, main:has(> .error-page) + footer { margin-top: 0; }
   .wait-ring { animation: wait-ring 2s ease-out infinite; }
   .hero-text { position: relative; z-index: 2; min-height: clamp(500px, 46vw, 640px); padding-block: clamp(40px, 5.5vw, 84px) 72px; }
   .hero h1 { font-size: clamp(36px, 4.4vw, 62px); line-height: 1.02; font-weight: 700; max-width: 11.5em; }

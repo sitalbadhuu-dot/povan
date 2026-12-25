@@ -93,7 +93,7 @@ export function TicketDetail({ queue }: { queue?: boolean }) {
   const act = useAction();
   const toast = useToast();
   if (loading) return <Skeleton as="detail" />;
-  if (error || !t) return <ErrorBox message={error} />;
+  if (error || !t) return <ErrorBox message={error} onRetry={reload} />;
   const handler = queue && can('ticket:handle') && t.raisedBy !== user?.id;
   const update = async (patch: Record<string, unknown>, msg: string) => { const ok = await act.run(() => api.patch(`/tickets/${t.id}`, patch)); if (ok) { toast(msg); reload(); } };
   const link = t.subject_ref?.kind === 'ORDER' ? (queue ? null : `/account/orders/${t.subject_ref.id}`) : t.subject_ref?.kind === 'PURCHASE_ORDER' ? `/purchase-orders/${t.subject_ref.id}` : null;

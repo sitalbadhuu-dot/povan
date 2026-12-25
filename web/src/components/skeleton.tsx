@@ -1,6 +1,7 @@
 // Placeholders in the shape of what is loading, so a page keeps its place instead of blinking and jumping.
 import { Suspense, useLayoutEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { CatchCrash } from './errors';
 import { cx } from './ui';
 
 const Bone = ({ className, dark }: { className?: string; dark?: boolean }) => <div className={cx('bone', dark && 'bone-dark', className)} />;
@@ -74,7 +75,7 @@ export function PageSkeleton() {
 /** The page inside a layout. The header and menu stay while it loads; the key shows the new page's skeleton at once. */
 export function PageOutlet() {
   const { pathname } = useLocation();
-  return <Suspense key={pathname} fallback={<PageSkeleton />}><Outlet /></Suspense>;
+  return <CatchCrash key={pathname} panel={BOARDS.test(pathname)}><Suspense fallback={<PageSkeleton />}><Outlet /></Suspense></CatchCrash>;
 }
 
 const OPEN_TO_ALL = /^\/(|wishlist|how-it-works|about|help|terms|privacy|returns)$/;

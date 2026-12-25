@@ -48,6 +48,13 @@ export function useApi<T>(url: string | null, { remember = false } = {}) {
   useEffect(() => {
     load();
   }, [load]);
+  // Loads what is missing as soon as the server can be reached again.
+  const broken = failed !== null;
+  useEffect(() => {
+    if (!broken) return;
+    window.addEventListener('ph:up', load);
+    return () => window.removeEventListener('ph:up', load);
+  }, [broken, load]);
   const setData = useCallback((v: SetStateAction<T | null>) => setGot((g) => g && { ...g, data: typeof v === 'function' ? (v as (d: T | null) => T | null)(g.data) : v }), []);
   const has = got !== null && got.path === path;
   const error = failed !== null && failed.path === path ? failed.message : null;
