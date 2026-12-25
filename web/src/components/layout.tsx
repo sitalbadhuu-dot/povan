@@ -2,18 +2,18 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Bell, Boxes, Briefcase, Building2, ClipboardCheck, ClipboardList, CreditCard, FileText, Gavel, Heart, Home, LayoutDashboard, LogOut, MapPin, Menu, Package,
-  Megaphone, Receipt, ScrollText, Search, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Tags, Truck, User, Users, Wallet, X, History, Star, LifeBuoy, MessageCircleQuestion,
+  Megaphone, Receipt, ScrollText, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Tags, Truck, User, Users, Wallet, X, History, Star, LifeBuoy, MessageCircleQuestion,
   ToggleRight, HardHat, LayoutTemplate, ImagePlus, LayoutList, BadgePercent, LineChart, SlidersHorizontal, Handshake, MessageSquare, RotateCcw, Sparkles, UserCog, PackagePlus, Percent, PackageCheck,
-  Lightbulb, FileCheck2, TrendingUp, Coins, ArrowRight, ChevronDown, Palette,
+  Lightbulb, FileCheck2, TrendingUp, Coins, ArrowRight, ChevronDown, ChevronRight, Palette,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { api } from '../lib/api';
 import { useApi } from '../lib/hooks';
 import { cx, Empty } from './ui';
 import { categoryIcon } from './categoryIcons';
+import { MegaMenu, NotificationBell, SearchBox, useTray, type MenuId } from './trays';
 import { CampaignHost, isQuiet } from './campaignPopup';
 import { PromoSlot } from './promo';
-import type { Category, Notification, PublicUser } from '@shared/types';
+import type { Category, PublicUser } from '@shared/types';
 import type { Permission } from '@shared/roles';
 import { APPLICATION_LABELS, BUYER_FEATURES, isPlatformAdmin, SELLER_FEATURES, type DashboardFeature, type MyAccount } from '@shared/accounts';
 
@@ -135,44 +135,6 @@ export function dashboardsFor(user: PublicUser | null, can: (p: Permission) => b
   return out;
 }
 
-function NotificationBell() {
-  const { data, reload } = useApi<{ unread: number; items: Notification[] }>('/notifications?limit=8');
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const t = setInterval(reload, 30000);
-    const close = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
-    document.addEventListener('mousedown', close);
-    return () => { clearInterval(t); document.removeEventListener('mousedown', close); };
-  }, [reload]);
-  return (
-    <div className="relative" ref={ref}>
-      <button aria-label="Notifications" onClick={() => { setOpen(!open); reload(); }} className="act">
-        <Bell className="h-[23px] w-[23px]" />
-        {Boolean(data?.unread) && <span className="count">{data!.unread}</span>}
-      </button>
-      {open && (
-        <div className="fixed inset-x-3 top-[calc(var(--bar)-4px)] z-40 overflow-hidden rounded-xl border bg-white text-ink shadow-xl sm:absolute sm:inset-x-auto sm:top-auto sm:right-0 sm:mt-2 sm:w-96">
-          <div className="flex items-center justify-between border-b px-4 py-2 text-sm font-semibold">Notifications
-            <button className="text-xs font-medium text-brand-700" onClick={async () => { await api.post('/notifications/read-all'); reload(); }}>Mark all read</button>
-          </div>
-          <ul className="max-h-96 divide-y overflow-y-auto">
-            {data?.items.length ? data.items.map((n) => (
-              <li key={n.id}>
-                <Link to={n.link ?? '/notifications'} onClick={() => { api.post(`/notifications/${n.id}/read`); setOpen(false); }} className={cx('block px-4 py-2.5 text-sm hover:bg-slate-50', !n.read && 'bg-brand-50/60')}>
-                  <p className="font-medium text-navy-900">{n.title}</p>
-                  <p className="line-clamp-2 text-xs text-slate-500">{n.body}</p>
-                </Link>
-              </li>
-            )) : <li className="px-4 py-6 text-center text-sm text-slate-500">You're all caught up.</li>}
-          </ul>
-          <Link to="/notifications" onClick={() => setOpen(false)} className="block border-t px-4 py-2 text-center text-xs font-semibold text-brand-700">View all</Link>
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** Text of the "become a seller" entry: the call to action, or where the application stands. */
 export const sellLabel = (a: MyAccount) =>
   a.application.status === 'NOT_APPLIED' ? (a.application.hasDraft ? 'Finish your seller application' : 'Become a Seller') : `Seller application: ${APPLICATION_LABELS[a.application.status].toLowerCase()}`;
@@ -210,31 +172,38 @@ function HeaderSwitch() {
   );
 }
 
+const BOARD_ICONS: Record<string, typeof Bell> = { account: ShoppingBag, vendor: Store, procurement: ClipboardList, finance: Wallet, org: Building2, support: LifeBuoy, admin: ShieldCheck };
+/** Buyer pages worth a shortcut; an entry disappears when an admin switches its feature off. */
+const SHORTCUTS = ['/account/orders', '/account/wishlist', '/account/messages', '/account/profile'];
+
+function Avatar({ name, big }: { name: string; big?: boolean }) {
+  return <span aria-hidden className={cx('grid shrink-0 place-items-center rounded-full bg-brand-600 font-head leading-none font-bold text-white', big ? 'h-12 w-12 pt-0.5 text-xl' : 'h-8 w-8 pt-px')}>{name.slice(0, 1).toUpperCase()}</span>;
+}
+
 function AccountMenu() {
   const { user, logout, can, account } = useAuth();
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, box } = useTray();
   const nav = useNavigate();
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const close = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, []);
+  const { pathname } = useLocation();
   if (!user) return null;
   const boards = dashboardsFor(user, can, account);
+  const links = SHORTCUTS.flatMap((to) => boards[0]?.nav.find((n) => n.to === to) ?? []);
+  const shut = () => setOpen(false);
   return (
-    <div className="relative" ref={ref}>
-      <button onClick={() => setOpen(!open)} className="act !px-2" aria-label={`Account menu, ${user.name}`} aria-haspopup="menu" aria-expanded={open}>
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">{user.name.slice(0, 1).toUpperCase()}</span>
-      </button>
+    <div className="relative" {...box}>
+      <button onClick={() => setOpen(!open)} className="act !px-2" aria-label={`Account menu, ${user.name}`} aria-expanded={open}><Avatar name={user.name} /></button>
       {open && (
-        <div role="menu" className="absolute right-0 z-40 mt-2 w-64 overflow-hidden rounded-xl border bg-white py-1 text-sm text-ink shadow-xl">
-          <div className="border-b px-4 py-2"><p className="font-semibold text-navy-900">{user.name}</p><p className="truncate text-xs text-slate-500">{user.email}</p></div>
-          <p className="px-4 pt-2 pb-1 text-xs font-semibold text-muted">Dashboards</p>
-          {boards.map((b) => <Link role="menuitem" key={b.id} to={b.to} onClick={() => setOpen(false)} className="block px-4 py-2 hover:bg-slate-50">{b.label} dashboard</Link>)}
-          <Link role="menuitem" to="/account/wishlist" onClick={() => setOpen(false)} className="block border-t px-4 py-2 hover:bg-slate-50 sm:hidden">Wishlist</Link>
-          {account && !account.seller.open && !isPlatformAdmin(user.roles) && <Link role="menuitem" to="/account/sell" onClick={() => setOpen(false)} className="block px-4 py-1.5 font-semibold text-brand-700 hover:bg-slate-50">{sellLabel(account)}</Link>}
-          <button role="menuitem" onClick={async () => { await logout(); nav('/'); }} className="mt-1 flex w-full items-center gap-2 border-t px-4 py-2 text-left text-rose-600 hover:bg-rose-50"><LogOut className="h-4 w-4" />Sign out</button>
+        <div className="tray tray-in absolute right-0 mt-2 max-h-[calc(100dvh-var(--bar)-16px)] w-[min(340px,calc(100vw-24px))] overflow-y-auto">
+          <div className="flex items-center gap-3 bg-brand-50 px-5 py-4"><Avatar name={user.name} big /><div className="min-w-0"><p className="truncate font-head text-xl leading-tight font-bold text-navy-900">{user.name}</p><p className="truncate text-sm text-muted">{user.email}</p></div></div>
+          <nav aria-label="Dashboards" className="p-3 pb-2">
+            <p className="px-1 pb-2 text-sm font-semibold text-muted">Go to dashboard</p>
+            <div className="grid grid-cols-2 gap-2">
+              {boards.map((b) => { const I = BOARD_ICONS[b.id] ?? LayoutDashboard; const on = pathname === b.to || pathname.startsWith(`${b.to}/`); return <Link key={b.id} to={b.to} onClick={shut} aria-current={on ? 'true' : undefined} className={cx('flex flex-col gap-2 rounded-xl border p-3 font-semibold transition last:odd:col-span-2', on ? 'border-navy-900 bg-navy-900 text-white' : 'text-navy-900 hover:border-brand-300 hover:bg-brand-50')}><I className={cx('h-6 w-6', !on && 'text-brand-600')} aria-hidden />{b.label}</Link>; })}
+            </div>
+          </nav>
+          <nav aria-label="Shortcuts" className="border-t p-2">{links.map((n) => <Link key={n.to} to={n.to} onClick={shut} className="tile !gap-3 !px-3 !py-2.5 font-medium text-navy-900"><span className="text-brand-600">{n.icon}</span>{n.label}</Link>)}</nav>
+          {account && !account.seller.open && !isPlatformAdmin(user.roles) && <div className="px-3 pb-3"><Link to="/account/sell" onClick={shut} className="group flex items-center gap-3 rounded-xl bg-navy-900 p-3.5 font-semibold text-white"><Store className="h-6 w-6 shrink-0" aria-hidden /><span className="min-w-0 flex-1 leading-tight">{sellLabel(account)}</span><ArrowRight className="h-5 w-5 shrink-0 transition group-hover:translate-x-0.5" aria-hidden /></Link></div>}
+          <div className="border-t p-2"><button onClick={async () => { await logout(); nav('/'); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left font-semibold text-rose-700 hover:bg-rose-50"><LogOut className="h-5 w-5" aria-hidden />Sign out</button></div>
         </div>
       )}
     </div>
@@ -261,96 +230,25 @@ function useConstructionTab() {
   return data?.show ? data : null;
 }
 
-type Suggest = { products: { id: string; name: string; slug: string }[]; categories: { id: string; name: string }[]; brands: { id: string; name: string }[] };
-
-function SearchBox({ className, onDone }: { className?: string; onDone?: () => void }) {
-  const nav = useNavigate();
-  const [q, setQ] = useState('');
-  const [debounced, setDebounced] = useState('');
-  const [open, setOpen] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setDebounced(q.trim()), 200); return () => clearTimeout(t); }, [q]);
-  const { data } = useApi<Suggest>(debounced.length >= 2 ? `/search/suggest?q=${encodeURIComponent(debounced)}` : null);
-  const go = (to: string) => { setOpen(false); setQ(''); onDone?.(); nav(to); };
-  const has = Boolean(data && (data.products.length || data.categories.length || data.brands.length));
-  const row = 'block w-full truncate px-4 py-2.5 text-left hover:bg-slate-50';
-  return (
-    <form className={cx('relative', className)} role="search" onSubmit={(e) => { e.preventDefault(); go(`/shop?q=${encodeURIComponent(q)}`); }}>
-      <div className="find">
-        <Search className="h-5 w-5 shrink-0" aria-hidden />
-        <input value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => setOpen(false), 150)} placeholder="Search products, brands, categories" aria-label="Search" />
-      </div>
-      {open && has && debounced.length >= 2 && (
-        <div className="absolute inset-x-0 top-full z-40 mt-1.5 overflow-hidden rounded-lg border bg-white text-sm text-ink shadow-xl">
-          {data!.products.map((p) => <button type="button" key={p.id} onMouseDown={() => go(`/product/${p.slug}`)} className={row}>{p.name}</button>)}
-          {data!.categories.map((c) => <button type="button" key={c.id} onMouseDown={() => go(`/shop?category=${c.id}`)} className={cx(row, 'text-slate-600')}>in <b>{c.name}</b></button>)}
-          {data!.brands.map((b) => <button type="button" key={b.id} onMouseDown={() => go(`/shop?brand=${b.id}`)} className={cx(row, 'text-slate-600')}>Brand: <b>{b.name}</b></button>)}
-        </div>
-      )}
-    </form>
-  );
-}
-
-type MenuId = 'shop' | 'quotes';
-const SIDE_LINKS: Record<MenuId, { title: string; links: [string, string, string][] }> = {
-  shop: { title: 'Ways to buy', links: [
-    ['/shop', 'All products', 'Browse everything with filters'], ['/bulk-deals', 'Bulk deals', 'Lower prices for larger quantities'],
-    ['/shop?onSale=1', 'Offers', 'Products on sale now'], ['/account/tracking', 'Track an order', 'See where your delivery is'],
-  ] },
-  quotes: { title: 'Learn more', links: [
-    ['/how-it-works', 'How it works', 'Shopping and reverse bidding, step by step'], ['/about', 'About us', 'Who runs this marketplace'], ['/help', 'Help & support', 'Answers and contact details'],
-  ] },
-};
-const QUOTE_LINKS: [string, string, string, typeof Bell][] = [
-  ['/procurement/new', 'Post a requirement', 'Say what you need, how many and by when. Verified suppliers send sealed quotations.', ClipboardList],
-  ['/bulk-procurement', 'Open requirements', 'See what buyers across Nepal are asking for right now.', Gavel],
-  ['/suppliers', 'Find suppliers', 'Browse verified suppliers by category and district.', Store],
-  ['/account/sell', 'Become a seller', 'Sell products and quote for bulk orders with the same account.', Handshake],
-];
-
-/** The full-width panel under the header for "Shop" and "Get quotes". */
-function MegaMenu({ id, categories, onClose }: { id: MenuId; categories: Category[]; onClose: () => void }) {
-  const side = SIDE_LINKS[id];
-  return (
-    <>
-      <div className="absolute inset-x-0 top-full h-dvh bg-navy-950/35" onClick={onClose} />
-      <div id={`menu-${id}`} className="absolute inset-x-0 top-full max-h-[calc(100dvh-var(--bar))] overflow-y-auto border-b bg-white text-ink shadow-2xl">
-        <div className="wrap grid grid-cols-[minmax(0,3fr)_minmax(0,1fr)] gap-12 pt-7 pb-9" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) onClose(); }}>
-          {id === 'shop' ? (
-            <div>
-              <div className="mb-3 flex items-center justify-between"><h2 className="text-[26px] font-bold text-navy-900">Categories</h2><Link to="/categories" className="more">All categories <ArrowRight className="h-4 w-4" /></Link></div>
-              <ul className="cats grid grid-cols-3 gap-x-10">{categories.map((c) => { const I = categoryIcon(c.id); return <li key={c.id}><Link to={`/shop?category=${c.id}`}><I className="h-6 w-6 shrink-0 text-brand-600" />{c.name}</Link></li>; })}</ul>
-            </div>
-          ) : (
-            <div>
-              <h2 className="mb-3 text-[26px] font-bold text-navy-900">Get quotes for bulk orders</h2>
-              <ul className="grid grid-cols-2 gap-x-10 gap-y-2">{QUOTE_LINKS.map(([to, t, d, I]) => <li key={to}><Link to={to} className="group flex gap-4 rounded-lg py-3"><I className="mt-0.5 h-6 w-6 shrink-0 text-brand-600" /><span><b className="block text-lg leading-tight text-navy-900 group-hover:text-brand-700">{t}</b><span className="text-muted">{d}</span></span></Link></li>)}</ul>
-            </div>
-          )}
-          <div><h2 className="mb-3 text-[26px] font-bold text-navy-900">{side.title}</h2>{side.links.map(([to, t, d]) => <Link key={to} to={to} className="group block border-b py-2.5"><b className="block font-semibold text-navy-900 group-hover:text-brand-700">{t}</b><span className="text-sm text-muted">{d}</span></Link>)}</div>
-        </div>
-      </div>
-    </>
-  );
-}
-
 /** Menu panel for small screens. */
 function Drawer({ categories, tab, onClose }: { categories: Category[]; tab: { label: string; position: number } | null; onClose: () => void }) {
-  const { user } = useAuth();
+  const { user, config } = useAuth();
   const list = [...MAIN_NAV];
   if (tab) list.splice(Math.min(tab.position, list.length), 0, { to: '/construction', label: tab.label, icon: HardHat });
-  const item = 'flex min-h-[46px] items-center gap-3 rounded-lg px-3 text-[17px] font-medium';
+  // The page behind stays put while the menu is open.
+  useEffect(() => { const was = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = was; }; }, []);
   return (
-    <div className="fixed inset-0 z-50 bg-navy-950/55 xl:hidden" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Menu" className="h-full w-[min(340px,88vw)] overflow-y-auto bg-white p-4 text-ink" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-3 flex items-center justify-between"><Logo /><button aria-label="Close menu" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-lg bg-brand-50 text-navy-900"><X className="h-5 w-5" /></button></div>
-        <nav aria-label="Main">
-          {list.map(({ to, label, icon: I }) => <NavLink key={to} to={to} end={to === '/'} onClick={onClose} className={({ isActive }) => cx(item, isActive ? 'bg-navy-900 text-white' : 'hover:bg-slate-50 [&>svg]:text-brand-600')}><I className="h-5 w-5 shrink-0" />{label}</NavLink>)}
-        </nav>
-        <div className="my-3 border-t pt-3">
-          {user ? <Link to="/dashboard" onClick={onClose} className={cx(item, 'text-brand-700')}><User className="h-5 w-5" />My account</Link>
-            : <div className="grid grid-cols-2 gap-2"><Link to="/login" onClick={onClose} className="btn btn-line">Log in</Link><Link to="/register" onClick={onClose} className="btn">Register</Link></div>}
+    <div className="fade-in fixed inset-0 z-50 bg-navy-950/55 xl:hidden" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="Menu" className="drawer-in h-full w-[min(360px,90vw)] overflow-y-auto overscroll-contain rounded-r-3xl bg-white text-ink" onClick={(e) => { e.stopPropagation(); if ((e.target as HTMLElement).closest('a')) onClose(); }}>
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-white px-4 py-3"><Logo /><button autoFocus aria-label="Close menu" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full bg-brand-50 text-navy-900"><X className="h-5 w-5" /></button></div>
+        <div className="px-4 pb-6">
+          {user ? <Link to="/dashboard" className="flex items-center gap-3 rounded-2xl bg-brand-50 p-4"><Avatar name={user.name} big /><span className="min-w-0 flex-1"><b className="block truncate font-head text-xl leading-tight text-navy-900">{user.name}</b><span className="text-sm text-brand-700">Open my dashboard</span></span><ChevronRight className="h-5 w-5 shrink-0 text-brand-600" aria-hidden /></Link>
+            : <div className="rounded-2xl bg-brand-50 p-4"><p className="mb-3 font-head text-xl leading-tight font-bold text-navy-900">Welcome to {config?.platformName ?? 'Byapari'}</p><div className="grid grid-cols-2 gap-2"><Link to="/login" className="btn btn-line">Log in</Link><Link to="/register" className="btn">Register</Link></div></div>}
+          <nav aria-label="Main" className="mt-3">
+            {list.map(({ to, label, icon: I }) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => cx('tile !gap-3 !p-1.5 text-[17px] font-medium text-navy-900', isActive && 'is-page')}><span className="chip !h-10 !w-10"><I className="h-5 w-5" aria-hidden /></span>{label}</NavLink>)}
+          </nav>
+          {categories.length > 0 && <><h3 className="mt-5 mb-2.5 text-xl font-bold text-navy-900">Shop by category</h3><div className="grid grid-cols-2 gap-2">{categories.map((c) => { const I = categoryIcon(c.id); return <Link key={c.id} to={`/shop?category=${c.id}`} className="flex min-h-[92px] flex-col justify-between gap-2 rounded-xl border p-3 leading-tight font-medium text-navy-900 active:bg-brand-50"><I className="h-6 w-6 text-brand-600" aria-hidden />{c.name}</Link>; })}</div></>}
         </div>
-        {categories.length > 0 && <><h3 className="mt-4 mb-1 px-3 font-semibold text-muted">Categories</h3>{categories.map((c) => { const I = categoryIcon(c.id); return <Link key={c.id} to={`/shop?category=${c.id}`} onClick={onClose} className={cx(item, 'hover:bg-slate-50')}><I className="h-5 w-5 shrink-0 text-brand-600" />{c.name}</Link>; })}</>}
       </div>
     </div>
   );
@@ -373,7 +271,8 @@ function Header({ onMenu }: { onMenu?: () => void }) {
   useEffect(() => {
     if (!menu && !drawer) return;
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { setMenu(null); setDrawer(false); bar.current?.querySelector<HTMLElement>(`[aria-controls="menu-${menu}"]`)?.focus(); } };
-    const out = (e: MouseEvent) => { if (!bar.current?.contains(e.target as Node)) setMenu(null); };
+    // Anything else in the bar (search, bell, account) closes the menu too.
+    const out = (e: MouseEvent) => { if (!(e.target as Element).closest('.mega, [aria-controls^="menu-"]')) setMenu(null); };
     window.addEventListener('keydown', key);
     document.addEventListener('mousedown', out);
     return () => { window.removeEventListener('keydown', key); document.removeEventListener('mousedown', out); };
@@ -381,7 +280,7 @@ function Header({ onMenu }: { onMenu?: () => void }) {
   const count = cart.data?.items.reduce((s, i) => s + i.quantity, 0) ?? 0;
   const tab = useConstructionTab();
   const categories = (cats.data ?? []).filter((c) => !c.parentId && c.active !== false && c.vertical !== 'CONSTRUCTION').slice(0, 18);
-  const opener = (id: MenuId, label: string) => <button key={id} type="button" className="act" aria-expanded={menu === id} aria-controls={`menu-${id}`} onClick={() => setMenu(menu === id ? null : id)}>{label}<ChevronDown className={cx('h-4 w-4 opacity-75 transition-transform', menu === id && 'rotate-180')} /></button>;
+  const opener = (id: MenuId, label: string) => <button key={id} type="button" className="act" aria-expanded={menu === id} aria-controls={`menu-${id}`} onClick={() => setMenu(menu === id ? null : id)} onMouseEnter={() => { if (menu && menu !== id) setMenu(id); }}>{label}<ChevronDown className={cx('h-4 w-4 opacity-75 transition-transform', menu === id && 'rotate-180')} /></button>;
   const nav = [opener('shop', 'Shop'), opener('quotes', 'Get quotes')];
   // The admin sets the tab's place among all menu entries: before Shop, after the shop entries, or last.
   if (tab) nav.splice(tab.position <= 1 ? 0 : tab.position < 4 ? 1 : 2, 0, <NavLink key="construction" to="/construction" className="act">{tab.label}</NavLink>);
@@ -391,7 +290,7 @@ function Header({ onMenu }: { onMenu?: () => void }) {
         <button aria-label="Open menu" onClick={onMenu ?? (() => setDrawer(true))} className={cx('act -ml-2.5', onMenu ? 'lg:hidden' : 'xl:hidden')}><Menu className="h-6 w-6" /></button>
         <Logo light />
         <nav className="ml-2 hidden items-center xl:flex" aria-label="Main">{nav}</nav>
-        <SearchBox className="mx-2 ml-auto hidden max-w-[520px] min-w-0 flex-1 md:block" />
+        <SearchBox categories={cats.data ?? []} className="mx-2 ml-auto hidden max-w-[520px] min-w-0 flex-1 md:block" />
         <nav className="ml-auto flex items-center gap-0.5 md:ml-0" aria-label="Account">
           <Link to="/procurement/new" className="btn btn-red mr-1 hidden whitespace-nowrap lg:inline-flex">Post a requirement</Link>
           {user && <Link to="/account/wishlist" aria-label="Wishlist" className="act hidden sm:inline-flex"><Heart className="h-[23px] w-[23px]" /></Link>}
@@ -407,8 +306,8 @@ function Header({ onMenu }: { onMenu?: () => void }) {
           )}
         </nav>
       </div>
-      <div className="px-4 pb-3.5 md:hidden"><SearchBox /></div>
-      {menu && <div className="hidden xl:block"><MegaMenu id={menu} categories={categories} onClose={() => setMenu(null)} /></div>}
+      <div className="px-4 pb-3.5 md:hidden"><SearchBox categories={cats.data ?? []} /></div>
+      {menu && <div className="hidden xl:block"><MegaMenu id={menu} categories={cats.data ?? []} onClose={() => setMenu(null)} /></div>}
       {drawer && <Drawer categories={categories} tab={tab} onClose={() => setDrawer(false)} />}
     </header>
   );
