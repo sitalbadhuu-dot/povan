@@ -5,7 +5,8 @@ import { api, download, qs } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, dateTime, label, money } from '../../lib/format';
-import { Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, Select, Spinner, StatusBadge, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, Select, StatusBadge, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { PO_STATUSES, type GoodsReceipt, type Invoice, type Paginated, type PurchaseOrder } from '@shared/types';
 
 export function PurchaseOrdersList({ scope }: { scope: 'auto' | 'vendor' | 'buyer' }) {
@@ -18,7 +19,7 @@ export function PurchaseOrdersList({ scope }: { scope: 'auto' | 'vendor' | 'buye
       <Card>
         <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="mb-4 max-w-xs" aria-label="Filter by status"><option value="">All statuses</option>{PO_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</Select>
         <ErrorBox message={error} onRetry={reload} />
-        {loading ? <Spinner /> : !data?.items.length ? <Empty title="No purchase orders yet">Purchase orders are generated automatically when an award is approved.</Empty> : (
+        {loading ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="No purchase orders yet">Purchase orders are generated automatically when an award is approved.</Empty> : (
           <div className="overflow-x-auto">
             <table className="table-base">
               <thead><tr><th>PO number</th><th>Requirement</th><th>Buyer</th><th>Vendor</th><th className="text-right">Total</th><th>Deliver by</th><th>Status</th></tr></thead>
@@ -65,7 +66,7 @@ export function PurchaseOrderDetail() {
   const [grn, setGrn] = useState<{ lines: { index: number; receivedQty: number; acceptedQty: number; rejectedQty: number }[]; inspectionNote: string; confirm: boolean } | null>(null);
   const [dispatch, setDispatch] = useState<{ carrier: string; trackingRef: string; expectedAt: string } | null>(null);
   const [invoice, setInvoice] = useState<{ amount: number; dueDate: string } | null>(null);
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <Skeleton as="detail" />;
   if (error || !data) return <ErrorBox message={error} onRetry={reload} />;
   const { purchaseOrder: po, receipts, invoices, access } = data;
   const run = async (fn: () => Promise<unknown>, msg: string) => { const ok = await act.run(fn); if (ok !== undefined) { toast(msg); reload(); return true; } return false; };

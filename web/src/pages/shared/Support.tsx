@@ -7,7 +7,8 @@ import { api, qs } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { dateTime, label } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, PageHeader, Select, Spinner, StatusBadge, Textarea, useToast, cx } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, PageHeader, Select, StatusBadge, Textarea, useToast, cx } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { TICKET_STATUSES, TICKET_TYPES, type Ticket } from '@shared/types';
 
 type Row = Omit<Ticket, 'messages'> & { messageCount: number; lastMessageAt?: string };
@@ -25,7 +26,7 @@ export function TicketList({ queue }: { queue?: boolean }) {
         <Select value={type} onChange={(e) => setType(e.target.value)} className="max-w-[180px]" aria-label="Type"><option value="">All types</option>{TICKET_TYPES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</Select>
       </div>
       <ErrorBox message={error} onRetry={reload} />
-      {loading ? <Spinner /> : !data?.length ? <Empty title="No tickets">{!queue && 'Need help with an order? Open a request and we will get back to you.'}</Empty> : (
+      {loading ? <Skeleton as="tableCard" /> : !data?.length ? <Empty title="No tickets">{!queue && 'Need help with an order? Open a request and we will get back to you.'}</Empty> : (
         <Card>
           <div className="overflow-x-auto">
             <table className="table-base">
@@ -91,7 +92,7 @@ export function TicketDetail({ queue }: { queue?: boolean }) {
   const [resolution, setResolution] = useState('');
   const act = useAction();
   const toast = useToast();
-  if (loading) return <Spinner />;
+  if (loading) return <Skeleton as="detail" />;
   if (error || !t) return <ErrorBox message={error} />;
   const handler = queue && can('ticket:handle') && t.raisedBy !== user?.id;
   const update = async (patch: Record<string, unknown>, msg: string) => { const ok = await act.run(() => api.patch(`/tickets/${t.id}`, patch)); if (ok) { toast(msg); reload(); } };

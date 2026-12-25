@@ -53,6 +53,8 @@
 
 @layer base {
   *, ::before, ::after, ::backdrop, ::file-selector-button { border-color: var(--line); }
+  /* Short and long pages keep the same width, so the header does not move when the scrollbar comes and goes. */
+  html:not(:has(.door)) { scrollbar-gutter: stable; }
   html { -webkit-font-smoothing: antialiased; scroll-padding-top: calc(var(--bar) + 16px); }
   /* The search box is inside the sticky header: with the padding on, each key press would scroll the page up to reveal it. */
   html:has(.site-top :focus) { scroll-padding-top: 0; }
@@ -126,14 +128,41 @@
   @keyframes tray-in { from { opacity: 0; translate: 0 -8px; } }
   @keyframes drawer-in { from { translate: -100% 0; } }
   @keyframes fade-in { from { opacity: 0; } }
+  @keyframes wait-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sup-600) 40%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
 
-  /* Homepage slideshow. The scene is far wider than any screen and is cropped, never enlarged, so text sits over open sky. */
-  .hero { position: relative; display: grid; overflow: hidden; background: var(--sky, var(--main)); color: var(--hero-ink, #fff); }
+  /* Skeletons. They stay invisible for a moment, so a page that loads quickly does not flicker through them. */
+  .skeleton { animation: skeleton-in .25s ease-out .12s both; }
+  .bone { border-radius: 8px; background: linear-gradient(90deg, var(--color-slate-100) 35%, var(--color-slate-50) 50%, var(--color-slate-100) 65%) 0 0 / 300% 100%; animation: bone 1.6s linear var(--shine, 0s) infinite; }
+  .bone-dark { background-image: linear-gradient(90deg, color-mix(in srgb, currentColor 12%, transparent) 35%, color-mix(in srgb, currentColor 20%, transparent) 50%, color-mix(in srgb, currentColor 12%, transparent) 65%); }
+  .boot-bar { height: var(--bar); background: var(--top, var(--main)); box-shadow: 0 1px 0 var(--top-line, transparent); }
+  /* Along the header while a list on screen changes to another filter or page. */
+  .swap-line { position: absolute; inset: auto 0 0; height: 3px; overflow: hidden; animation: skeleton-in .2s .2s both; }
+  .swap-line::after { content: ""; display: block; width: 35%; height: 100%; border-radius: 3px; background: var(--act); animation: swap 1.1s ease-in-out infinite; }
+  @keyframes skeleton-in { from { opacity: 0; } }
+  @keyframes bone { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  @keyframes swap { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+
+  /* Homepage slideshow: a photo, a shade in the theme colour, then the text. */
+  .hero { position: relative; display: grid; overflow: hidden; background: var(--deep); color: #fff; }
+  .hero-photo { position: relative; display: grid; height: 100%; --hero-ink: #fff; --hero-soft: #eef3f7; }
+  .hero-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .hero-photo::before { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, color-mix(in srgb, var(--deep) 92%, transparent), color-mix(in srgb, var(--deep) 68%, transparent) 50%, color-mix(in srgb, var(--deep) 22%, transparent)); }
+  .hero-top { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / 1.35fr 1fr; gap: 12px; aspect-ratio: 1.5; }
+  .hero-top li:first-child { grid-row: span 2; }
+  .hero-top a { position: relative; display: block; height: 100%; overflow: hidden; border-radius: 14px; box-shadow: 0 10px 30px rgb(0 0 0 / .3); }
+  .hero-top img { width: 100%; height: 100%; object-fit: cover; transition: scale .3s; }
+  .hero-top a:hover img { scale: 1.04; }
+  .hero-top a > span { position: absolute; inset: auto 0 0; padding: 44px 14px 12px; background: linear-gradient(transparent, rgb(0 0 0 / .82)); line-height: 1.25; }
+  .hero-top b { font-weight: 600; }
   .hero-slide { position: relative; grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; transition: opacity .6s, visibility 0s .6s; }
   .hero-slide[data-on="true"] { visibility: visible; opacity: 1; transition: opacity .6s; }
-  .hero-scene { position: absolute; inset: 0; background: var(--hero) 50% 100% / cover no-repeat; }
-  .hero-scene.hills { background-position: 5% 100%; }
-  .hero-text { position: relative; min-height: clamp(500px, 46vw, 640px); padding-block: clamp(40px, 5.5vw, 84px) 72px; }
+  /* The drawn hills behind the sign-in pages and the quotations tray */
+  .hero-scene { position: absolute; inset: 0; background: var(--hero) 5% 100% / cover no-repeat; }
+  /* Pages before sign-in: open sky above, hills along the bottom */
+  .door { position: relative; display: flex; min-height: 100dvh; flex-direction: column; overflow: hidden; background: var(--sky, var(--main)); color: var(--hero-ink, #fff); }
+  .door .hero-scene { top: auto; bottom: 48px; height: 460px; background-size: auto 460px; }
+  .wait-ring { animation: wait-ring 2s ease-out infinite; }
+  .hero-text { position: relative; z-index: 2; min-height: clamp(500px, 46vw, 640px); padding-block: clamp(40px, 5.5vw, 84px) 72px; }
   .hero h1 { font-size: clamp(36px, 4.4vw, 62px); line-height: 1.02; font-weight: 700; max-width: 11.5em; }
   .hero-lead { margin: 18px 0 26px; max-width: 27em; font-size: 19px; text-wrap: balance; color: var(--hero-soft, var(--soft)); }
 
@@ -153,13 +182,15 @@
 }
 
 @media (max-width: 1100px) {
-  .hero-text { min-height: 0; padding-bottom: 420px; }
-  .hero-scene { background-position: 55% 100%; background-size: auto 440px; }
-  .hero-scene.hills { background-position: 5% 100%; }
+  .hero-text { min-height: 0; padding-bottom: 84px; }
+  .hero-scene { background-size: auto 440px; }
+  .hero-photo::before { background: linear-gradient(color-mix(in srgb, var(--deep) 86%, transparent), color-mix(in srgb, var(--deep) 66%, transparent)); }
+  .hero-top { aspect-ratio: 1.7; max-width: 640px; }
 }
 @media (max-width: 767px) {
-  .hero-text { padding-bottom: 350px; }
-  .hero-scene { background-position: 58.6% 100%; background-size: auto 370px; }
+  .hero-scene { background-size: auto 370px; }
+  .hero-top { aspect-ratio: 1.25; gap: 8px; font-size: 14px; }
+  .hero-top a > span { padding: 32px 10px 9px; }
   .hero .btn-big { padding-inline: 18px; }
   .hero-lead { font-size: 18px; }
   .sheet { box-shadow: none; }
@@ -167,4 +198,4 @@
 /* On phones a wide table scrolls inside its box instead of widening the page. */
 @layer base { .grid > * { min-width: 0; } }
 @media (max-width: 767px) { :has(> .table-base) { overflow-x: auto; } }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; } .tray-in, .drawer-in, .fade-in { animation: none; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; } .tray-in, .drawer-in, .fade-in, .wait-ring, .bone { animation: none; } }

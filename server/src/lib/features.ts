@@ -22,7 +22,7 @@ export async function loadFlags(): Promise<FlagMap> {
 }
 
 export async function viewerFor(user: User | undefined): Promise<FeatureViewer> {
-  if (!user || user.status === 'SUSPENDED') return ANONYMOUS_VIEWER;
+  if (user?.status !== 'ACTIVE') return ANONYMOUS_VIEWER;
   const audiences = new Set<FeatureAudience>();
   for (const r of user.roles) if (r === 'SUPER_ADMIN' || r === 'ADMIN' || r === 'CUSTOMER') audiences.add(r);
   let approvedVendor = false;
@@ -87,7 +87,7 @@ export async function featureManagerIds(): Promise<string[]> {
 
 /** Super Admins always; other admins only when a Super Admin has added them to the feature managers list. */
 export async function canManageFeatures(user: User | undefined) {
-  if (!user || user.status === 'SUSPENDED') return false;
+  if (user?.status !== 'ACTIVE') return false;
   if (hasPermission(user.roles, 'feature:manage')) return true;
   if (!user.roles.includes('ADMIN')) return false;
   return (await featureManagerIds()).includes(user.id);

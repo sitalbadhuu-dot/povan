@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3, Bell, Boxes, Briefcase, Building2, ClipboardCheck, ClipboardList, CreditCard, FileText, Gavel, Heart, Home, LayoutDashboard, LogOut, MapPin, Menu, Package,
   Megaphone, Receipt, ScrollText, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Tags, Truck, User, Users, Wallet, X, History, Star, LifeBuoy, MessageCircleQuestion,
@@ -7,7 +7,8 @@ import {
   Lightbulb, FileCheck2, TrendingUp, Coins, ArrowRight, ChevronDown, ChevronRight, Palette,
 } from 'lucide-react';
 import { useAuth } from '../lib/auth';
-import { useApi } from '../lib/hooks';
+import { useApi, useSwapping } from '../lib/hooks';
+import { PageOutlet } from './skeleton';
 import { cx, Empty } from './ui';
 import { categoryIcon } from './categoryIcons';
 import { MegaMenu, NotificationBell, SearchBox, useTray, type MenuId } from './trays';
@@ -226,8 +227,13 @@ const MAIN_NAV: { to: string; label: string; icon: typeof Bell }[] = [
 /** The admin-managed Construction tab. Null while the module is off for this visitor. */
 function useConstructionTab() {
   const { user } = useAuth();
-  const { data } = useApi<{ show: boolean; label: string; position: number }>(`/construction/nav?u=${user?.id ?? 'anon'}`);
-  return data?.show ? data : null;
+  const { data } = useApi<{ show: boolean; label: string; position: number }>(`/construction/nav?u=${user?.id ?? 'anon'}`, { remember: true });
+  // The last answer is kept for the next visit, so the menu does not move when the tab arrives. The server still decides who may open it.
+  const slot = `by_tab_${user?.id ?? 'anon'}`;
+  useEffect(() => { if (data) localStorage.setItem(slot, JSON.stringify(data)); }, [data, slot]);
+  const [last] = useState<typeof data>(() => { try { return JSON.parse(localStorage.getItem(slot) ?? 'null'); } catch { return null; } });
+  const tab = data ?? last;
+  return tab?.show ? tab : null;
 }
 
 /** Menu panel for small screens. */
@@ -259,8 +265,9 @@ function Header({ onMenu }: { onMenu?: () => void }) {
   const [drawer, setDrawer] = useState(false);
   const [menu, setMenu] = useState<MenuId | null>(null);
   const bar = useRef<HTMLElement>(null);
-  const cart = useApi<{ items: { quantity: number }[] }>(user ? '/cart' : null);
-  const cats = useApi<Category[]>('/categories');
+  const swapping = useSwapping();
+  const cart = useApi<{ items: { quantity: number }[] }>(user ? '/cart' : null, { remember: true });
+  const cats = useApi<Category[]>('/categories', { remember: true });
   const loc = useLocation();
   useEffect(() => { if (user) cart.reload(); setDrawer(false); setMenu(null); }, [loc.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -309,6 +316,7 @@ function Header({ onMenu }: { onMenu?: () => void }) {
       <div className="px-4 pb-3.5 md:hidden"><SearchBox categories={cats.data ?? []} /></div>
       {menu && <div className="hidden xl:block"><MegaMenu id={menu} categories={cats.data ?? []} onClose={() => setMenu(null)} /></div>}
       {drawer && <Drawer categories={categories} tab={tab} onClose={() => setDrawer(false)} />}
+      {swapping && <div className="swap-line" aria-hidden />}
     </header>
   );
 }
@@ -324,7 +332,8 @@ export function PublicLayout() {
   return (
     <div className="flex min-h-screen flex-col">
       <Header />
-      <main className="flex-1"><Outlet /></main>
+      {/* At least a screen high, so the footer does not jump while a page loads. */}
+      <main className="min-h-[calc(100dvh-var(--bar))] flex-1"><PageOutlet /></main>
       <CampaignHost />
       {!isQuiet(pathname) && <PromoSlot placement="FOOTER" className="wrap mt-12" />}
       <footer className={cx('on-dark bg-navy-950 text-foot', pathname !== '/' && 'mt-16')}>
@@ -398,7 +407,7 @@ export function DashboardLayout({ board }: { board: string }) {
         <main className="min-w-0 flex-1 px-4 pt-6 pb-16 sm:px-6 lg:px-8 xl:px-10">
           <DashboardSwitcher current={current?.id} className="mb-4 max-w-sm lg:hidden" />
           {side === 'seller' && account?.application.status === 'SUSPENDED' && <div role="status" className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Selling is suspended{account.application.reason ? `: ${account.application.reason}` : ''}. You can finish existing orders and see your records, but not sell, quote or advertise. <Link to="/support/new" className="font-semibold underline">Contact support</Link></div>}
-          {blocked ? <Empty title={`${blocked.label} is switched off`}>This section is not available right now.</Empty> : <Outlet />}
+          {blocked ? <Empty title={`${blocked.label} is switched off`}>This section is not available right now.</Empty> : <PageOutlet />}
         </main>
       </div>
     </div>

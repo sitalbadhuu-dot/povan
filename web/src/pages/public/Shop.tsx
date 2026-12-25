@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { SlidersHorizontal } from 'lucide-react';
 import { api, qs } from '../../lib/api';
-import { useApi } from '../../lib/hooks';
+import { useApi, useSwapping } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { addToCompare, ProductCard } from '../../components/product';
 import { PromoSlot } from '../../components/promo';
-import { Button, cx, Empty, ErrorBox, Input, Pagination, Select, Spinner, useToast } from '../../components/ui';
+import { Button, cx, Empty, ErrorBox, Input, Pagination, Select, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Brand, Category, Paginated, Product } from '@shared/types';
 
 export default function Shop() {
@@ -15,9 +16,10 @@ export default function Shop() {
   const toast = useToast();
   const [showFilters, setShowFilters] = useState(false);
   const params = Object.fromEntries(sp.entries());
-  const list = useApi<Paginated<Product & { vendorName?: string }>>(`/products${qs({ pageSize: 12, ...params })}`);
-  const cats = useApi<Category[]>('/categories');
-  const brands = useApi<Brand[]>('/brands');
+  const list = useApi<Paginated<Product & { vendorName?: string }>>(`/products${qs({ pageSize: 12, ...params })}`, { remember: true });
+  const swapping = useSwapping() && list.refreshing;
+  const cats = useApi<Category[]>('/categories', { remember: true });
+  const brands = useApi<Brand[]>('/brands', { remember: true });
   const set = (k: string, v: string) => { const n = new URLSearchParams(sp); if (v) n.set(k, v); else n.delete(k); if (k !== 'page') n.delete('page'); setSp(n); };
   const shownCats = cats.data?.filter((c) => c.active !== false);
   const currentCat = cats.data?.find((c) => c.id === params.category);
@@ -35,6 +37,7 @@ export default function Shop() {
         <h2 className="mb-1 text-lg font-semibold text-navy-900">Category</h2>
         <ul>
           <li><button aria-pressed={!params.category} className={catItem(!params.category)} onClick={() => set('category', '')}>All categories</button></li>
+          {cats.loading && Array.from({ length: 16 }, (_, i) => <li key={i} className="flex min-h-9 items-center"><span className={cx('bone h-4', i % 3 ? 'w-3/5' : 'w-2/5')} /></li>)}
           {shownCats?.filter((c) => !c.parentId).map((c) => (
             <li key={c.id}><button aria-pressed={params.category === c.id} className={catItem(openTop === c.id)} onClick={() => set('category', c.id)}>{c.name}</button>
               {openTop === c.id && <ul className="mb-1 border-l-2 border-brand-200 pl-3">{shownCats.filter((x) => x.parentId === c.id).map((x) => <li key={x.id}><button aria-pressed={params.category === x.id} className={catItem(params.category === x.id)} onClick={() => set('category', x.id)}>{x.name}</button></li>)}</ul>}
@@ -71,7 +74,7 @@ export default function Shop() {
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[clamp(30px,3.4vw,44px)] font-bold text-navy-900">{params.q ? `Results for “${params.q}”` : currentCat?.name ?? (params.onSale === '1' ? 'Offers & discounts' : params.bulk === '1' ? 'Bulk-priced products' : 'All products')}</h1>
-          <p className="mt-1 text-muted">{list.data ? `${list.data.total} products` : ' '}</p>
+          <p className="mt-1 text-muted">{list.data ? `${list.data.total} products` : '\u00a0'}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="secondary" className="lg:hidden" aria-expanded={showFilters} onClick={() => setShowFilters(!showFilters)}><SlidersHorizontal className="h-4 w-4" />Filters</Button>
@@ -87,9 +90,9 @@ export default function Shop() {
           {params.category && <PromoSlot key={params.category} placement="SHOP_CATEGORY" category={params.category} className="mb-6" />}
           {/* Sponsored products keep their own labelled row above the results; they never change the order of the list itself. */}
           {!params.q && (params.page ?? '1') === '1' && <PromoSlot key={`list-${params.category ?? ''}`} placement="LISTING" category={params.category} title="Sponsored products" className="mb-8 rounded-2xl bg-slate-50 p-5" />}
-          {list.loading ? <Spinner /> : list.data?.items.length ? (
+          {list.loading ? <Skeleton as="products" n={9} /> : list.data?.items.length ? (
             <>
-              <div className="grid grid-cols-2 gap-x-[22px] gap-y-[34px] md:grid-cols-3">
+              <div aria-busy={list.refreshing} className={cx('grid grid-cols-2 gap-x-[22px] gap-y-[34px] transition-opacity md:grid-cols-3', swapping && 'opacity-50 delay-150')}>
                 {list.data.items.map((p) => <ProductCard key={p.id} p={p} onCompare={() => { addToCompare(p.id); toast('Added to comparison'); }} />)}
               </div>
               <Pagination page={list.data.page} pageSize={list.data.pageSize} total={list.data.total} onPage={(p) => set('page', String(p))} />

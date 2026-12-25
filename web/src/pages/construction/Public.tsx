@@ -6,7 +6,8 @@ import { useAuth } from '../../lib/auth';
 import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { DISTRICTS, PROVINCES } from '@shared/nepal';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Notice, NumberInput, Select, Spinner, Textarea, cx } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Notice, NumberInput, Select, Textarea, cx } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { LocationFields, type LocationValue } from '../../components/nepal';
 import { FileUploads, type VendorPublic } from './common';
 import {
@@ -31,7 +32,7 @@ function CtaLink({ to, className, children }: { to: string; className: string; c
 
 export function ConstructionHome() {
   const { data, error, loading, reload } = useApi<Home>('/construction/home');
-  if (loading && !data) return <div className="py-20"><Spinner /></div>;
+  if (loading && !data) return <div className="wrap py-8"><Skeleton as="cards" /></div>;
   if (error || !data) return <div className="mx-auto max-w-3xl px-4 py-16">{error ? <Empty title="Construction marketplace unavailable">{error}</Empty> : <ErrorBox message="Could not load" onRetry={reload} />}</div>;
   const b = data.banner;
   return (
@@ -152,7 +153,7 @@ export function ConstructionVendors() {
         <Button><Search className="h-4 w-4" />Search</Button>
       </form>
       <div className="mt-6">
-        {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Spinner /> : !data?.length ? <Empty title="No vendors found">Try another service or district — or post your requirement and let vendors come to you.</Empty> : (
+        {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Skeleton as="cards" /> : !data?.length ? <Empty title="No vendors found">Try another service or district — or post your requirement and let vendors come to you.</Empty> : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{data.map((v) => <VendorCard key={v.id} v={v} />)}</div>
         )}
       </div>
@@ -216,7 +217,7 @@ export function PostRequirement() {
   const cats = useMemo(() => (f.needType ? NEED_CATEGORIES[f.needType] : []), [f.needType]);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
 
-  if (!ready || (home.loading && !home.data)) return <div className="py-20"><Spinner /></div>;
+  if (!ready || (home.loading && !home.data)) return <div className="wrap py-8"><Skeleton as="formPage" /></div>;
   if (home.error) return <div className="mx-auto max-w-3xl px-4 py-16"><Empty title="Construction marketplace unavailable">{home.error}</Empty></div>;
   if (home.data && !home.data.postingAvailable) return <div className="mx-auto max-w-3xl px-4 py-16"><Empty title="Posting is paused">Posting new construction requirements is temporarily unavailable. Please try again later.</Empty></div>;
 

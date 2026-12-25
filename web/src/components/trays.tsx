@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  ArrowRight, Bell, BellOff, Boxes, Building2, CheckCheck, ChevronRight, ClipboardCheck, ClipboardList, FileText, Gavel, Handshake, HardHat, LifeBuoy, Lightbulb, Megaphone, Package, PackageSearch, Percent, Search, ShoppingBag, Store, Tag, Truck, Wallet, X, type LucideIcon,
+  ArrowRight, Bell, BellOff, Boxes, Building2, CheckCheck, ChevronRight, ClipboardCheck, ClipboardList, FileText, Gavel, Handshake, HardHat, LifeBuoy, Lightbulb, Megaphone, Package, PackageSearch, Percent, Search, ShoppingBag, Store, Tag, Truck, Wallet, X, type LucideIcon, UserPlus,
 } from 'lucide-react';
 import { api } from '../lib/api';
 import { useApi } from '../lib/hooks';
@@ -104,7 +104,7 @@ function QuotesPanel() {
   return (
     <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-10">
       <section className="relative overflow-hidden rounded-2xl p-8 pb-24" style={{ background: 'var(--sky, var(--main))', color: 'var(--hero-ink, #fff)' }}>
-        <div className="hero-scene hills" aria-hidden />
+        <div className="hero-scene" aria-hidden />
         <div className="relative">
           <h2 className="text-[32px] leading-tight font-bold">Buying in bulk? Get quotes</h2>
           <ol className="mt-6 mb-7 flex items-start">
@@ -157,7 +157,7 @@ export function SearchBox({ className, categories }: { className?: string; categ
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(-1);
   useEffect(() => { const t = setTimeout(() => setDebounced(q.trim()), 200); return () => clearTimeout(t); }, [q]);
-  const { data, loading } = useApi<Suggest>(debounced.length >= 2 ? `/search/suggest?q=${encodeURIComponent(debounced)}` : null);
+  const { data, refreshing } = useApi<Suggest>(debounced.length >= 2 ? `/search/suggest?q=${encodeURIComponent(debounced)}` : null);
   const go = (to: string) => { setOpen(false); setQ(''); setAt(-1); input.current?.blur(); nav(to); };
   const typed = q.trim();
   const ready = typed.length >= 2 && debounced.length >= 2 && Boolean(data);
@@ -173,7 +173,7 @@ export function SearchBox({ className, categories }: { className?: string; categ
     groups.push({ title: 'Brands', options: data!.brands.map((b) => ({ key: b.id, to: `/shop?brand=${b.id}`, node: <>{icon(Tag)}{name(b.name)}</> })) });
   }
   const shown = groups.filter((g) => g.options.length);
-  const none = ready && !loading && !shown.length;
+  const none = ready && !refreshing && !shown.length;
   const options = shown.flatMap((g) => g.options);
   const visible = open && (shown.length > 0 || none);
   const optionId = (i: number) => `${listId}-${i}`;
@@ -230,7 +230,7 @@ export function SearchBox({ className, categories }: { className?: string; categ
 // ───────────────────────── Notifications ─────────────────────────
 const EVENT_ICONS: Record<string, LucideIcon> = {
   order: ShoppingBag, goods: Truck, po: FileText, invoice: FileText, bid: Gavel, negotiation: Handshake, bulk: Handshake, requirement: ClipboardList, clarification: ClipboardList, approval: ClipboardCheck, payment: Wallet, refund: Wallet, finance: Wallet,
-  ticket: LifeBuoy, product: Package, construction: HardHat, promotion: Megaphone, admin: Megaphone, vendor: Store, org: Building2,
+  ticket: LifeBuoy, product: Package, construction: HardHat, promotion: Megaphone, admin: Megaphone, vendor: Store, org: Building2, user: UserPlus,
 };
 
 export function NotificationBell() {

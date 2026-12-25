@@ -2,7 +2,7 @@
 // bulk negotiation through checkout, recommendations from real activity, and who may see what.
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { api, app, freshDb, hours, login, store } from './helpers';
+import { approve, api, app, freshDb, hours, login, store } from './helpers';
 import { clock } from '../src/lib/core';
 import { migrate } from '../src/lib/migrate';
 import { purgeDemand } from '../src/lib/recommend';
@@ -79,6 +79,7 @@ describe('one account, from buyer to seller', () => {
 
   it('takes a brand-new account from draft to the review queue, then lets it list a product and send a bid', async () => {
     const reg = await request(app).post('/api/auth/register').send({ name: 'Ram Supplier', email: 'ram@example.com', phone: '+977 9800002222', password: 'secret123', accountType: 'CUSTOMER' });
+    await approve('ram@example.com');
     expect(reg.status).toBe(201);
     const auth = { Authorization: `Bearer ${reg.body.token}` };
     const as = (method: 'get' | 'post' | 'put', url: string) => request(app)[method](url).set(auth);

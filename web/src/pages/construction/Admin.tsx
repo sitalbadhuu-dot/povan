@@ -8,7 +8,8 @@ import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, dateTime, money } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Notice, NumberInput, PageHeader, Pagination, Select, Spinner, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Notice, NumberInput, PageHeader, Pagination, Select, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { ImageUpload, QuoteStatus, RequirementStatus, place } from './common';
 import { toBody, toDraft, useFeatureSave, type Overview } from '../admin/Features';
 import {
@@ -38,7 +39,7 @@ export function ConstructionSettingsEditor({ compact }: { compact?: boolean }) {
   useEffect(() => { if (data) setS(structuredClone(data)); }, [data]);
   if (!can('construction:manage')) return null;
   if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (loading || !s) return <Spinner />;
+  if (loading || !s) return <Skeleton as="form" />;
   const b = s.banner;
   const setB = (patch: Partial<SettingsView['banner']>) => setS({ ...s, banner: { ...s.banner, ...patch } });
   const setCat = (i: number, patch: Partial<SettingsView['categories'][number]>) => setS({ ...s, categories: s.categories.map((c, j) => (j === i ? { ...c, ...patch } : c)) });
@@ -141,7 +142,7 @@ function QuickSwitches() {
   const { confirm, dialog } = useConfirm();
   const { save } = useFeatureSave(data.reload, confirm, act);
   if (data.error) return <ErrorBox message={data.error} onRetry={data.reload} />;
-  if (!data.data) return <Spinner />;
+  if (!data.data) return <Skeleton as="form" />;
   const rows = new Map(data.data.features.map((f) => [f.key, f]));
   return (
     <Card title="Feature switches" actions={<Link to="/admin/features" className="text-sm text-brand-700">All feature settings</Link>}>
@@ -205,7 +206,7 @@ function OverviewTab() {
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
       <div className="space-y-5">
-        {error ? <ErrorBox message={error} onRetry={reload} /> : !data ? <Spinner /> : (
+        {error ? <ErrorBox message={error} onRetry={reload} /> : !data ? <Skeleton as="stats" /> : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <Stat label="Receiving quotations" value={data.open} />
             <Stat label="Waiting for vendor" value={data.confirming} />
@@ -252,7 +253,7 @@ function RequirementsTab({ fixed, reported }: { fixed?: string; reported?: boole
         <Button variant="secondary">Search</Button>
       </form>
       {act.error && <ErrorBox message={act.error} />}
-      {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Spinner /> : !data?.items.length ? <Empty title={reported ? 'No open reports' : 'No requirements'} /> : (
+      {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Skeleton as="table" /> : !data?.items.length ? <Empty title={reported ? 'No open reports' : 'No requirements'} /> : (
         <>
           <div className="overflow-x-auto">
             <table className="table-base">
@@ -292,7 +293,7 @@ function QuotesTab() {
   const { data, error, loading, reload } = useApi<{ items: (ConstructionQuote & { requirement: { id: string; ref: string; title: string } | null; vendorName?: string })[]; total: number; page: number; pageSize: number }>(`/admin/construction/quotes?page=${page}`);
   return (
     <Card>
-      {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Spinner /> : !data?.items.length ? <Empty title="No quotations yet" /> : (
+      {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="No quotations yet" /> : (
         <>
           <div className="overflow-x-auto">
             <table className="table-base">
@@ -343,7 +344,7 @@ function VendorsTab() {
       <Tabs value={verification} onChange={setVerification} tabs={[{ id: 'PENDING', label: 'Waiting for approval' }, { id: 'VERIFIED', label: 'Approved' }, { id: 'REJECTED', label: 'Rejected' }, { id: 'SUSPENDED', label: 'Suspended' }, { id: '', label: 'All' }]} />
       {act.error && <ErrorBox message={act.error} />}
       <div className="mt-4">
-        {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Spinner /> : !data?.length ? <Empty title="No construction vendors here" /> : (
+        {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Skeleton as="table" /> : !data?.length ? <Empty title="No construction vendors here" /> : (
           <div className="overflow-x-auto">
             <table className="table-base">
               <thead><tr><th>Vendor</th><th>Services</th><th>Districts</th><th>Business</th><th>Construction</th><th className="text-right">Actions</th></tr></thead>
@@ -378,7 +379,7 @@ function ActivityTab() {
   const { data, error, loading, reload } = useApi<{ items: { id: string; action: string; createdAt: string; actorEmail?: string; actorId: string; entity: string; entityId: string; details?: unknown }[]; total: number; page: number; pageSize: number }>(`/admin/construction/activity?page=${page}`);
   return (
     <Card>
-      {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Spinner /> : !data?.items.length ? <Empty title="No activity yet" /> : (
+      {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="No activity yet" /> : (
         <>
           <div className="overflow-x-auto">
             <table className="table-base">

@@ -4,7 +4,8 @@ import { CheckCircle2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAction } from '../../lib/hooks';
 import { showTheme, useAuth } from '../../lib/auth';
-import { Badge, Button, cx, Empty, ErrorBox, PageHeader, Spinner, useToast } from '../../components/ui';
+import { Badge, Button, cx, Empty, ErrorBox, PageHeader, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { THEME_IDS, THEMES, type ThemeId } from '@shared/theme';
 
 export default function SiteTheme() {
@@ -16,7 +17,7 @@ export default function SiteTheme() {
   // Leaving without saving puts the live theme back.
   useEffect(() => { if (live) showTheme(pick ?? live); return () => { if (live) showTheme(live); }; }, [pick, live]);
   if (!user?.roles.includes('SUPER_ADMIN')) return <Empty title="Only a super admin can change the site theme" />;
-  if (!live) return <Spinner />;
+  if (!live) return <Skeleton as="page" />;
   const chosen = pick ?? live;
   const save = async () => {
     const r = await act.run(() => api.put<{ theme: ThemeId }>('/admin/theme', { theme: chosen }));

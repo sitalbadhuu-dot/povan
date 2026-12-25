@@ -13,7 +13,9 @@ export interface BaseDoc {
   sample?: boolean;
 }
 
-export type UserStatus = 'ACTIVE' | 'SUSPENDED';
+/** PENDING: signed up, waiting for an admin. REJECTED: an admin turned the sign-up down. Only ACTIVE accounts can use the site. */
+export const USER_STATUSES = ['PENDING', 'ACTIVE', 'REJECTED', 'SUSPENDED'] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
 
 export interface User extends BaseDoc {
   email: string;
@@ -21,6 +23,8 @@ export interface User extends BaseDoc {
   phone?: string;
   roles: Role[];
   status: UserStatus;
+  /** Why an admin turned the sign-up down or suspended the account. Shown to the person. */
+  statusReason?: string;
   emailVerified: boolean;
   organizationId?: string;
   vendorId?: string;

@@ -8,7 +8,8 @@ import { useAuth } from '../../lib/auth';
 import { date, label, money, toLocalInput, fromLocalInput } from '../../lib/format';
 import { DayBars, num, RankBars } from '../../components/charts';
 import { OfferList } from '../../components/bulk';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, NumberInput, PageHeader, Pagination, Select, Spinner, Stat, StatusBadge, Tabs, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, NumberInput, PageHeader, Pagination, Select, Stat, StatusBadge, Tabs, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { VerifyBanner } from '../account/Account';
 import { OrdersTable } from '../account/Orders';
 import { dealLive } from '@shared/bulk';
@@ -27,7 +28,7 @@ export function SellerOverview() {
   const { account } = useAuth();
   const { data, loading, error, reload } = useApi<Overview>('/me/seller/overview');
   const tips = useApi<SellerRecs>(account?.recommendations.seller ? '/me/recommendations/seller' : null);
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <Skeleton as="statsPage" />;
   if (error || !data) return <ErrorBox message={error ?? 'Could not load'} onRetry={reload} />;
   const s = data.stats;
   const top = (tips.data?.sections ?? []).flatMap((x) => x.tips.slice(0, 1)).slice(0, 4);
@@ -51,7 +52,7 @@ export function SellerOverview() {
           {data.recentOrders.length ? <ul className="divide-y text-sm">{data.recentOrders.map((o) => <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><span><b>{o.orderNumber}</b> · {date(o.createdAt)}</span><span className="flex items-center gap-2">{money(o.total)}<StatusBadge status={o.status} /></span></li>)}</ul> : <Empty title="No orders yet" />}
         </Card>
         {account?.recommendations.seller && <Card title="Suggestions" actions={<Link to="/vendor/recommendations" className="text-xs font-semibold text-brand-700">View all</Link>}>
-          {tips.loading && !tips.data ? <Spinner /> : top.length ? <ul className="divide-y text-sm">{top.map((t) => <li key={t.id} className="py-2"><Link to={t.link} className="font-semibold text-navy-900 hover:text-brand-700">{t.title}</Link><p className="text-slate-600">{t.detail}</p></li>)}</ul> : <Empty title="No suggestions right now" />}
+          {tips.loading && !tips.data ? <Skeleton as="lines" n={4} /> : top.length ? <ul className="divide-y text-sm">{top.map((t) => <li key={t.id} className="py-2"><Link to={t.link} className="font-semibold text-navy-900 hover:text-brand-700">{t.title}</Link><p className="text-slate-600">{t.detail}</p></li>)}</ul> : <Empty title="No suggestions right now" />}
         </Card>}
       </div>
     </div>
@@ -85,7 +86,7 @@ export function Inventory() {
       <Card>
         {list.search}
         <ErrorBox message={list.error ?? act.error} onRetry={list.reload} />
-        {list.loading && !list.data ? <Spinner /> : !list.data?.items.length ? <Empty title="No products in this list" /> : (
+        {list.loading && !list.data ? <Skeleton as="table" /> : !list.data?.items.length ? <Empty title="No products in this list" /> : (
           <div className="overflow-x-auto"><table className="table-base min-w-[560px]"><thead><tr><th>Product</th><th>SKU</th><th>Stock</th><th>Sold</th><th>Status</th></tr></thead>
             <tbody>{list.data.items.map((p) => <tr key={p.id}>
               <td className="font-medium text-navy-900">{p.name}</td><td className="text-xs">{p.sku}</td>
@@ -108,7 +109,7 @@ export function Discounts() {
       <Card>
         {list.search}
         <ErrorBox message={list.error ?? act.error} onRetry={list.reload} />
-        {list.loading && !list.data ? <Spinner /> : !list.data?.items.length ? <Empty title="No products yet" /> : (
+        {list.loading && !list.data ? <Skeleton as="table" /> : !list.data?.items.length ? <Empty title="No products yet" /> : (
           <div className="overflow-x-auto"><table className="table-base min-w-[560px]"><thead><tr><th>Product</th><th className="text-right">Price</th><th>Discount %</th><th className="text-right">Customer pays (excl. VAT)</th></tr></thead>
             <tbody>{list.data.items.map((p) => <tr key={p.id}><td className="font-medium text-navy-900">{p.name}</td><td className="text-right">{money(p.price)}</td>
               <td><Input key={p.discountPercent} type="number" min={0} max={90} defaultValue={p.discountPercent} disabled={!can('product:manage_own')} className="w-24" aria-label={`Discount for ${p.name}`} onBlur={async (e) => { const n = Number(e.target.value); if (n === p.discountPercent || e.target.value === '') return; if (await act.run(() => api.patch(`/products/${p.id}/discount`, { discountPercent: n }))) { toast('Discount saved'); list.reload(); } }} /></td>
@@ -141,7 +142,7 @@ export function BulkListings() {
       <Card>
         {list.search}
         <ErrorBox message={list.error} onRetry={list.reload} />
-        {list.loading && !list.data ? <Spinner /> : !list.data?.items.length ? <Empty title="No products yet"><Link to="/vendor/products/new" className="text-brand-700">Add a product</Link> first.</Empty> : (
+        {list.loading && !list.data ? <Skeleton as="table" /> : !list.data?.items.length ? <Empty title="No products yet"><Link to="/vendor/products/new" className="text-brand-700">Add a product</Link> first.</Empty> : (
           <div className="overflow-x-auto"><table className="table-base min-w-[640px]"><thead><tr><th>Product</th><th>Stock</th><th className="text-right">Normal price</th><th>Bulk listing</th><th /></tr></thead>
             <tbody>{list.data.items.map((p) => { const live = dealLive(p.bulkDeal, Date.now()); return <tr key={p.id}><td className="font-medium text-navy-900">{p.name}</td><td>{p.stock} {p.unit}</td><td className="text-right">{money(p.price)}</td>
               <td>{live ? <><Badge color="green">Live</Badge><p className="text-xs text-slate-600">From {p.bulkDeal!.minQty} at {money(p.bulkDeal!.unitPrice)}{p.bulkDeal!.negotiable ? ', negotiable' : ''}</p></> : p.bulkDeal ? <Badge>{p.bulkDeal.active ? 'Ended' : 'Off'}</Badge> : <span className="text-xs text-slate-500">{p.variants.length ? 'Not available for products with options' : 'None'}</span>}</td>
@@ -189,7 +190,7 @@ export function CustomerReviews() {
     <div>
       <PageHeader title="Customer reviews" subtitle="Reviews from customers who received your products." />
       <ErrorBox message={error} onRetry={reload} />
-      {loading && !data ? <Spinner /> : !data?.count ? <Empty title="No reviews yet" icon={<Star className="h-6 w-6" />} /> : (
+      {loading && !data ? <Skeleton as="rows" /> : !data?.count ? <Empty title="No reviews yet" icon={<Star className="h-6 w-6" />} /> : (
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
           <Card title="Rating"><p className="mb-4 text-3xl font-bold text-navy-900">{data.average.toFixed(1)}<span className="ml-2 text-sm font-normal text-slate-500">from {data.count} review{data.count === 1 ? '' : 's'}</span></p><RankBars rows={data.spread.map((s) => ({ name: `${s.stars} star${s.stars === 1 ? '' : 's'}`, value: s.count }))} /></Card>
           <div className="space-y-3">{data.items.map((r) => <div key={r.id} className="card p-4 text-sm"><div className="flex items-center justify-between gap-2"><Link to={`/product/${r.productSlug}`} className="font-semibold text-navy-900 hover:text-brand-700">{r.productName}</Link><span className="text-xs text-slate-500">{date(r.createdAt)}</span></div><p className="mt-1 text-amber-500" aria-label={`${r.rating} out of 5`}>{'★'.repeat(r.rating)}<span className="text-slate-300">{'★'.repeat(5 - r.rating)}</span></p><p className="mt-1 text-slate-700">{r.comment}</p><p className="mt-1 text-xs text-slate-500">{r.userName}</p></div>)}</div>
@@ -206,7 +207,7 @@ export function ConstructionQuotations() {
     <div>
       <PageHeader title="Construction quotations" subtitle="Quotations you sent on construction requirements." actions={<Link to="/vendor/construction"><Button variant="secondary">Find requirements</Button></Link>} />
       <ErrorBox message={error} onRetry={reload} />
-      {loading && !data ? <Spinner /> : !data?.length ? <Empty title="No quotations sent yet" /> : (
+      {loading && !data ? <Skeleton as="tableCard" /> : !data?.length ? <Empty title="No quotations sent yet" /> : (
         <Card><div className="overflow-x-auto"><table className="table-base min-w-[620px]"><thead><tr><th>Requirement</th><th>District</th><th>Sent</th><th className="text-right">Total</th><th>Valid until</th><th>Status</th></tr></thead><tbody>{data.map((x) => <tr key={x.id}><td><Link to={`/vendor/construction/${x.requirementId}`} className="font-semibold text-navy-900 hover:text-brand-700">{x.ref}</Link><p className="text-xs text-slate-500">{x.title}</p></td><td>{x.district}</td><td>{date(x.createdAt)}</td><td className="text-right font-semibold">{money(x.total)}</td><td>{date(x.validUntil)}</td><td><StatusBadge status={x.status} /></td></tr>)}</tbody></table></div></Card>
       )}
     </div>
@@ -230,7 +231,7 @@ export function SalesAnalytics() {
     <div>
       <PageHeader title="Sales analytics" subtitle="From your own orders. Cancelled orders are left out of sales." actions={picker} />
       <ErrorBox message={error} onRetry={reload} />
-      {!a ? !error && <Spinner /> : <div className="space-y-6">
+      {!a ? !error && <Skeleton as="stats" /> : <div className="space-y-6">
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-5">
           <Stat label="Sales" value={money(a.sales)} /><Stat label="Orders" value={num(a.orders)} /><Stat label="Average order" value={money(a.average)} /><Stat label="Units sold" value={num(a.units)} /><Stat label="Cancelled orders" value={num(a.cancelled)} />
         </div>
@@ -249,7 +250,7 @@ export function ProductPerformance() {
     <div>
       <PageHeader title="Product performance" subtitle={`Views count signed-in shoppers once per day and are shown from ${MIN_DEMAND} upwards, so nobody can be identified.`} actions={picker} />
       <ErrorBox message={error} onRetry={reload} />
-      {!a ? !error && <Spinner /> : !a.products.length ? <Empty title="No products yet" /> : (
+      {!a ? !error && <Skeleton as="tableCard" /> : !a.products.length ? <Empty title="No products yet" /> : (
         <Card><div className="overflow-x-auto"><table className="table-base min-w-[720px]"><thead><tr><th>Product</th><th className="text-right">Views</th><th className="text-right">Units sold</th><th className="text-right">Sales</th><th className="text-right">Stock</th><th>Rating</th><th>Status</th></tr></thead>
           <tbody>{a.products.map((p) => <tr key={p.id}><td className="font-medium text-navy-900">{p.name}<p className="text-xs font-normal text-slate-500">{p.sku}</p></td><td className="text-right">{p.views ?? <span className="text-slate-500" title={`Fewer than ${MIN_DEMAND}`}>–</span>}</td><td className="text-right">{num(p.units)}</td><td className="text-right">{money(p.sales)}</td><td className="text-right">{p.stock} {p.unit}</td><td>{p.ratingCount ? `${p.rating.toFixed(1)} (${p.ratingCount})` : '–'}</td><td><StatusBadge status={p.status} /></td></tr>)}</tbody></table></div></Card>
       )}
@@ -266,7 +267,7 @@ export function SellerRecommendations() {
     <div>
       <PageHeader title="Recommendations" subtitle={`Suggestions for your business from platform activity in the last ${DEMAND_DAYS} days. Nothing is estimated: if there is too little data, nothing is shown.`} />
       <ErrorBox message={error} onRetry={reload} />
-      {loading && !data ? <Spinner /> : data && !data.enabled ? <Empty title="Recommendations are switched off" /> : data && (!data.sections.length && !c ? <Empty title="No suggestions right now" icon={<Lightbulb className="h-6 w-6" />} /> : (
+      {loading && !data ? <Skeleton as="rows" /> : data && !data.enabled ? <Empty title="Recommendations are switched off" /> : data && (!data.sections.length && !c ? <Empty title="No suggestions right now" icon={<Lightbulb className="h-6 w-6" />} /> : (
         <div className="space-y-6">
           {data.sections.map((s) => <Card key={s.key} title={s.title}><ul className="divide-y text-sm">{s.tips.map((t) => <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="min-w-0 flex-1 basis-64"><b className="text-navy-900">{t.title}</b><span className="block text-slate-600">{t.detail}</span><span className="block text-xs text-slate-500">Based on: {t.basis}</span></span><Link to={t.link}><Button size="sm" variant="secondary">{t.action}</Button></Link></li>)}</ul></Card>)}
           {c && <Card title="Category insights"><div className="grid gap-6 md:grid-cols-2">
@@ -291,7 +292,7 @@ export function CommissionHistory() {
     <div>
       <PageHeader title="Commission history" subtitle="The platform commission on each order and what you earn." actions={['csv', 'xlsx'].map((f) => <Button key={f} variant="secondary" onClick={() => act.run(() => download(`/vendor/finance/orders?format=${f}`, `my-commission.${f}`))}><Download className="h-4 w-4" />{f.toUpperCase()}</Button>)} />
       <ErrorBox message={error ?? act.error} onRetry={reload} />
-      {loading && !data ? <Spinner /> : !data?.items.length ? <Empty title="No orders yet" /> : (
+      {loading && !data ? <Skeleton as="tableCard" /> : !data?.items.length ? <Empty title="No orders yet" /> : (
         <Card><div className="overflow-x-auto"><table className="table-base min-w-[640px]"><thead><tr><th>Order</th><th>Status</th><th className="text-right">Sales</th><th>Rate</th><th className="text-right">Commission</th><th className="text-right">Your earning</th></tr></thead><tbody>{data.items.map((o) => <tr key={o.id}><td className="font-semibold">{o.orderNumber}<p className="text-xs font-normal text-slate-500">{date(o.createdAt)} · {label(o.paymentMethod)}</p></td><td><StatusBadge status={o.status} /></td><td className="text-right">{money(o.sales)}</td><td className="text-xs">{o.rate}</td><td className="text-right">{money(o.commission)}</td><td className="text-right">{o.earning != null ? money(o.earning) : '—'}</td></tr>)}</tbody></table></div><Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} /></Card>
       )}
     </div>
@@ -304,7 +305,7 @@ export function SellerSettings() {
   const [low, setLow] = useState<number | null>(null);
   const act = useAction();
   const toast = useToast();
-  if (me.loading && !me.data) return <Spinner />;
+  if (me.loading && !me.data) return <Skeleton as="formPage" />;
   const v = me.data?.vendor;
   const value = low ?? v?.lowStockAt ?? 5;
   const row = (to: string, title: string, text: string) => <li><Link to={to} className="block py-3 text-sm hover:text-brand-700"><b className="text-navy-900">{title}</b><span className="block text-slate-600">{text}</span></Link></li>;

@@ -5,6 +5,11 @@ import { PostgresStore } from '../src/db/postgresStore';
 import { createApp } from '../src/app';
 import { seedDemo, DEMO_PASSWORD } from '../src/seed/seed';
 import { clock } from '../src/lib/core';
+import { config } from '../src/config';
+import type { User } from '../../shared/types';
+
+// Most tests also look at the site as a visitor. The members-only rule has its own tests in access.test.ts.
+config.membersOnly = false;
 
 // With TEST_DATABASE_URL the whole suite runs on PostgreSQL (CI does this). Without it, on a quick in-memory store.
 const testUrl = process.env.TEST_DATABASE_URL;
@@ -37,6 +42,12 @@ export function api(key: string) {
     patch: (url: string, body: object = {}) => request(app).patch(url).set('Authorization', `Bearer ${t()}`).send(body),
     delete: (url: string) => request(app).delete(url).set('Authorization', `Bearer ${t()}`),
   };
+}
+
+/** What an admin does for a new sign-up. */
+export async function approve(email: string) {
+  const [u] = await store.list<User>('users', { where: [['email', '==', email]] });
+  await store.update('users', u.id, { status: 'ACTIVE' });
 }
 
 export async function loginAll(...keys: string[]) {

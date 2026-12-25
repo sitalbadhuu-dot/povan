@@ -1,10 +1,11 @@
 // Renders the homepage from the layout an admin published. The section builder uses the same component for its preview.
 import { useContext, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, FileCheck2, FileText, Lock, MapPin, Pause, Play, Scale, Truck, Users } from 'lucide-react';
+import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, FileCheck2, FileText, Lock, MapPin, Pause, Play, Scale, TrendingUp, Truck, Users } from 'lucide-react';
 import { useApi } from '../lib/hooks';
 import { useAuth } from '../lib/auth';
-import { ProductCard, recentlyViewedIds, Stars } from './product';
+import { money } from '../lib/format';
+import { finalPrice, ProductCard, recentlyViewedIds, Stars } from './product';
 import { categoryIcon } from './categoryIcons';
 import { CompanyStrip, Creative, Items, PreviewContext, PromoGroup, SmartLink, SponsoredTag, SponsoredProducts, SupplierCard, Tracked, TrackedHero, TrackedSupplier, useRotation } from './promo';
 import { Badge, cx } from './ui';
@@ -18,38 +19,47 @@ const QUOTE_STEPS = [
   [Lock, 'Quotations stay sealed', 'Suppliers never see each other’s prices.'], [Scale, 'Compare and award', 'Shortlist, negotiate, then issue a purchase order.'],
 ] as const;
 
-/** The two slides that always open the slideshow. Their picture follows the site theme. */
+/** A real photo behind the text, darkened in the theme colour so the text stays readable. */
+function PhotoSlide({ src, children }: { src: string; children: ReactNode }) {
+  return <div className="hero-photo"><img src={src} alt="" /><div className="wrap hero-text min-[1101px]:grid min-[1101px]:grid-cols-[1.1fr_1fr] min-[1101px]:items-center min-[1101px]:gap-12">{children}</div></div>;
+}
+/** The first slide: the shop, with the products selling best right now. */
 function ShopSlide() {
+  const { data, loading } = useApi<Paginated<P>>('/products?sort=trending&inStock=1&pageSize=12', { remember: true });
+  const top = data?.items.filter((p) => p.images?.length).slice(0, 3) ?? [];
   return (
-    <>
-      <div className="hero-scene" role="img" aria-label="A brick shop with laptops, printers and paper on its shelves, and a delivery van leaving towards the hills" />
-      <div className="wrap hero-text">
+    <PhotoSlide src="/img/hero-store.webp">
+      <div>
         <h1>Shop from verified sellers across Nepal</h1>
         <p className="hero-lead">Laptops, furniture, supplies and more, delivered to your home or office.</p>
         <div className="flex flex-wrap gap-3"><Link to="/shop" className="btn btn-red btn-big">Shop products</Link><Link to="/bulk-deals" className="btn btn-glass btn-big">See bulk deals</Link></div>
       </div>
-    </>
+      {(loading || top.length === 3) && (
+        <div className="mt-9 min-[1101px]:mt-0">
+          <p className="mb-3 flex w-fit items-center gap-2 rounded-full bg-navy-950/75 px-3.5 py-1.5 font-semibold"><TrendingUp className="h-5 w-5" />Trending now</p>
+          <ul className="hero-top">{loading ? [0, 1, 2].map((i) => <li key={i} className="bone bone-dark !rounded-[14px]" />) : top.map((p) => <li key={p.id}><Link to={`/product/${p.slug}`}><img src={p.images[0]} alt="" /><span><b className="line-clamp-2">{p.name}</b><span className="num">{money(finalPrice(p))}</span></span></Link></li>)}</ul>
+        </div>
+      )}
+    </PhotoSlide>
   );
 }
+/** The second slide: reverse bidding. */
 function RequirementSlide() {
   return (
-    <>
-      <div className="hero-scene hills" aria-hidden />
-      <div className="wrap hero-text !pb-24 min-[1101px]:grid min-[1101px]:grid-cols-[1.25fr_1fr] min-[1101px]:gap-12">
-        <div>
-          <h1>Buying in bulk? Let suppliers compete</h1>
-          <p className="hero-lead">Post one requirement. Verified suppliers send sealed quotations, and you choose the best one.</p>
-          <div className="flex flex-wrap gap-3"><Link to="/procurement/new" className="btn btn-red btn-big">Post a requirement</Link><Link to="/how-it-works" className="btn btn-glass btn-big">How it works</Link></div>
-        </div>
-        <div className="mt-9 w-full max-w-[440px] self-center rounded-2xl bg-white p-5 text-ink shadow-2xl min-[1101px]:mt-0 min-[1101px]:justify-self-end sm:p-7">
-          <p className="flex items-center justify-between gap-3 text-sm text-muted">Your requirement<span className="rounded-[7px] bg-brand-50 px-2.5 py-0.5 font-semibold text-brand-700">Example</span></p>
-          <p className="mt-1 font-head text-2xl leading-tight font-bold text-navy-900">10 office laptops</p>
-          <p className="text-muted">Kathmandu, needed in 14 days</p>
-          <ul className="mt-4">{['Supplier A', 'Supplier B', 'Supplier C'].map((s) => <li key={s} className="flex items-center justify-between gap-3 border-t py-3 max-md:last:hidden"><b className="font-semibold text-navy-900">{s}</b><span className="flex items-center gap-2 text-muted"><Lock className="h-4 w-4" />Sealed quotation</span></li>)}</ul>
-          <p className="border-t pt-3 text-sm text-muted max-md:hidden">Prices open together when bidding closes.</p>
-        </div>
+    <PhotoSlide src="/img/hero-requirement.webp">
+      <div>
+        <h1>Buying in bulk? Let suppliers compete</h1>
+        <p className="hero-lead">Post one requirement. Verified suppliers send sealed quotations, and you choose the best one.</p>
+        <div className="flex flex-wrap gap-3"><Link to="/procurement/new" className="btn btn-red btn-big">Post a requirement</Link><Link to="/how-it-works" className="btn btn-glass btn-big">How it works</Link></div>
       </div>
-    </>
+      <div className="mt-9 w-full max-w-[440px] self-center rounded-2xl bg-white p-5 text-ink shadow-2xl min-[1101px]:mt-0 min-[1101px]:justify-self-end sm:p-7">
+        <p className="flex items-center justify-between gap-3 text-sm text-muted">Your requirement<span className="rounded-[7px] bg-brand-50 px-2.5 py-0.5 font-semibold text-brand-700">Example</span></p>
+        <p className="mt-1 font-head text-2xl leading-tight font-bold text-navy-900">10 office laptops</p>
+        <p className="text-muted">Kathmandu, needed in 14 days</p>
+        <ul className="mt-4">{['Supplier A', 'Supplier B', 'Supplier C'].map((s) => <li key={s} className="flex items-center justify-between gap-3 border-t py-3 max-md:last:hidden"><b className="font-semibold text-navy-900">{s}</b><span className="flex items-center gap-2 text-muted"><Lock className="h-4 w-4" />Sealed quotation</span></li>)}</ul>
+        <p className="border-t pt-3 text-sm text-muted max-md:hidden">Prices open together when bidding closes.</p>
+      </div>
+    </PhotoSlide>
   );
 }
 

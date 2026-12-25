@@ -3,7 +3,8 @@ import { ClipboardCheck, ClipboardList, Gavel, PiggyBank, Timer, Wallet } from '
 import { useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { label, money } from '../../lib/format';
-import { Button, Card, Empty, PageHeader, Spinner, Stat, StatusBadge } from '../../components/ui';
+import { Button, Card, Empty, PageHeader, Stat, StatusBadge } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Paginated, Requirement } from '@shared/types';
 
 interface Summary { procurement?: { requirements: number; open: number; underEvaluation: number; awarded: number; bidsReceived: number; avgBids: number; spend: number; savings: number; avgCycleDays: number | null; byStatus: Record<string, number> }; organization?: { name: string; departments: { id: string; name: string; budget: number; spent: number; utilization: number }[] } }
@@ -18,7 +19,7 @@ export default function ProcurementOverview() {
   return (
     <div>
       <PageHeader title="Procurement dashboard" subtitle={s.data?.organization?.name} actions={can('requirement:create') && <Link to="/procurement/new"><Button variant="red">Post a purchase requirement</Button></Link>} />
-      {s.loading ? <Spinner /> : (
+      {s.loading ? <Skeleton as="stats" /> : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat label="Open for bidding" value={p?.open ?? 0} hint={`${p?.requirements ?? 0} requirements in total`} icon={<ClipboardList className="h-5 w-5" />} />

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { dateTime, label, money } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, PageHeader, Select, Spinner, StatusBadge, Textarea, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, PageHeader, Select, StatusBadge, Textarea, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Approval } from '@shared/types';
 
 type Row = Approval & { canDecide: boolean; requirementRef?: string; requirementTitle?: string };
@@ -42,7 +43,7 @@ export default function Approvals() {
     <div>
       <PageHeader title="Approvals" subtitle="Publication and award approvals that need your decision. Every decision is recorded electronically with your name and time." />
       <ErrorBox message={error} onRetry={reload} />
-      {loading ? <Spinner /> : (
+      {loading ? <Skeleton as="tableCard" /> : (
         <div className="space-y-6">
           <Card title={`Awaiting your decision (${pending.length})`}>{pending.length ? table(pending, true) : <Empty title="Nothing waiting for you" />}</Card>
           <Card title="History & requests you raised">{others.length ? table(others, false) : <Empty title="No approval history" />}</Card>

@@ -3,7 +3,8 @@ import { Download, FileSpreadsheet } from 'lucide-react';
 import { download } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
-import { Button, Card, Empty, ErrorBox, PageHeader, Select, Spinner, useToast } from '../../components/ui';
+import { Button, Card, Empty, ErrorBox, PageHeader, Select, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 
 const REPORTS: { id: string; label: string; who: 'admin' | 'any' | 'vendor' }[] = [
   { id: 'procurement', label: 'Procurement register (requirements, bids, awards, savings)', who: 'any' },
@@ -31,7 +32,7 @@ export default function Reports() {
       <Select value={type} onChange={(e) => setType(e.target.value)} className="mb-4 max-w-md" aria-label="Report type">{available.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}</Select>
       <Card>
         <ErrorBox message={error} />
-        {loading ? <Spinner /> : !data?.length ? <Empty title="No data for this report yet" /> : (
+        {loading ? <Skeleton as="table" /> : !data?.length ? <Empty title="No data for this report yet" /> : (
           <div className="overflow-x-auto">
             <table className="table-base"><thead><tr>{cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
               <tbody>{data.slice(0, 200).map((row, i) => <tr key={i}>{cols.map((c) => <td key={c} className="text-xs whitespace-nowrap">{typeof row[c] === 'number' ? (row[c] as number).toLocaleString('en-IN') : String(row[c] ?? '—')}</td>)}</tr>)}</tbody>

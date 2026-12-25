@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { api, qs } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { date, dateTime, label, money } from '../../lib/format';
-import { Button, Card, Empty, ErrorBox, Field, Input, Modal, PageHeader, Pagination, Select, Spinner, StatusBadge, useConfirm, useToast } from '../../components/ui';
+import { Button, Card, Empty, ErrorBox, Field, Input, Modal, PageHeader, Pagination, Select, StatusBadge, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Invoice, Paginated, Payment, Refund } from '@shared/types';
 
 type InvRow = Invoice & { canPay: boolean; vendorName?: string };
@@ -20,7 +21,7 @@ export function Invoices({ vendorView }: { vendorView?: boolean }) {
       <PageHeader title={vendorView ? 'Invoices & payments' : 'Vendor invoices'} subtitle={`Outstanding on this page: ${money(outstanding)}`} />
       <Card>
         <ErrorBox message={error ?? act.error} onRetry={reload} />
-        {loading ? <Spinner /> : !data?.items.length ? <Empty title="No invoices yet">{vendorView ? 'Submit invoices from a delivered purchase order.' : 'Vendors submit invoices after goods are received.'}</Empty> : (
+        {loading ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="No invoices yet">{vendorView ? 'Submit invoices from a delivered purchase order.' : 'Vendors submit invoices after goods are received.'}</Empty> : (
           <div className="overflow-x-auto">
             <table className="table-base">
               <thead><tr><th>Invoice</th>{!vendorView && <th>Vendor</th>}<th className="text-right">Amount</th><th className="text-right">Paid</th><th className="text-right">Outstanding</th><th>Due</th><th>Status</th><th /></tr></thead>
@@ -63,7 +64,7 @@ export function Payments() {
       <Card>
         <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="mb-4 max-w-xs" aria-label="Filter by status"><option value="">All</option>{['PENDING', 'PAID', 'REFUNDED', 'FAILED'].map((s) => <option key={s} value={s}>{label(s)}</option>)}</Select>
         <ErrorBox message={error} onRetry={reload} />
-        {loading ? <Spinner /> : !data?.items.length ? <Empty title="No payments" /> : (
+        {loading ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="No payments" /> : (
           <div className="overflow-x-auto">
             <table className="table-base"><thead><tr><th>Ref</th><th>Type</th><th>Method</th><th className="text-right">Amount</th><th>Gateway / bank ref</th><th>Date</th><th>Status</th><th /></tr></thead>
               <tbody>{data.items.map((p) => <tr key={p.id}><td className="font-semibold">{p.ref}</td><td>{label(p.kind)}</td><td>{label(p.method)}</td><td className="text-right">{money(p.amount)}</td><td className="text-xs">{p.gatewayRef ?? '—'}</td><td className="text-xs">{dateTime(p.createdAt)}</td><td><StatusBadge status={p.status} /></td><td>{p.status === 'PENDING' && p.method === 'BANK_TRANSFER' && <Button size="sm" onClick={() => setConfirmPay({ p, reference: '' })}>Confirm receipt</Button>}</td></tr>)}</tbody>
@@ -89,7 +90,7 @@ export function Refunds() {
       <PageHeader title="Returns & refunds" />
       <Card>
         <ErrorBox message={error ?? act.error} onRetry={reload} />
-        {loading ? <Spinner /> : !data?.length ? <Empty title="No refund requests" /> : (
+        {loading ? <Skeleton as="table" /> : !data?.length ? <Empty title="No refund requests" /> : (
           <table className="table-base"><thead><tr><th>Requested</th><th>Order</th><th className="text-right">Amount</th><th>Reason</th><th>Status</th><th /></tr></thead>
             <tbody>{data.map((r) => <tr key={r.id}><td className="text-xs">{dateTime(r.createdAt)}</td><td className="text-xs">{r.orderId}</td><td className="text-right">{money(r.amount)}</td><td className="text-sm">{r.reason}</td><td><StatusBadge status={r.status} /></td><td className="space-x-1">{r.status === 'REQUESTED' && <><Button size="sm" onClick={() => decide(r, 'APPROVED')}>Approve</Button><Button size="sm" variant="secondary" onClick={() => decide(r, 'REJECTED')}>Reject</Button></>}{r.status === 'APPROVED' && <Button size="sm" variant="accent" onClick={() => decide(r, 'PAID')}>Mark refunded</Button>}</td></tr>)}</tbody>
           </table>

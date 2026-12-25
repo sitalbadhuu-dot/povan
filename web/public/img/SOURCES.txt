@@ -1,0 +1,21 @@
+Where the photos in this folder come from. Unsplash photos are free for commercial use without credit
+(https://unsplash.com/license); the Wikimedia Commons photos are CC0. Some show a similar model, not the exact one.
+
+latitude: https://unsplash.com/photos/i5UV2HpITYA https://unsplash.com/photos/iZ4QZFbQ2S8 https://unsplash.com/photos/fOszzUm8AJs https://unsplash.com/photos/5NM32v14n6M
+thinkpad: https://commons.wikimedia.org/wiki/File:Lenovo_ThinkPad_E14_G7_14_WUXGA.jpg
+optiplex: https://commons.wikimedia.org/wiki/File:Dell_OptiPlex_990_Small_Form_Factor_desktop_computer.jpg
+probook: https://unsplash.com/photos/CXvFo74WiHc https://unsplash.com/photos/29tgptK2zjs https://unsplash.com/photos/ADRfECIm3uA
+canon: https://unsplash.com/photos/CGnoRQZGWmw https://unsplash.com/photos/j7cOdWrbKUI
+laserjet: https://unsplash.com/photos/Wd9iLVGaTpI
+vivobook: https://unsplash.com/photos/DvROqiT_l8o https://unsplash.com/photos/te2Bx91N16w
+macbook: https://unsplash.com/photos/X9kU8Q3RQxM https://unsplash.com/photos/UkpTGYox6RM https://unsplash.com/photos/7JLS-k5HQRo https://unsplash.com/photos/t2Wh1ffo0n8
+ideapad: https://unsplash.com/photos/D7QVSEzbLVA https://unsplash.com/photos/AzMMf8duXmw
+switch: https://unsplash.com/photos/SwVkmowt7qA https://unsplash.com/photos/c-lSQecD9oI https://unsplash.com/photos/40XgDxBfYXM
+accesspoint: https://unsplash.com/photos/oZgzVU_B3sE https://unsplash.com/photos/e8_JJxiiydc
+chair: https://unsplash.com/photos/Pwt0cM6zPWw https://unsplash.com/photos/UgYT5nkXdK4
+desk: https://unsplash.com/photos/MoQ7XG0u5QU https://unsplash.com/photos/wqaQ_aKT9Uo https://unsplash.com/photos/rjASNUw3SDE
+paper: https://unsplash.com/photos/V29UWcALNko https://unsplash.com/photos/tp0BLGIv4dU https://unsplash.com/photos/NAKQe4ny0zs
+stapler: https://unsplash.com/photos/xG5caIE3tLU https://unsplash.com/photos/xSPxYK-5JOI
+monitor: https://unsplash.com/photos/0lansc0M8Lo https://unsplash.com/photos/dXk_NlC5wyk
+hero-store: https://unsplash.com/photos/KfvknMhkmw0
+hero-requirement: https://unsplash.com/photos/BNBA1h-NgdY

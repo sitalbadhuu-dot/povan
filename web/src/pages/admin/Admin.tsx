@@ -1,23 +1,24 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Boxes, Building2, ClipboardList, DollarSign, ShieldCheck, ShoppingBag, Users } from 'lucide-react';
 import { api, download, qs, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, dateTime, label, money } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, Select, Spinner, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, Select, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { ConstructionSettingsEditor } from '../construction/Admin';
 import { CouponManager } from './Coupons';
 import { ProductsTable } from '../vendor/Products';
 import { OrdersTable } from '../account/Orders';
 import { ROLES, ROLE_LABELS, type Role } from '@shared/roles';
-import { VENDOR_STATUSES, type AuditLog, type Brand, type Category, type Organization, type Paginated, type PlatformSettings, type PublicUser, type Vendor, type VendorDocument } from '@shared/types';
+import { VENDOR_STATUSES, type AuditLog, type Brand, type Category, type Organization, type Paginated, type PlatformSettings, type PublicUser, type UserStatus, type Vendor, type VendorDocument } from '@shared/types';
 
-interface Summary { marketplace?: { orders: number; revenue: number; paid: number; commission: number; products: number; lowStock: number; outOfStock: number; vendors: number; pendingVendors: number; users: number; organizations: number; byStatus: Record<string, number>; salesByDay: [string, number][]; pendingProducts?: number; pendingPayments?: number; openTickets?: number; pendingOrgVerifications?: number }; procurement?: { requirements: number; open: number; awarded: number; bidsReceived: number; spend: number; savings: number } }
+interface Summary { marketplace?: { orders: number; revenue: number; paid: number; commission: number; products: number; lowStock: number; outOfStock: number; vendors: number; pendingVendors: number; users: number; pendingUsers?: number; organizations: number; byStatus: Record<string, number>; salesByDay: [string, number][]; pendingProducts?: number; pendingPayments?: number; openTickets?: number; pendingOrgVerifications?: number }; procurement?: { requirements: number; open: number; awarded: number; bidsReceived: number; spend: number; savings: number } }
 
 export function AdminOverview() {
   const { data, loading } = useApi<Summary>('/reports/summary');
-  if (loading) return <Spinner />;
+  if (loading) return <Skeleton as="statsPage" />;
   const m = data?.marketplace;
   const p = data?.procurement;
   const max = Math.max(1, ...(m?.salesByDay.map((d) => d[1]) ?? [1]));
@@ -28,7 +29,7 @@ export function AdminOverview() {
         <Stat label="Gross order value" value={money(m?.revenue ?? 0)} hint={`${money(m?.paid ?? 0)} paid`} icon={<DollarSign className="h-5 w-5" />} />
         <Stat label="Commission earned" value={money(m?.commission ?? 0)} hint="On delivered orders" icon={<DollarSign className="h-5 w-5" />} />
         <Stat label="Orders" value={m?.orders ?? 0} icon={<ShoppingBag className="h-5 w-5" />} />
-        <Stat label="Users / organizations" value={`${m?.users ?? 0} / ${m?.organizations ?? 0}`} icon={<Users className="h-5 w-5" />} />
+        <Stat label="Users / organizations" value={`${m?.users ?? 0} / ${m?.organizations ?? 0}`} hint={<Link to="/admin/users?status=PENDING" className="text-brand-700">{m?.pendingUsers ?? 0} awaiting approval</Link>} icon={<Users className="h-5 w-5" />} />
         <Stat label="Vendors" value={m?.vendors ?? 0} hint={<Link to="/admin/vendors" className="text-brand-700">{m?.pendingVendors ?? 0} awaiting verification</Link>} icon={<ShieldCheck className="h-5 w-5" />} />
         <Stat label="Products" value={m?.products ?? 0} hint={`${m?.lowStock ?? 0} low · ${m?.outOfStock ?? 0} out of stock`} icon={<Boxes className="h-5 w-5" />} />
         <Stat label="Requirements" value={p?.requirements ?? 0} hint={`${p?.open ?? 0} open · ${p?.awarded ?? 0} awarded`} icon={<ClipboardList className="h-5 w-5" />} />
@@ -49,31 +50,50 @@ export function AdminOverview() {
   );
 }
 
+const USER_TABS: [UserStatus | '', string][] = [['', 'All'], ['PENDING', 'Waiting for approval'], ['ACTIVE', 'Active'], ['REJECTED', 'Rejected'], ['SUSPENDED', 'Suspended']];
+/** The questions asked before an admin changes someone's access. */
+const ACCESS: Record<'APPROVE' | 'REJECT' | 'SUSPEND' | 'REACTIVATE', { status: UserStatus; title: string; body: string; button: string; done: string; danger?: boolean }> = {
+  APPROVE: { status: 'ACTIVE', title: 'Approve', body: 'They can use the site straight away.', button: 'Approve', done: 'Approved' },
+  REJECT: { status: 'REJECTED', title: 'Reject', body: 'They cannot use the site and will see your reason. You can still approve them later.', button: 'Reject', done: 'Sign-up rejected', danger: true },
+  SUSPEND: { status: 'SUSPENDED', title: 'Suspend', body: 'They are signed out now and cannot sign in.', button: 'Suspend', done: 'Account suspended', danger: true },
+  REACTIVATE: { status: 'ACTIVE', title: 'Reactivate', body: 'They can sign in again.', button: 'Reactivate', done: 'Account reactivated' },
+};
+
 export function AdminUsers() {
   const { user: me } = useAuth();
+  const [sp, setSp] = useSearchParams();
+  const status = USER_TABS.find(([s]) => s === sp.get('status'))?.[0] ?? '';
   const [page, setPage] = useState(1);
   const [q, setQ] = useState('');
   const [role, setRole] = useState('');
-  const { data, loading, error, reload } = useApi<Paginated<PublicUser>>(`/admin/users${qs({ page, q, role })}`);
+  const { data, loading, error, reload } = useApi<Paginated<PublicUser> & { waiting: number }>(`/admin/users${qs({ page, q, role, status })}`);
   const [edit, setEdit] = useState<PublicUser | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const act = useAction();
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
+  const change = async (u: PublicUser, what: keyof typeof ACCESS) => {
+    const a = ACCESS[what];
+    const reason = await confirm({ title: `${a.title} ${u.name}?`, body: a.body, reason: a.danger, danger: a.danger, confirmLabel: a.button });
+    if (!reason) return;
+    if (await act.run(() => api.post(`/admin/users/${u.id}/status`, { status: a.status, reason: a.danger ? reason : undefined }))) toast(a.done);
+    reload();
+  };
   return (
     <div>
-      <PageHeader title="Users & roles" subtitle="Role changes and suspensions take effect immediately and sign the user out everywhere." />
+      <PageHeader title="Users & roles" subtitle="New accounts wait here until an admin approves them. Role changes and suspensions sign the person out everywhere." />
+      <Tabs<UserStatus | ''> value={status} onChange={(s) => { setSp(s ? { status: s } : {}); setPage(1); }} tabs={USER_TABS.map(([id, name]) => ({ id, label: id === 'PENDING' && data?.waiting ? <>{name} <span className="ml-1 rounded-full bg-accent-600 px-2 py-0.5 text-sm text-on-accent">{data.waiting}</span></> : name }))} />
       <Card>
         <div className="mb-4 flex flex-wrap gap-2"><Input placeholder="Search name or email" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} className="max-w-xs" aria-label="Search users" /><Select value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} className="max-w-xs" aria-label="Filter by role"><option value="">All roles</option>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}</Select></div>
         <ErrorBox message={error ?? act.error} onRetry={reload} />
-        {loading ? <Spinner /> : (
+        {loading ? <Skeleton as="table" /> : (
           <div className="overflow-x-auto">
-            <table className="table-base"><thead><tr><th>User</th><th>Roles</th><th>Verified</th><th>Joined</th><th>Status</th><th /></tr></thead>
+            {!data?.items.length ? <Empty title={status === 'PENDING' ? 'Nobody is waiting for approval' : 'No users found'} /> : <table className="table-base"><thead><tr><th>User</th><th>Roles</th><th>Email verified</th><th>Joined</th><th>Status</th><th /></tr></thead>
               <tbody>{data?.items.map((u) => (
-                <tr key={u.id}><td><p className="font-medium">{u.name}</p><p className="text-xs text-slate-500">{u.email}</p></td><td><div className="flex flex-wrap gap-1">{u.roles.map((r) => <Badge key={r} color={r.includes('ADMIN') ? 'navy' : 'teal'}>{ROLE_LABELS[r]}</Badge>)}</div></td><td>{u.emailVerified ? 'Yes' : 'No'}</td><td className="text-xs">{date(u.createdAt)}</td><td><StatusBadge status={u.status} /></td>
-                  <td className="whitespace-nowrap">{u.id !== me?.id && <><Button size="sm" variant="ghost" onClick={() => { setEdit(u); setRoles(u.roles); }}>Roles</Button><Button size="sm" variant="ghost" onClick={async () => { const next = u.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'; const reason = await confirm({ title: `${next === 'SUSPENDED' ? 'Suspend' : 'Reactivate'} ${u.name}?`, body: next === 'SUSPENDED' ? 'They will be signed out immediately and cannot sign in.' : 'They will be able to sign in again.', reason: next === 'SUSPENDED', danger: next === 'SUSPENDED' }); if (reason) { const ok = await act.run(() => api.post(`/admin/users/${u.id}/status`, { status: next, reason: reason === 'ok' ? undefined : reason })); if (ok) { toast('User updated'); reload(); } } }}>{u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}</Button></>}</td></tr>
+                <tr key={u.id}><td><p className="font-medium">{u.name}</p><p className="text-xs text-slate-500">{u.email}{u.phone ? ` · ${u.phone}` : ''}</p></td><td><div className="flex flex-wrap gap-1">{u.roles.map((r) => <Badge key={r} color={r.includes('ADMIN') ? 'navy' : 'teal'}>{ROLE_LABELS[r]}</Badge>)}</div></td><td>{u.emailVerified ? 'Yes' : 'No'}</td><td className="text-xs whitespace-nowrap">{date(u.createdAt)}</td><td><StatusBadge status={u.status} />{u.status !== 'ACTIVE' && u.statusReason && <p className="mt-1 max-w-[220px] text-xs text-slate-500">{u.statusReason}</p>}</td>
+                  <td><div className="flex justify-end gap-1 whitespace-nowrap">{u.id !== me?.id && <><Button size="sm" variant="ghost" onClick={() => { setEdit(u); setRoles(u.roles); }}>Roles</Button>{(u.status === 'ACTIVE' ? ['SUSPEND'] as const : u.status === 'SUSPENDED' ? ['REACTIVATE'] as const : u.status === 'REJECTED' ? ['APPROVE'] as const : ['REJECT', 'APPROVE'] as const).map((w) => <Button key={w} size="sm" variant={w === 'APPROVE' ? 'primary' : 'ghost'} onClick={() => change(u, w)}>{ACCESS[w].button}</Button>)}</>}</div></td></tr>
               ))}</tbody>
-            </table>
+            </table>}
             {data && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
           </div>
         )}
@@ -103,7 +123,7 @@ export function AdminOrgs() {
     <div>
       <PageHeader title="Organizations" subtitle="Organizations submit registration documents to get a verified badge. Verification is a manual check of the uploaded documents." />
       <Tabs value={verification} onChange={setVerification} tabs={[{ id: '', label: 'All' }, { id: 'SUBMITTED', label: 'Awaiting verification' }, { id: 'VERIFIED', label: 'Verified' }, { id: 'UNVERIFIED', label: 'Unverified' }, { id: 'REJECTED', label: 'Rejected' }]} />
-      <Card>{error ? <ErrorBox message={error} onRetry={reload} /> : loading ? <Spinner /> : !data?.length ? <Empty title="No organizations" /> : (
+      <Card>{error ? <ErrorBox message={error} onRetry={reload} /> : loading ? <Skeleton as="table" /> : !data?.length ? <Empty title="No organizations" /> : (
         <div className="overflow-x-auto"><table className="table-base"><thead><tr><th>Name</th><th>Type</th><th>Location</th><th>Contact</th><th>Departments</th><th className="text-right">Total budget</th><th>Verification</th><th /></tr></thead>
           <tbody>{data.map((o) => <tr key={o.id}><td className="font-medium">{o.name}<p className="text-xs text-slate-500">PAN/VAT {o.panVat ?? '—'}</p></td><td>{label(o.type)}</td><td className="text-xs">{[o.municipality, o.district, o.province].filter(Boolean).join(', ') || o.address}</td><td className="text-xs">{o.contactPerson ?? '—'}<br />{o.email}</td><td>{o.departments.length}</td><td className="text-right">{money(o.departments.reduce((s, d) => s + d.budget, 0))}</td><td><StatusBadge status={o.verificationStatus ?? 'UNVERIFIED'} /></td><td><Button size="sm" variant="ghost" onClick={() => { setView(o); setNote(''); }}>{o.verificationStatus === 'SUBMITTED' && can('vendor:verify') ? 'Review' : 'View'}</Button></td></tr>)}</tbody>
         </table></div>
@@ -150,7 +170,7 @@ export function AdminVendors() {
       {status === 'DRAFT' && <Notice>Drafts were saved but not sent. The applicant must verify their email, upload a document and press Submit for verification before you can decide.</Notice>}
       <Card>
         <ErrorBox message={error ?? act.error} onRetry={reload} />
-        {loading ? <Spinner /> : !data?.items.length ? <Empty title="No vendors in this state" /> : (
+        {loading ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="No vendors in this state" /> : (
           <div className="overflow-x-auto"><table className="table-base"><thead><tr><th>Business</th><th>Registration</th><th>Categories</th><th>Service areas</th><th>Updated</th><th>Status</th><th /></tr></thead>
             <tbody>{data.items.map((v) => <tr key={v.id}><td><button className="font-medium text-navy-900 hover:text-brand-700" onClick={() => setView(v.id)}>{v.businessName}</button><p className="text-xs text-slate-500">{v.ownerName} · {v.email}</p></td><td className="text-xs">{v.registrationNumber}<br />PAN {v.panVat ?? '—'}</td><td className="text-xs">{v.categories.length}</td><td className="text-xs">{v.serviceAreas.join(', ')}</td><td className="text-xs">{dateTime(v.updatedAt)}</td><td><StatusBadge status={v.status} />{v.status === 'DRAFT' && <p className="mt-1 text-xs text-slate-500">Not sent yet{v.ownerEmailVerified === false ? ' · email not verified' : ''}</p>}</td><td className="space-x-1 whitespace-nowrap">{actions[v.status]?.map((n) => <Button key={n} size="sm" variant={n === 'VERIFIED' ? 'accent' : n === 'REJECTED' || n === 'SUSPENDED' ? 'secondary' : 'primary'} onClick={() => setVendorStatus(v, n)}>{actionLabel(n)}</Button>)}</td></tr>)}</tbody>
           </table></div>
@@ -158,7 +178,7 @@ export function AdminVendors() {
         {data && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
       </Card>
       <Modal open={Boolean(view)} onClose={() => setView(null)} title={detail.data?.vendor.businessName ?? 'Vendor'} wide>
-        {detail.loading ? <Spinner /> : detail.data && <div className="space-y-4">
+        {detail.loading ? <Skeleton as="lines" n={6} /> : detail.data && <div className="space-y-4">
           <KeyValue items={[['Status', <StatusBadge key="s" status={detail.data.vendor.status} />], ['Owner', detail.data.vendor.ownerName], ['Representative', detail.data.vendor.authorizedRepresentative], ['Email', detail.data.vendor.email], ['Phone', detail.data.vendor.phone], ['Business type', detail.data.vendor.vendorType ? label(detail.data.vendor.vendorType) : '—'], ['Location', [detail.data.vendor.municipality, detail.data.vendor.district, detail.data.vendor.province].filter(Boolean).join(', ') || '—'], ['Address', detail.data.vendor.address], ...(detail.data.vendor.statusReason ? [['Last review note', detail.data.vendor.statusReason] as [string, string]] : []),['Registration no.', detail.data.vendor.registrationNumber], ['PAN/VAT', detail.data.vendor.panVat], ['Brands', detail.data.vendor.brands.join(', ')], ['Service areas', detail.data.vendor.serviceAreas.join(', ')], ['Bank', detail.data.vendor.bankDetails ? `${detail.data.vendor.bankDetails.bankName} ${detail.data.vendor.bankDetails.accountNumberMasked}` : '—'], ['Years in business', detail.data.vendor.yearsInBusiness]]} />
           <div><p className="label">Documents</p>{detail.data.documents.length ? <ul className="space-y-1 text-sm">{detail.data.documents.map((d) => <li key={d.id}><button className="text-brand-700 hover:underline" onClick={() => download(`/files/${d.fileId}`, d.fileName)}>{d.type} — {d.fileName}</button></li>)}</ul> : <p className="text-sm text-slate-500">No documents uploaded{detail.data.vendor.sample ? ' (sample vendor)' : ''}.</p>}</div>
           <div className="flex gap-2">{actions[detail.data.vendor.status]?.map((n) => <Button key={n} size="sm" onClick={() => setVendorStatus(detail.data!.vendor, n)}>{actionLabel(n)}</Button>)}</div>
@@ -226,7 +246,7 @@ function OutboxCard() {
   return (
     <Card title="Email / SMS delivery" actions={<Button size="sm" variant="ghost" onClick={reload}>Refresh</Button>}>
       <ErrorBox message={error} onRetry={reload} />
-      {loading ? <Spinner /> : data && <div className="space-y-3 text-sm">
+      {loading ? <Skeleton as="lines" n={4} /> : data && <div className="space-y-3 text-sm">
         <div className="flex flex-wrap gap-2">
           <Badge color={data.smtpConfigured ? 'green' : 'amber'}>Email (SMTP): {data.smtpConfigured ? 'configured' : 'not configured'}</Badge>
           <Badge color="amber">SMS: no provider connected</Badge>
@@ -276,7 +296,7 @@ export function AdminAudit() {
           <Input placeholder="Entity ID" value={filters.entityId} onChange={(e) => { setFilters({ ...filters, entityId: e.target.value }); setPage(1); }} className="max-w-xs" aria-label="Entity ID" />
         </div>
         <ErrorBox message={error} onRetry={reload} />
-        {loading ? <Spinner /> : !data?.items.length ? <Empty title="No log entries" /> : (
+        {loading ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="No log entries" /> : (
           <div className="overflow-x-auto">
             <table className="table-base"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th><th>IP</th></tr></thead>
               <tbody>{data.items.map((a) => <tr key={a.id}><td className="text-xs whitespace-nowrap">{dateTime(a.createdAt)}</td><td className="text-xs">{a.actorEmail ?? a.actorId}</td><td><Badge color="navy">{a.action}</Badge></td><td className="text-xs">{a.entity}/{a.entityId}</td><td className="max-w-md truncate font-mono text-xs" title={JSON.stringify(a.details)}>{a.details ? JSON.stringify(a.details) : ''}</td><td className="text-xs">{a.ip}</td></tr>)}</tbody>
@@ -296,7 +316,7 @@ export function AdminSettings() {
   const act = useAction();
   const toast = useToast();
   useEffect(() => { if (data) setS(data); }, [data]);
-  if (loading || !s) return error ? <ErrorBox message={error} /> : <Spinner />;
+  if (loading || !s) return error ? <ErrorBox message={error} /> : <Skeleton as="formPage" />;
   const editable = can('settings:manage');
   const w = s.defaultWeights;
   const total = w.price + w.technical + w.warranty + w.delivery + w.experience;

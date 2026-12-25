@@ -5,7 +5,8 @@ import { api, download, qs } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, dateTime, label, money } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, Select, Spinner, StatusBadge, Tabs, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, Select, StatusBadge, Tabs, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { ORDER_STATUSES, type Order, type Paginated, type Payment } from '@shared/types';
 import { formatAddress } from '@shared/nepal';
 
@@ -31,7 +32,7 @@ export function OrdersTable({ scope, only }: { scope: 'mine' | 'vendor' | 'all';
         </>}
       </div>
       <ErrorBox message={error} onRetry={reload} />
-      {loading ? <Spinner /> : !data?.items.length ? <Empty title="No orders found" /> : (
+      {loading ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="No orders found" /> : (
         <div className="overflow-x-auto">
           <table className="table-base">
             <thead><tr><th>Order</th><th>Date</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th>{scope !== 'mine' && <th>Actions</th>}</tr></thead>
@@ -124,7 +125,7 @@ export function OrdersList() {
       <PageHeader title="My orders" subtitle="Marketplace orders and procurement purchase orders in one place." />
       <Tabs value={type} onChange={(t) => { setType(t); setPage(1); }} tabs={[{ id: 'ALL', label: 'All' }, { id: 'SHOPPING', label: 'Shopping orders' }, { id: 'PROCUREMENT', label: 'Procurement orders' }]} />
       <ErrorBox message={error} onRetry={reload} />
-      {loading ? <Spinner /> : !data?.items.length ? <Empty title="Nothing here yet"><Link to="/shop" className="text-brand-700">Shop products</Link> or <Link to="/procurement/new" className="text-brand-700">post a requirement</Link>.</Empty> : (
+      {loading ? <Skeleton as="tableCard" /> : !data?.items.length ? <Empty title="Nothing here yet"><Link to="/shop" className="text-brand-700">Shop products</Link> or <Link to="/procurement/new" className="text-brand-700">post a requirement</Link>.</Empty> : (
         <Card>
           <div className="overflow-x-auto">
             <table className="table-base">
@@ -157,7 +158,7 @@ export function OrderDetail() {
   const act = useAction();
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
-  if (loading) return <Spinner />;
+  if (loading) return <Skeleton as="detail" />;
   if (error || !data) return <ErrorBox message={error} />;
   const o = data.order;
   const mine = o.userId === user?.id;

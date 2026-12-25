@@ -4,7 +4,8 @@ import { api, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { label, money } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Select, Spinner, StatusBadge, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Select, StatusBadge, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { LocationFields, type LocationValue } from '../../components/nepal';
 import { ORG_ASSIGNABLE_ROLES, ROLE_LABELS, type Role } from '@shared/roles';
 import { ORG_TYPES, type Organization, type OrganizationMember } from '@shared/types';
@@ -88,7 +89,7 @@ export default function OrgPage() {
   const act = useAction();
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
-  if (loading) return <Spinner />;
+  if (loading) return <Skeleton as="detail" />;
   if (error) return <ErrorBox message={error} />;
   const org = data?.organization;
   if (!org) return <div className="max-w-3xl"><PageHeader title="Organization" />{can('org:create') ? <CreateOrg onDone={reload} /> : <Empty title="You are not part of an organization" />}</div>;

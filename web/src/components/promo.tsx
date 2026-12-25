@@ -241,7 +241,7 @@ export const TrackedHero = ({ p }: { p: PublicPromo }) => <Tracked promo={p} pla
 
 /** Live advertisements for one place on the site. Renders nothing at all when there are none or they cannot be loaded. */
 export function PromoSlot({ placement, category, product, className, title }: { placement: Placement; category?: string; product?: string; className?: string; title?: string }) {
-  const { data } = useApi<{ template: Template; items: PublicPromo[] }>(`/promotions/live${qs({ placement, category, product })}`);
+  const { data } = useApi<{ template: Template; items: PublicPromo[] }>(`/promotions/live${qs({ placement, category, product })}`, { remember: true });
   if (!data?.items.length) return null;
   return <section aria-label={title ?? 'Sponsored'} className={className}>{title && <h2 className="mb-3 text-sm font-semibold text-slate-600">{title}</h2>}<PromoGroup items={data.items} placement={placement} template={data.template} /></section>;
 }

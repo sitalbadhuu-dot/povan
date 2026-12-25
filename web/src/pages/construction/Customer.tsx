@@ -6,7 +6,8 @@ import { BadgeCheck, MessageSquare, Plus, Star } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { date, money } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Modal, Notice, PageHeader, Spinner, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Modal, Notice, PageHeader, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { Attachments, ContactCard, Messages, QuoteFigures, QuoteStatus, RequirementStatus, RequirementSummary, place, type QuoteRow, type RequirementView } from './common';
 import { NEED_LABELS, type ConstructionAward, type ConstructionRequirementStatus, type NeedType } from '@shared/constructionMarket';
 
@@ -17,7 +18,7 @@ export function MyConstructionRequirements() {
   return (
     <div>
       <PageHeader title="My construction requirements" subtitle="Requirements you posted and the quotations you received." actions={<Link to="/construction/post"><Button><Plus className="h-4 w-4" />Post a requirement</Button></Link>} />
-      {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Spinner /> : !data?.length ? (
+      {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Skeleton as="rows" /> : !data?.length ? (
         <Empty title="No construction requirements yet">Tell us what you need and verified vendors will send you quotations. <Link className="font-semibold text-brand-700 underline" to="/construction/post">Post a requirement</Link></Empty>
       ) : (
         <div className="grid gap-3">
@@ -58,7 +59,7 @@ export function CustomerRequirementDetail() {
   const [compare, setCompare] = useState(false);
 
   if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <Skeleton as="detail" />;
   if (!data) return null;
   const r = data.requirement;
   const live = data.quotes.filter((q) => !['WITHDRAWN'].includes(q.status));

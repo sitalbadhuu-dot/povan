@@ -5,7 +5,8 @@ import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { money } from '../../lib/format';
 import { ProductImage } from '../../components/product';
-import { Button, Card, Empty, ErrorBox, Input, PageHeader, Spinner } from '../../components/ui';
+import { Button, Card, Empty, ErrorBox, Input, PageHeader } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 
 export interface CartView {
   couponCode: string | null; couponApplied: boolean; couponMessage?: string | null; vendorCount: number;
@@ -38,7 +39,7 @@ export default function Cart() {
   const nav = useNavigate();
   const setQty = (i: CartView['items'][number], quantity: number) => act.run(async () => { await api.put('/cart/items', { productId: i.productId, variantId: i.variantId, bulkOfferId: i.bulkOfferId, quantity }); await reload(); });
 
-  if (loading && !cart) return <Spinner />;
+  if (loading && !cart) return <div className="wrap py-8"><Skeleton as="detail" /></div>;
   return (
     <div className="wrap py-8">
       <PageHeader title="Your cart" />

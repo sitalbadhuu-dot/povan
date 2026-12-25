@@ -6,6 +6,7 @@ import { api, download, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { date, dateTime, money } from '../../lib/format';
 import { Badge, Button, Card, ErrorBox, Field, Input, NumberInput, Select, Spinner, Textarea, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import {
   CONSTRUCTION_IMAGE_MAX_BYTES, CONSTRUCTION_IMAGE_TYPES, CONTACT_METHOD_LABELS, NEED_LABELS, QUOTE_STATUS_LABELS, REQUIREMENT_STATUS_LABELS, UNITS,
   quoteTotal, type ConstructionQuote, type ConstructionQuoteStatus, type ConstructionRequirementStatus, type ContactMethod, type NeedType,
@@ -212,7 +213,7 @@ export function Messages({ requirementId, vendorId, canPost }: { requirementId: 
   const act = useAction();
   return (
     <div className="space-y-3">
-      {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Spinner /> : !data?.length ? <p className="text-sm text-slate-500">No messages yet. Ask a question about the quotation here.</p> : (
+      {error ? <ErrorBox message={error} onRetry={reload} /> : loading && !data ? <Skeleton as="lines" n={3} /> : !data?.length ? <p className="text-sm text-slate-500">No messages yet. Ask a question about the quotation here.</p> : (
         <ul className="max-h-72 space-y-2 overflow-y-auto">
           {data.map((m) => (
             <li key={m.id} className={`max-w-[85%] rounded-lg px-3 py-2 text-sm ${m.mine ? 'ml-auto bg-brand-50' : 'bg-slate-100'}`}>
@@ -242,7 +243,7 @@ export function ContactCard({ requirementId, title }: { requirementId: string; t
   const { data, error, loading } = useApi<{ party: 'VENDOR' | 'CUSTOMER'; businessName?: string; contactName?: string; phone?: string; email?: string; address?: string; preferredContact?: ContactMethod; siteAddress?: string; deliveryAddress?: string }>(`/construction/requirements/${requirementId}/contact`);
   return (
     <Card title={title}>
-      {error ? <p className="text-sm text-slate-500">{error}</p> : loading || !data ? <Spinner /> : (
+      {error ? <p className="text-sm text-slate-500">{error}</p> : loading || !data ? <Skeleton as="lines" n={4} /> : (
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           {data.businessName && <div><dt className="text-xs text-slate-500">Business</dt><dd className="font-semibold">{data.businessName}</dd></div>}
           <div><dt className="text-xs text-slate-500">Contact person</dt><dd>{data.contactName ?? '—'}</dd></div>

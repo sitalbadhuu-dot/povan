@@ -7,7 +7,8 @@ import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { DayBars, num } from '../../components/charts';
 import { date, dateTime, money } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, NumberInput, PageHeader, Select, Spinner, Stat, StatusBadge, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, NumberInput, PageHeader, Select, Stat, StatusBadge, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { emptyPromo, PromoForm, PromoPreview, toPayload, usePromoPreview, type PromoDraft } from '../../components/promoForms';
 import { PLACEMENT_INFO, PROMO_LABELS, PROMO_STATUSES, PROMO_TYPE_LABELS, TEMPLATE_LABELS, TEMPLATES, type PlacementConfig, type PromoCounts, type PromoSettings, type PromotionView, type PromoType } from '@shared/promotions';
 
@@ -36,7 +37,7 @@ export function AdminPromotions({ view = 'all' }: { view?: keyof typeof VIEWS })
         <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)} className="max-w-48"><option value="">All statuses</option>{PROMO_STATUSES.map((s) => <option key={s} value={s}>{s === 'APPROVED' ? 'Approved (scheduled)' : s.charAt(0) + s.slice(1).toLowerCase()}</option>)}<option value="REMOVED">Removed</option></Select>
       </div>
       <ErrorBox message={actions.error ?? list.error} />
-      {list.loading && !list.data ? <Spinner /> : !rows.length ? <Card><Empty title="No advertisements here" icon={<Megaphone className="h-6 w-6" />}>{q || status ? 'Try another search or status.' : 'Create one, or wait for sellers to submit theirs.'}</Empty></Card> : (
+      {list.loading && !list.data ? <Skeleton as="tableCard" /> : !rows.length ? <Card><Empty title="No advertisements here" icon={<Megaphone className="h-6 w-6" />}>{q || status ? 'Try another search or status.' : 'Create one, or wait for sellers to submit theirs.'}</Empty></Card> : (
         <div className="card overflow-x-auto"><table className="table-base min-w-[920px]">
           <thead><tr><th>Advertisement</th><th>Placements</th><th>Runs</th><th>Views</th><th>Clicks</th><th>CTR</th><th>Status</th><th className="text-right">Actions</th></tr></thead>
           <tbody>{rows.map((p) => (
@@ -97,7 +98,7 @@ export function CampaignApprovals() {
     <div>
       <PageHeader title="Campaign Approvals" subtitle="Seller advertisements waiting for a decision, oldest first. Nothing here is visible to customers." />
       <ErrorBox message={actions.error ?? list.error ?? config.error} />
-      {(list.loading && !list.data) || !config.data ? <Spinner /> : !rows.length ? <Card><Empty title="Nothing to review">New submissions appear here and in your notifications.</Empty></Card> : <div className="space-y-4">{rows.map((p) => <ApprovalCard key={p.id} p={p} config={config.data!} actions={<actions.Buttons p={p} />} />)}</div>}
+      {(list.loading && !list.data) || !config.data ? <Skeleton as="rows" /> : !rows.length ? <Card><Empty title="Nothing to review">New submissions appear here and in your notifications.</Empty></Card> : <div className="space-y-4">{rows.map((p) => <ApprovalCard key={p.id} p={p} config={config.data!} actions={<actions.Buttons p={p} />} />)}</div>}
       {actions.dialogs}
     </div>
   );
@@ -132,7 +133,7 @@ export function PromotionEditor() {
   const [d, setD] = useState<PromoDraft | null>(id ? null : emptyPromo((Object.keys(PROMO_TYPE_LABELS) as PromoType[]).find((t) => t === sp.get('type')) ?? 'BANNER'));
   useEffect(() => { if (cur.data) setD(cur.data); }, [cur.data]);
   if (cur.error || config.error) return <ErrorBox message={cur.error ?? config.error} />;
-  if (!d || !config.data) return <Spinner />;
+  if (!d || !config.data) return <Skeleton as="formPage" />;
   const state = cur.data?.state;
   const approvable = !id || (cur.data!.source === 'ADMIN' && (state === 'DRAFT' || state === 'REJECTED'));
   const save = async (approve: boolean) => {
@@ -173,7 +174,7 @@ export function PromoAnalytics() {
     <div>
       <PageHeader title="Advertising Analytics" subtitle="A view counts once per visitor, advertisement, placement and day (Nepal time), after one second on screen. Staff, advertisers' own visits and known bots are left out." actions={<Select aria-label="Period" value={days} onChange={(e) => setDays(Number(e.target.value))}>{[7, 30, 90, 365].map((n) => <option key={n} value={n}>Last {n} days</option>)}</Select>} />
       <ErrorBox message={error} onRetry={reload} />
-      {!a ? !error && <Spinner /> : (
+      {!a ? !error && <Skeleton as="stats" /> : (
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Stat label="Advertisements" value={num(a.totals.ads)} hint={`${a.totals.scheduled} scheduled`} icon={<Megaphone className="h-5 w-5" />} />
@@ -202,7 +203,7 @@ export function PromoSettingsPage() {
   const act = useAction();
   const toast = useToast();
   useEffect(() => { if (data) setS(data.settings); }, [data]);
-  if (!data || !s) return error ? <ErrorBox message={error} onRetry={reload} /> : <Spinner />;
+  if (!data || !s) return error ? <ErrorBox message={error} onRetry={reload} /> : <Skeleton as="formPage" />;
   const set = (p: Partial<PromoSettings>) => setS({ ...s, ...p });
   return (
     <div className="max-w-5xl">

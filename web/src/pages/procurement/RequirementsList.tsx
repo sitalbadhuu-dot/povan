@@ -4,7 +4,8 @@ import { qs } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, dateTime, label, money } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Input, PageHeader, Pagination, Select, Spinner, StatusBadge } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Input, PageHeader, Pagination, Select, StatusBadge } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { REQUIREMENT_STATUSES, type Paginated, type Requirement } from '@shared/types';
 
 export default function RequirementsList() {
@@ -22,7 +23,7 @@ export default function RequirementsList() {
           <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="max-w-xs" aria-label="Filter by status"><option value="">All statuses</option>{REQUIREMENT_STATUSES.map((s) => <option key={s} value={s}>{label(s)}</option>)}</Select>
         </div>
         <ErrorBox message={error} onRetry={reload} />
-        {loading ? <Spinner /> : !data?.items.length ? <Empty title="No requirements yet">Post your first requirement and verified vendors will compete for it.</Empty> : (
+        {loading ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="No requirements yet">Post your first requirement and verified vendors will compete for it.</Empty> : (
           <div className="overflow-x-auto">
             <table className="table-base">
               <thead><tr><th>Reference</th><th>Title</th><th>Method</th><th>Qty</th><th>Budget</th><th>Bid deadline</th><th>Bids</th><th>Status</th></tr></thead>

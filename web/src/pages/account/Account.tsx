@@ -6,7 +6,8 @@ import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date } from '../../lib/format';
 import { ProductCard } from '../../components/product';
-import { Button, Card, Empty, ErrorBox, Field, Input, Notice, PageHeader, Spinner, useConfirm, useToast } from '../../components/ui';
+import { Button, Card, Empty, ErrorBox, Field, Input, Notice, PageHeader, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Paginated, Product, PublicUser, Review } from '@shared/types';
 import { formatAddress } from '@shared/nepal';
 import { LocationFields } from '../../components/nepal';
@@ -34,7 +35,7 @@ export function Wishlist() {
   return (
     <div>
       <PageHeader title="Wishlist" />
-      {!ids.length ? <Empty title="Your wishlist is empty"><Link to="/shop" className="text-brand-700">Browse products</Link></Empty> : loading ? <Spinner /> : (
+      {!ids.length ? <Empty title="Your wishlist is empty"><Link to="/shop" className="text-brand-700">Browse products</Link></Empty> : loading ? <Skeleton as="products" n={8} className="md:grid-cols-3 xl:grid-cols-4" /> : (
         <div className="grid grid-cols-2 gap-x-[22px] gap-y-[34px] md:grid-cols-3 xl:grid-cols-4">{data?.items.map((p) => <ProductCard key={p.id} p={p} wished onWish={async () => { const r = await api.post<{ user: PublicUser }>(`/auth/me/wishlist/${p.id}`); setUser(r.user); }} />)}</div>
       )}
     </div>
@@ -123,7 +124,7 @@ export function MyReviews() {
     <div>
       <PageHeader title="My reviews" subtitle="Reviews can only be written for products you bought and received." />
       <ErrorBox message={error} />
-      {loading ? <Spinner /> : !data?.length ? <Empty title="No reviews yet">After an order is delivered, open the product page to rate it.</Empty> : (
+      {loading ? <Skeleton as="rows" /> : !data?.length ? <Empty title="No reviews yet">After an order is delivered, open the product page to rate it.</Empty> : (
         <div className="space-y-3">{data.map((r) => (
           <div key={r.id} className="card p-4 text-sm">
             <div className="flex items-center justify-between gap-2"><Link to={`/product/${r.productSlug}`} className="font-semibold text-navy-900 hover:text-brand-700">{r.productName ?? 'Product'}</Link><span className="text-xs text-slate-500">{date(r.createdAt)}</span></div>

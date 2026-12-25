@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, setTokenProvider } from './api';
+import { forgetKept } from './hooks';
 import { isNepalPhone } from '@shared/nepal';
 import { permissionsFor, type Permission } from '@shared/roles';
 import type { DashboardId, MyAccount } from '@shared/accounts';
@@ -10,6 +11,8 @@ export interface PublicConfig {
   /** The site theme a super admin chose. */
   theme: ThemeId;
   authMode: 'local' | 'firebase';
+  /** Visitors who are not signed in only see the sign-in pages. */
+  membersOnly?: boolean;
   dataMode: 'postgres' | 'local' | 'firebase';
   /** True only in development (or a forced demo site): enables the one-click demo sign-in panel. */
   demoLogin?: boolean;
@@ -98,6 +101,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
+      // Local sign-in keeps its token here, so both questions can be asked at once.
+      const me = localStorage.getItem('ph_token') ? refresh() : null;
       const cfg = await api.get<PublicConfig>('/auth/config').catch(() => null);
       setConfig(cfg);
       if (cfg) showTheme(cfg.theme);
@@ -116,7 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         return;
       }
-      if (localStorage.getItem('ph_token')) await refresh();
+      await me;
       setReady(true);
     })();
     const onUnauthorized = () => setUser(null);
@@ -204,7 +209,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Loaded for each sign-in and again whenever roles or the business change (for example after an approval).
   const [loaded, setLoaded] = useState<{ key: string; account: MyAccount | null } | null>(null);
-  const key = user ? `${user.id}:${user.vendorId ?? ''}:${user.roles.join()}` : '';
+  const key = user?.status === 'ACTIVE' ? `${user.id}:${user.vendorId ?? ''}:${user.roles.join()}` : '';
+  const seen = useRef(key);
+  if (seen.current !== key) { seen.current = key; forgetKept(); } // before the new person's pages render
   const keyRef = useRef(key);
   keyRef.current = key;
   const reloadAccount = useCallback(async () => {
@@ -215,7 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => { reloadAccount(); }, [key, reloadAccount]);
   const account = loaded?.key === key ? loaded.account : null;
-  const accountReady = !user || loaded?.key === key;
+  const accountReady = !key || loaded?.key === key;
   const rememberDashboard = useCallback((d: DashboardId) => {
     setLoaded((l) => (l?.account ? { ...l, account: { ...l.account, dashboard: d } } : l));
     api.put('/me/dashboard', { dashboard: d }).catch(() => undefined); // a convenience only: never blocks switching

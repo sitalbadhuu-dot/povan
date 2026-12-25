@@ -4,7 +4,8 @@ import { X } from 'lucide-react';
 import { useApi } from '../../lib/hooks';
 import { money } from '../../lib/format';
 import { finalPrice, ProductImage, Stars } from '../../components/product';
-import { Empty, PageHeader, Spinner } from '../../components/ui';
+import { Empty, PageHeader } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Paginated, Product } from '@shared/types';
 
 export default function Compare() {
@@ -16,7 +17,7 @@ export default function Compare() {
   return (
     <div className="wrap py-8">
       <PageHeader title="Compare products" subtitle="Add up to 4 products from the shop to compare them side by side." />
-      {!ids.length ? <Empty title="Nothing to compare yet"><Link to="/shop" className="font-semibold text-brand-700">Browse products</Link> and use the compare button.</Empty> : loading ? <Spinner /> : (
+      {!ids.length ? <Empty title="Nothing to compare yet"><Link to="/shop" className="font-semibold text-brand-700">Browse products</Link> and use the compare button.</Empty> : loading ? <Skeleton as="tableCard" /> : (
         <div className="card overflow-x-auto">
           <table className="table-base min-w-[700px]">
             <thead><tr><th className="w-40">Product</th>{items.map((p) => <th key={p.id} className="!normal-case"><div className="relative"><button aria-label="Remove" onClick={() => remove(p.id)} className="absolute top-0 right-0 rounded p-1 hover:bg-slate-200"><X className="h-3 w-3" /></button><ProductImage product={p} className="mb-2 h-28 w-full rounded-lg" /><Link to={`/product/${p.slug}`} className="text-sm font-semibold text-navy-900">{p.name}</Link></div></th>)}</tr></thead>

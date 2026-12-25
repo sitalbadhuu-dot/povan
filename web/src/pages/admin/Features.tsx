@@ -7,7 +7,8 @@ import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { dateTime, fromLocalInput, toLocalInput } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, PageHeader, Select, Spinner, Stat, Tabs, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, PageHeader, Select, Stat, Tabs, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import {
   AUDIENCE_LABELS, FEATURE_AUDIENCES, FEATURE_VISIBILITIES, VISIBILITY_LABELS,
   type FeatureAudience, type FeatureBlock, type FeatureDef, type FeatureFlag, type FeatureStatus, type FeatureVisibility,
@@ -105,7 +106,7 @@ export function AdminFeatures() {
     if (await act.run(() => api.post('/admin/features/emergency', active ? { active, confirm: true, reason } : { active }))) { toast(active ? 'Emergency stop activated' : 'Construction marketplace resumed'); data.reload(); }
   };
 
-  if (data.loading && !data.data) return <Spinner />;
+  if (data.loading && !data.data) return <Skeleton as="page" />;
   if (data.error || !data.data) return <ErrorBox message={data.error} onRetry={data.reload} />;
   const d = data.data;
   const rows = d.features.filter((f) => f.group === tab);
@@ -241,7 +242,7 @@ const ACTION_TEXT: Record<string, string> = {
 
 function FeatureHistory({ labelOf }: { labelOf: (k: string) => string }) {
   const logs = useApi<AuditLog[]>('/admin/features/history');
-  if (logs.loading && !logs.data) return <Spinner />;
+  if (logs.loading && !logs.data) return <Skeleton as="tableCard" />;
   if (logs.error) return <ErrorBox message={logs.error} onRetry={logs.reload} />;
   if (!logs.data?.length) return <Card><Empty title="No changes yet" icon={<History className="h-6 w-6" />}>Every change to a feature switch will be listed here.</Empty></Card>;
   return (
@@ -272,7 +273,7 @@ function FeatureManagers() {
   const [picked, setPicked] = useState<string[] | null>(null);
   const act = useAction();
   const toast = useToast();
-  if (data.loading && !data.data) return <Spinner />;
+  if (data.loading && !data.data) return <Skeleton as="form" />;
   if (data.error || !data.data) return <ErrorBox message={data.error} onRetry={data.reload} />;
   const ids = picked ?? data.data.managerIds;
   return (

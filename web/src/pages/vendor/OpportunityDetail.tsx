@@ -6,7 +6,8 @@ import { useAction, useApi, useNow } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { countdown, date, dateTime, label, money } from '../../lib/format';
 import { calcBidPricing, calcBidPricingLines } from '@shared/calc';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Notice, PageHeader, Select, Spinner, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Notice, PageHeader, Select, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { FeeNotice } from '../../components/fees';
 import { VerifyBanner } from '../account/Account';
 import type { Bid, BidLine, BidRevision, Clarification, Requirement, RequirementAmendment, RequirementItem } from '@shared/types';
@@ -97,7 +98,7 @@ export default function OpportunityDetail() {
     ? calcBidPricingLines(lines, { discount: form.discount, taxPercent: form.taxPercent, shipping: form.shipping, additionalCosts: form.additionalCosts })
     : calcBidPricing({ quantity: form.line.quantity, unitPrice: form.line.unitPrice, discount: form.discount, taxPercent: form.taxPercent, shipping: form.shipping, additionalCosts: form.additionalCosts }), [form, lines, multi]);
   const setL = (i: number, patch: Partial<LineForm>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
-  if (opp.loading) return <Spinner />;
+  if (opp.loading) return <Skeleton as="detail" />;
   if (opp.error || !opp.data) return <ErrorBox message={opp.error} />;
   const { requirement: r, eligible, ineligibleReason, invitation } = opp.data;
   const bid = mine.data?.bid ?? null;

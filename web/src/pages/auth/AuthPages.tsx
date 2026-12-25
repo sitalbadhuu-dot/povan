@@ -5,7 +5,6 @@ import { api } from '../../lib/api';
 import { useAction } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { Button, ErrorBox, Field, Input, Notice, Select } from '../../components/ui';
-import { Logo } from '../../components/layout';
 
 /** Only same-site paths are allowed after sign-in (blocks open redirects such as //evil.com or /\evil.com). */
 export function safeNext(raw: string | null) {
@@ -15,10 +14,9 @@ export function safeNext(raw: string | null) {
 
 function Shell({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex min-h-[70vh] items-center justify-center px-4 py-12">
+    <div className="flex min-h-[70vh] items-center justify-center px-4 py-8">
       <div className="w-full max-w-md">
-        <div className="mb-6 flex justify-center"><Logo /></div>
-        <div className="card p-6 sm:p-8">
+        <div className="card p-6 shadow-2xl sm:p-8">
           <h1 className="text-[28px] leading-tight font-bold text-navy-900">{title}</h1>
           {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
           <div className="mt-6">{children}</div>
@@ -67,20 +65,11 @@ export function Login() {
 export function Register() {
   const { register } = useAuth();
   const [sp] = useSearchParams();
-  const nav = useNavigate();
   const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', accountType: sp.get('type') ?? 'CUSTOMER' });
-  const [devLink, setDevLink] = useState<string | null>(null);
   const act = useAction();
-  if (devLink !== null) return (
-    <Shell title="Check your email" subtitle="We sent a verification link to confirm your address.">
-      <p className="text-sm text-slate-600">You can browse now; verification is required before submitting requirements, bids or vendor applications.</p>
-      {devLink && <Notice tone="amber">Development mode — no email provider is connected. <a className="font-semibold underline" href={devLink}>Open verification link</a></Notice>}
-      <Button className="mt-4 w-full" onClick={() => nav(form.accountType === 'VENDOR' ? '/account/sell' : form.accountType === 'ORGANIZATION' ? '/org' : '/account')}>Continue</Button>
-    </Shell>
-  );
   return (
     <Shell title="Create your account" subtitle={<>Already registered? <Link className="font-semibold text-brand-700" to="/login">Sign in</Link></>}>
-      <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); const r = await act.run(() => register(form)); if (r) setDevLink(r.devVerificationLink ?? ''); }}>
+      <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); await act.run(() => register(form)); }}>
         <Field label="I want to start as" hint="One account does everything: you can buy, and apply to sell, at any time."><Select value={form.accountType} onChange={(e) => setForm({ ...form, accountType: e.target.value })}><option value="CUSTOMER">Customer / buyer</option><option value="ORGANIZATION">Organization (company, school, NGO, office)</option><option value="VENDOR">Seller / supplier (you can also buy)</option></Select></Field>
         <Field label="Full name" error={act.fieldErrors.name}><Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoComplete="name" /></Field>
         <Field label="Email" error={act.fieldErrors.email}><Input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} autoComplete="email" /></Field>
@@ -88,6 +77,7 @@ export function Register() {
         <Field label="Password" error={act.fieldErrors.password} hint="At least 8 characters with a letter and a number"><Input type="password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} autoComplete="new-password" /></Field>
         <ErrorBox message={act.error} />
         <Button className="w-full" busy={act.busy}>Create account</Button>
+        <p className="text-sm text-slate-500">An admin checks new accounts before they can use the site.</p>
       </form>
     </Shell>
   );

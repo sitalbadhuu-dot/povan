@@ -4,7 +4,7 @@ import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { config } from '../config';
 import { db } from '../db';
-import { publicUser, requireAuth, signToken } from '../auth/auth';
+import { announceSignUp, publicUser, requireAuth, requireSession, signToken } from '../auth/auth';
 import { ah, badRequest, conflict, HttpError, newId, now, nowIso, parse, stamp } from '../lib/core';
 import { audit, getSettings, sendSystemEmail } from '../lib/services';
 import { getTheme } from '../lib/theme';
@@ -36,6 +36,7 @@ r.get('/config', ah(async (_req, res) => {
   res.json({
     theme,
     authMode: config.authMode,
+    membersOnly: config.membersOnly,
     dataMode: config.dataMode,
     // One-click demo sign-in is offered only where demo data may exist: development, or an explicitly forced demo site.
     demoLogin: config.authMode === 'local' && (!config.isProd || config.allowDemoInProduction),
@@ -60,7 +61,7 @@ r.post('/register', authLimiter, ah(async (req, res) => {
   // One account for buying and selling: a new seller can also shop and post requirements.
   const roles: Role[] = input.accountType === 'VENDOR' ? ['CUSTOMER', 'VENDOR'] : ['CUSTOMER'];
   const user: User = stamp({
-    id: newId('u_'), email: input.email, name: input.name, phone: input.phone, roles, status: 'ACTIVE' as const, emailVerified: false,
+    id: newId('u_'), email: input.email, name: input.name, phone: input.phone, roles, status: 'PENDING' as const, emailVerified: false,
     tokenVersion: 0, passwordHash: await bcrypt.hash(input.password, 10), authProvider: 'local' as const, addresses: [], wishlist: [],
   });
   await db().set('users', user);
@@ -68,6 +69,7 @@ r.post('/register', authLimiter, ah(async (req, res) => {
   const link = `${config.appUrl}/verify-email?token=${token}`;
   await sendSystemEmail(user.email, 'Verify your email', `Open this link to verify your account: ${link}`);
   await audit({ ...req, user } as never, 'user.register', 'users', user.id, { accountType: input.accountType });
+  await announceSignUp(user);
   res.status(201).json({ token: signToken(user), user: publicUser(user), ...(config.isProd ? {} : { devVerificationLink: link }) });
 }));
 
@@ -122,7 +124,7 @@ r.post('/verify-email', ah(async (req, res) => {
   res.json({ user: publicUser(user) });
 }));
 
-r.post('/resend-verification', requireAuth, authLimiter, ah(async (req, res) => {
+r.post('/resend-verification', requireSession, authLimiter, ah(async (req, res) => {
   const token = await issueToken(req.user!.id, 'VERIFY', 48 * 3600 * 1000);
   const link = `${config.appUrl}/verify-email?token=${token}`;
   await sendSystemEmail(req.user!.email, 'Verify your email', `Open this link to verify your account: ${link}`);
@@ -152,16 +154,16 @@ r.post('/reset-password', authLimiter, ah(async (req, res) => {
   res.json({ ok: true });
 }));
 
-r.get('/me', requireAuth, ah(async (req, res) => res.json({ user: publicUser(req.user!) })));
+r.get('/me', requireSession, ah(async (req, res) => res.json({ user: publicUser(req.user!) })));
 
-r.patch('/me', requireAuth, ah(async (req, res) => {
+r.patch('/me', requireSession, ah(async (req, res) => {
   const input = parse(profileSchema, req.body);
   const user = await db().update<User>('users', req.user!.id, { ...input, updatedAt: nowIso() });
   res.json({ user: publicUser(user) });
 }));
 
 /** Signs out every device by invalidating all issued tokens. */
-r.post('/logout-all', requireAuth, ah(async (req, res) => {
+r.post('/logout-all', requireSession, ah(async (req, res) => {
   await db().update('users', req.user!.id, { tokenVersion: req.user!.tokenVersion + 1 });
   await audit(req, 'user.logout_all', 'users', req.user!.id);
   res.json({ ok: true });

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { dateTime } from '../../lib/format';
-import { Badge, Button, Empty, ErrorBox, PageHeader, Spinner, Textarea, useToast } from '../../components/ui';
+import { Badge, Button, Empty, ErrorBox, PageHeader, Textarea, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { ProductQuestion } from '@shared/types';
 
 type Q = ProductQuestion & { productName?: string; productSlug?: string };
@@ -27,7 +28,7 @@ export default function VendorQuestions() {
     <div>
       <PageHeader title="Customer questions" subtitle="Questions shoppers asked on your product pages. Unanswered questions are listed first." />
       <ErrorBox message={error} onRetry={reload} />
-      {loading ? <Spinner /> : !data?.length ? <Empty title="No questions yet" /> : (
+      {loading ? <Skeleton as="rows" /> : !data?.length ? <Empty title="No questions yet" /> : (
         <div className="space-y-3">{data.map((q) => (
           <div key={q.id} className="card p-4 text-sm">
             <div className="flex flex-wrap items-center justify-between gap-2">

@@ -2,7 +2,9 @@ import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from './lib/auth';
 import { DashboardLayout, PublicLayout, dashboardsFor } from './components/layout';
-import { Empty, ErrorBox, Spinner } from './components/ui';
+import { Empty, ErrorBox } from './components/ui';
+import { FrameSkeleton, PageSkeleton } from './components/skeleton';
+import { DoorLayout, WaitingForApproval } from './pages/auth/Door';
 import type { Permission } from '@shared/roles';
 
 // Keep the storefront shell eager, but load each workflow only when its route is visited.
@@ -129,7 +131,7 @@ const Reports = lazy(() => import('./pages/shared/Reports'));
 function RequireAuth({ children, perm }: { children: ReactNode; perm?: Permission | Permission[] }) {
   const { user, ready, can } = useAuth();
   const loc = useLocation();
-  if (!ready) return <Spinner />;
+  if (!ready) return <PageSkeleton />;
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   const perms = perm ? (Array.isArray(perm) ? perm : [perm]) : [];
   if (perms.length && !perms.some(can)) return <Empty title="You don't have access to this page">Ask an administrator to grant the required role.</Empty>;
@@ -139,7 +141,7 @@ function RequireAuth({ children, perm }: { children: ReactNode; perm?: Permissio
 /** Seller pages open only for approved (or suspended, read-mostly) sellers. The API checks the same on every request. */
 function SellerGate() {
   const { account, accountReady, reloadAccount } = useAuth();
-  if (!accountReady) return <Spinner />;
+  if (!accountReady) return <FrameSkeleton />;
   if (!account) return <div className="mx-auto max-w-lg p-8"><ErrorBox message="Your account details could not be loaded." onRetry={reloadAccount} /></div>;
   return account.seller.open ? <DashboardLayout board="vendor" /> : <Navigate to="/account/sell" replace />;
 }
@@ -147,7 +149,7 @@ function SellerGate() {
 /** Post-login landing: staff open their workspace, everyone else the dashboard they used last. */
 function HomeDashboard() {
   const { user, ready, can, account, accountReady } = useAuth();
-  if (!ready || !accountReady) return <Spinner />;
+  if (!ready || !accountReady) return <PageSkeleton />;
   if (!user) return <Navigate to="/login" replace />;
   const boards = dashboardsFor(user, can, account);
   const find = (id: string) => boards.find((b) => b.id === id);
@@ -159,9 +161,32 @@ function HomeDashboard() {
 
 const dash = (board: string, perm?: Permission | Permission[]) => <RequireAuth perm={perm}><DashboardLayout board={board} /></RequireAuth>;
 
-export default function App() {
+/** Everything a person can open before an admin has let them in. The API refuses the rest on its own. */
+function DoorRoutes({ waiting }: { waiting: boolean }) {
+  const loc = useLocation();
   return (
-    <Suspense fallback={<div className="grid min-h-[60vh] place-items-center"><Spinner /></div>}>
+    <Routes>
+      <Route element={<DoorLayout />}>
+        <Route path="reset-password" element={<ResetPassword />} />
+        <Route path="verify-email" element={<VerifyEmail />} />
+        <Route path="terms" element={<Policy kind="terms" />} />
+        <Route path="privacy" element={<Policy kind="privacy" />} />
+        {!waiting && <Route path="login" element={<Login />} />}
+        {!waiting && <Route path="register" element={<Register />} />}
+        {!waiting && <Route path="forgot-password" element={<ForgotPassword />} />}
+        <Route path="*" element={waiting ? <WaitingForApproval /> : <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />} />
+      </Route>
+    </Routes>
+  );
+}
+
+export default function App() {
+  const { user, ready, config } = useAuth();
+  if (!ready) return <FrameSkeleton />;
+  const waiting = Boolean(user && user.status !== 'ACTIVE');
+  if (waiting || (!user && config?.membersOnly)) return <DoorRoutes waiting={waiting} />;
+  return (
+    <Suspense fallback={<FrameSkeleton />}>
     <Routes>
       <Route element={<PublicLayout />}>
         <Route index element={<Home />} />

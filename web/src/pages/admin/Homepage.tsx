@@ -5,7 +5,8 @@ import { ArrowDown, ArrowUp, ChevronDown, Eye, ImagePlus, LayoutList, Megaphone,
 import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { dateTime, fromLocalInput, toLocalInput } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Notice, NumberInput, PageHeader, Select, Spinner, Stat, StatusBadge, Textarea, cx, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Notice, NumberInput, PageHeader, Select, Stat, StatusBadge, Textarea, cx, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { HeroBannerView, HomeSections } from '../../components/homeSections';
 import { PreviewContext, PreviewFrame } from '../../components/promo';
 import { ColorInput, DesignEditor, ImagePick, LinkInput, OptionSelect, PREVIEW_KEY, PreviewDialog, PromoPreview, RecordPicker, type PreviewPayload } from '../../components/promoForms';
@@ -23,7 +24,7 @@ export function HomepageOverview() {
   const banners = useApi<BannerRow[]>('/admin/home-banners');
   const layout = useApi<LayoutData>('/admin/home-layout');
   const ads = useApi<(PromotionView & { hidden: string[] })[]>('/admin/promotions');
-  if (banners.loading || layout.loading || ads.loading) return <Spinner />;
+  if (banners.loading || layout.loading || ads.loading) return <Skeleton as="statsPage" />;
   const error = banners.error ?? layout.error ?? ads.error;
   if (error) return <ErrorBox message={error} />;
   const live = layout.data!.published.sections;
@@ -99,7 +100,7 @@ export function BannerManagement() {
     <div>
       <PageHeader title="Banner Management" subtitle="The homepage slideshow opens with Shop, then Post a requirement. Banners you add here follow in this order, five seconds each." actions={<Button onClick={() => { act.setError(null); setEdit({ value: emptyBanner }); }}><Plus className="h-4 w-4" />New banner</Button>} />
       <ErrorBox message={act.error ?? list.error} />
-      {list.loading && !list.data ? <Spinner /> : !rows.length ? <Card><Empty title="No banners">The homepage shows its default headline until you add one.</Empty></Card> : (
+      {list.loading && !list.data ? <Skeleton as="rows" /> : !rows.length ? <Card><Empty title="No banners">The homepage shows its default headline until you add one.</Empty></Card> : (
         <ul className="space-y-3">{rows.map((b, i) => (
           <li key={b.id} className="card flex flex-wrap items-center gap-4 p-3">
             <div className="flex flex-col"><button aria-label={`Move ${b.title} up`} disabled={i === 0 || act.busy} onClick={() => move(i, -1)} className="rounded p-1 hover:bg-slate-100 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button><button aria-label={`Move ${b.title} down`} disabled={i === rows.length - 1 || act.busy} onClick={() => move(i, 1)} className="rounded p-1 hover:bg-slate-100 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button></div>
@@ -195,7 +196,7 @@ export function SectionBuilder() {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <Skeleton as="page" />;
   if (!data) return <ErrorBox message={error} onRetry={reload} />;
 
   const set = (id: string, p: Partial<HomeSection> | ((s: HomeSection) => Partial<HomeSection>)) => setSections((all) => all.map((s) => (s.id === id ? { ...s, ...(typeof p === 'function' ? p(s) : p) } : s)));
@@ -273,7 +274,7 @@ export function PreviewPage() {
   return (
     <PreviewContext.Provider value>
       <div onClickCapture={(e) => { if ((e.target as HTMLElement).closest('a')) e.preventDefault(); }}>
-        {payload.kind === 'home' ? (view ? <HomeSections view={view} /> : <Spinner />) : payload.kind === 'banner' ? <HeroBannerView b={payload.banner} /> : <div className="p-4"><PromoPreview p={payload.promo} placement={payload.placement} template={payload.template} /></div>}
+        {payload.kind === 'home' ? (view ? <HomeSections view={view} /> : <Skeleton as="home" />) : payload.kind === 'banner' ? <HeroBannerView b={payload.banner} /> : <div className="p-4"><PromoPreview p={payload.promo} placement={payload.placement} template={payload.template} /></div>}
       </div>
     </PreviewContext.Provider>
   );

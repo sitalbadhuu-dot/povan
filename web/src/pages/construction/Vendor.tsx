@@ -8,7 +8,8 @@ import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { date, dateTime, money } from '../../lib/format';
 import { DISTRICTS, PROVINCES } from '@shared/nepal';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, NumberInput, PageHeader, Pagination, Spinner, Tabs, useConfirm, useToast, cx } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, NumberInput, PageHeader, Pagination, Tabs, useConfirm, useToast, cx } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { ContactCard, Messages, QuoteFigures, QuoteForm, QuoteStatus, RequirementStatus, RequirementSummary, emptyQuote, place, quoteBody, type QuoteFormValue, type RequirementView } from './common';
 import {
   NEED_LABELS, SERVICE_GROUPS, SERVICE_GROUP_LABELS, VENDOR_FILTERS, type ConstructionAward, type ConstructionQuote, type ConstructionQuoteStatus, type ServiceGroup, type VendorFilter,
@@ -74,7 +75,7 @@ export function VendorConstruction() {
   useEffect(() => setPage(1), [filter, query]);
 
   if (prof.error) return <ErrorBox message={prof.error} onRetry={prof.reload} />;
-  if (prof.loading && !prof.data) return <Spinner />;
+  if (prof.loading && !prof.data) return <Skeleton as="form" />;
   const d = prof.data!;
   const status = d.profile?.verification;
   return (
@@ -102,7 +103,7 @@ export function VendorConstruction() {
               <Input value={q} onChange={(ev) => setQ(ev.target.value)} placeholder="Search by title, category or location" aria-label="Search requirements" />
               <Button><Search className="h-4 w-4" />Search</Button>
             </form>
-            {list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : list.loading && !list.data ? <Spinner /> : !list.data?.items.length ? (
+            {list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : list.loading && !list.data ? <Skeleton as="rows" /> : !list.data?.items.length ? (
               <Empty title="No requirements here yet">New requirements that match your services appear here, and you get a notification for each one.</Empty>
             ) : (
               <div className="grid gap-3">
@@ -154,7 +155,7 @@ export function VendorRequirementDetail() {
   const { confirm, dialog } = useConfirm();
 
   if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <Skeleton as="detail" />;
   if (!data) return null;
   const r = data.requirement;
   const mine = data.myQuote;

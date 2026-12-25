@@ -4,7 +4,8 @@ import { Clock, MapPin } from 'lucide-react';
 import { qs } from '../../lib/api';
 import { useApi, useNow } from '../../lib/hooks';
 import { countdown, label, money } from '../../lib/format';
-import { Badge, Card, Empty, ErrorBox, Input, PageHeader, Pagination, Spinner, StatusBadge, Tabs } from '../../components/ui';
+import { Badge, Card, Empty, ErrorBox, Input, PageHeader, Pagination, StatusBadge, Tabs } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Paginated } from '@shared/types';
 
 export interface Opp { id: string; reference: string; title: string; categoryName?: string; quantity: number; unit: string; estimatedBudget: number | null; deliveryLocation: string; bidDeadline: string; method: string; status: string; eligible: boolean; ineligibleReason?: string; invitation: { status: string } | null; myBidStatus: string | null; sample?: boolean }
@@ -21,7 +22,7 @@ export default function Opportunities() {
       <Tabs value={tab} onChange={(t) => { setTab(t); setPage(1); }} tabs={[{ id: 'all', label: 'All eligible' }, { id: 'invited', label: 'My invitations' }]} />
       <Input placeholder="Search by title or reference" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} className="mb-4 max-w-sm" aria-label="Search opportunities" />
       <ErrorBox message={error} onRetry={reload} />
-      {loading ? <Spinner /> : !data?.items.length ? <Card><Empty title="No opportunities right now">You'll be notified when a requirement matches your categories and service areas.</Empty></Card> : (
+      {loading ? <Skeleton as="cards" /> : !data?.items.length ? <Card><Empty title="No opportunities right now">You'll be notified when a requirement matches your categories and service areas.</Empty></Card> : (
         <>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {data.items.map((o) => (
