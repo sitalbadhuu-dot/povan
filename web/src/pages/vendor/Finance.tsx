@@ -4,7 +4,8 @@ import { Download } from 'lucide-react';
 import { api, download, qs } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { date, label, money } from '../../lib/format';
-import { Button, Card, Empty, ErrorBox, Field, Input, Notice, PageHeader, Pagination, Select, Spinner, Stat, StatusBadge, Tabs, useToast } from '../../components/ui';
+import { Button, Card, Empty, ErrorBox, Field, Input, Notice, PageHeader, Pagination, Select, Stat, StatusBadge, Tabs, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Paginated } from '@shared/types';
 import type { SettlementTotals } from '@shared/finance';
 
@@ -27,7 +28,7 @@ export default function VendorFinance() {
   const [acct, setAcct] = useState({ method: 'BANK_TRANSFER', account: '' });
   const act = useAction();
   const toast = useToast();
-  if (loading) return <Spinner />;
+  if (loading) return <Skeleton as="statsPage" />;
   if (error || !data) return <ErrorBox message={error ?? 'Could not load'} onRetry={reload} />;
   return (
     <div>
@@ -66,7 +67,7 @@ export default function VendorFinance() {
       </Card>}
       {tab === 'orders' && <Card actions={<span className="space-x-1">{['csv', 'xlsx'].map((f) => <Button key={f} size="sm" variant="secondary" onClick={() => download(`/vendor/finance/orders?format=${f}`, `my-commission.${f}`)}><Download className="h-3.5 w-3.5" />{f.toUpperCase()}</Button>)}</span>}>
         <ErrorBox message={orders.error} onRetry={orders.reload} />
-        {orders.loading ? <Spinner /> : !orders.data?.items.length ? <Empty title="No orders yet" /> : (
+        {orders.loading ? <Skeleton as="table" /> : !orders.data?.items.length ? <Empty title="No orders yet" /> : (
           <div className="overflow-x-auto"><table className="table-base"><thead><tr><th>Order</th><th>Status</th><th className="text-right">Sales</th><th>Rate</th><th className="text-right">Commission</th><th className="text-right">Your earning</th></tr></thead>
             <tbody>{orders.data.items.map((o) => <tr key={o.id}><td className="font-semibold">{o.orderNumber}<p className="text-xs font-normal text-slate-500">{date(o.createdAt)} · {label(o.paymentMethod)}</p></td><td><StatusBadge status={o.status} /></td><td className="text-right">{money(o.sales)}</td><td className="text-xs">{o.rate}</td><td className="text-right">{money(o.commission)}</td><td className="text-right">{o.earning != null ? money(o.earning) : '—'}</td></tr>)}</tbody></table>
             <Pagination page={orders.data.page} pageSize={orders.data.pageSize} total={orders.data.total} onPage={setPage} /></div>

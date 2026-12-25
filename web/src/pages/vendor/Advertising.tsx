@@ -5,7 +5,8 @@ import { Eye, Megaphone, MousePointerClick, Plus } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { date, money } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Notice, PageHeader, Spinner, Stat, StatusBadge, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Notice, PageHeader, Stat, StatusBadge, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { emptyPromo, ImagePick, PromoForm, toPayload, type PromoDraft } from '../../components/promoForms';
 import { ctr, PLACEMENT_INFO, PROMO_TYPE_LABELS, type PlacementConfig, type PromoSettings, type PromotionView } from '@shared/promotions';
 
@@ -18,7 +19,7 @@ export default function VendorAdvertising() {
   const act = useAction();
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <Skeleton as="page" />;
   if (!data) return <div><PageHeader title="Advertising" /><ErrorBox message={error} onRetry={reload} /><p className="mt-3 text-sm text-slate-600">See your verification status in <Link to="/vendor/profile" className="font-semibold text-brand-700">Business profile</Link>.</p></div>;
   const { settings, vendor } = data;
   const run = async (fn: () => Promise<unknown>, done: string) => { const ok = await act.run(async () => { await fn(); return true; }); if (ok) toast(done); reload(); return ok; };

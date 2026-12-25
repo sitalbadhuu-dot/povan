@@ -53,6 +53,8 @@
 
 @layer base {
   *, ::before, ::after, ::backdrop, ::file-selector-button { border-color: var(--line); }
+  /* Short and long pages keep the same width, so the header does not move when the scrollbar comes and goes. */
+  html:not(:has(.door)) { scrollbar-gutter: stable; }
   html { -webkit-font-smoothing: antialiased; scroll-padding-top: calc(var(--bar) + 16px); }
   /* The search box is inside the sticky header: with the padding on, each key press would scroll the page up to reveal it. */
   html:has(.site-top :focus) { scroll-padding-top: 0; }
@@ -128,6 +130,18 @@
   @keyframes fade-in { from { opacity: 0; } }
   @keyframes wait-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--sup-600) 40%, transparent); } to { box-shadow: 0 0 0 12px transparent; } }
 
+  /* Skeletons. They stay invisible for a moment, so a page that loads quickly does not flicker through them. */
+  .skeleton { animation: skeleton-in .25s ease-out .12s both; }
+  .bone { border-radius: 8px; background: linear-gradient(90deg, var(--color-slate-100) 35%, var(--color-slate-50) 50%, var(--color-slate-100) 65%) 0 0 / 300% 100%; animation: bone 1.6s linear var(--shine, 0s) infinite; }
+  .bone-dark { background-image: linear-gradient(90deg, color-mix(in srgb, currentColor 12%, transparent) 35%, color-mix(in srgb, currentColor 20%, transparent) 50%, color-mix(in srgb, currentColor 12%, transparent) 65%); }
+  .boot-bar { height: var(--bar); background: var(--top, var(--main)); box-shadow: 0 1px 0 var(--top-line, transparent); }
+  /* Along the header while a list on screen changes to another filter or page. */
+  .swap-line { position: absolute; inset: auto 0 0; height: 3px; overflow: hidden; animation: skeleton-in .2s .2s both; }
+  .swap-line::after { content: ""; display: block; width: 35%; height: 100%; border-radius: 3px; background: var(--act); animation: swap 1.1s ease-in-out infinite; }
+  @keyframes skeleton-in { from { opacity: 0; } }
+  @keyframes bone { from { background-position: 100% 0; } to { background-position: 0 0; } }
+  @keyframes swap { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+
   /* Homepage slideshow: a photo, a shade in the theme colour, then the text. */
   .hero { position: relative; display: grid; overflow: hidden; background: var(--deep); color: #fff; }
   .hero-photo { position: relative; display: grid; height: 100%; --hero-ink: #fff; --hero-soft: #eef3f7; }
@@ -184,4 +198,4 @@
 /* On phones a wide table scrolls inside its box instead of widening the page. */
 @layer base { .grid > * { min-width: 0; } }
 @media (max-width: 767px) { :has(> .table-base) { overflow-x: auto; } }
-@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; } .tray-in, .drawer-in, .fade-in, .wait-ring { animation: none; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; } .tray-in, .drawer-in, .fade-in, .wait-ring, .bone { animation: none; } }

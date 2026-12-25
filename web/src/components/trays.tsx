@@ -157,7 +157,7 @@ export function SearchBox({ className, categories }: { className?: string; categ
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(-1);
   useEffect(() => { const t = setTimeout(() => setDebounced(q.trim()), 200); return () => clearTimeout(t); }, [q]);
-  const { data, loading } = useApi<Suggest>(debounced.length >= 2 ? `/search/suggest?q=${encodeURIComponent(debounced)}` : null);
+  const { data, refreshing } = useApi<Suggest>(debounced.length >= 2 ? `/search/suggest?q=${encodeURIComponent(debounced)}` : null);
   const go = (to: string) => { setOpen(false); setQ(''); setAt(-1); input.current?.blur(); nav(to); };
   const typed = q.trim();
   const ready = typed.length >= 2 && debounced.length >= 2 && Boolean(data);
@@ -173,7 +173,7 @@ export function SearchBox({ className, categories }: { className?: string; categ
     groups.push({ title: 'Brands', options: data!.brands.map((b) => ({ key: b.id, to: `/shop?brand=${b.id}`, node: <>{icon(Tag)}{name(b.name)}</> })) });
   }
   const shown = groups.filter((g) => g.options.length);
-  const none = ready && !loading && !shown.length;
+  const none = ready && !refreshing && !shown.length;
   const options = shown.flatMap((g) => g.options);
   const visible = open && (shown.length > 0 || none);
   const optionId = (i: number) => `${listId}-${i}`;

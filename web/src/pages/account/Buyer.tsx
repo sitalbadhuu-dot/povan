@@ -9,7 +9,8 @@ import { date, dateTime, label, money } from '../../lib/format';
 import { ProductCard } from '../../components/product';
 import { OfferList } from '../../components/bulk';
 import { sellLabel } from '../../components/layout';
-import { Badge, Button, Card, cx, Empty, ErrorBox, Field, Notice, NumberInput, PageHeader, Pagination, Select, Spinner, Stat, StatusBadge, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, cx, Empty, ErrorBox, Field, Notice, NumberInput, PageHeader, Pagination, Select, Stat, StatusBadge, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { APPLICATION_LABELS, type ApplicationStatus, type BuyerRecSection, type UserPreferences } from '@shared/accounts';
 import { PROVINCES, districtsOf } from '@shared/nepal';
 import type { Category, Order, Paginated, Product } from '@shared/types';
@@ -34,7 +35,7 @@ export function BuyerOverview() {
       </>} />
       <VerifyBanner />
       <ErrorBox message={error} onRetry={reload} />
-      {loading && !data ? <Spinner /> : s && <>
+      {loading && !data ? <Skeleton as="stats" /> : s && <>
         <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
           <Stat label="Total orders" value={s.totalOrders} icon={<ShoppingBag className="h-5 w-5" />} />
           <Stat label="Pending orders" value={s.pendingOrders} icon={<Truck className="h-5 w-5" />} hint={<Link to="/account/tracking" className="text-brand-700">Track</Link>} />
@@ -58,7 +59,7 @@ export function BuyerOverview() {
 interface Recs { enabled: boolean; personal: boolean; sections: BuyerRecSection[] }
 function Recommendations({ limit, only, max }: { limit: number; only: string[]; max?: number }) {
   const { data, loading, error, reload } = useApi<Recs>(`/me/recommendations/buyer?limit=${limit}`);
-  if (loading && !data) return <Spinner label="Finding recommendations…" />;
+  if (loading && !data) return <Skeleton as="products" n={4} className="md:grid-cols-3 xl:grid-cols-4" />;
   if (error) return <ErrorBox message={error} onRetry={reload} />;
   if (!data?.enabled) return <Empty title="Recommendations are switched off">You can still browse the shop and bulk deals.</Empty>;
   const sections = data.sections.filter((s) => only.includes(s.key)).slice(0, max);
@@ -103,7 +104,7 @@ export function RecentlyViewed() {
     <div>
       <PageHeader title="Recently viewed" subtitle="Saved with your account. Sellers and other users cannot see it." actions={<>{personalize}{Boolean(data?.length) && <Button variant="secondary" busy={act.busy} onClick={clear}>Clear</Button>}</>} />
       <ErrorBox message={error ?? act.error} onRetry={reload} />
-      {loading && !data ? <Spinner /> : !data?.length ? <Empty title="Nothing viewed yet"><Link to="/shop" className="text-brand-700">Browse products</Link></Empty>
+      {loading && !data ? <Skeleton as="products" n={8} className="md:grid-cols-3 xl:grid-cols-4" /> : !data?.length ? <Empty title="Nothing viewed yet"><Link to="/shop" className="text-brand-700">Browse products</Link></Empty>
         : <div className="grid grid-cols-2 gap-x-[22px] gap-y-[34px] md:grid-cols-3 xl:grid-cols-4">{data.map((p) => <ProductCard key={p.id} p={p} />)}</div>}
       {dialog}
     </div>
@@ -119,7 +120,7 @@ export function TrackOrders() {
     <div>
       <PageHeader title="Track orders" subtitle="Orders that are not delivered yet. Sellers enter the courier details." />
       <ErrorBox message={error} onRetry={reload} />
-      {loading && !data ? <Spinner /> : !data?.items.length ? <Empty title="No orders on the way"><Link to="/account/orders" className="text-brand-700">See all orders</Link></Empty> : (
+      {loading && !data ? <Skeleton as="rows" /> : !data?.items.length ? <Empty title="No orders on the way"><Link to="/account/orders" className="text-brand-700">See all orders</Link></Empty> : (
         <div className="space-y-4">{data.items.map((o) => {
           const at = STEPS.indexOf(o.status);
           const ship = o.shipment;
@@ -152,7 +153,7 @@ export function MyQuotations() {
     <div>
       <PageHeader title="My quotations" subtitle="Construction quotations you received. Quotations for purchase requirements are on each requirement." actions={<Link to="/procurement/requirements"><Button variant="secondary">Purchase requirements</Button></Link>} />
       <ErrorBox message={error} onRetry={reload} />
-      {loading && !data ? <Spinner /> : !data?.length ? <Empty title="No quotations yet"><Link to="/construction/post" className="text-brand-700">Post a construction requirement</Link></Empty> : (
+      {loading && !data ? <Skeleton as="tableCard" /> : !data?.length ? <Empty title="No quotations yet"><Link to="/construction/post" className="text-brand-700">Post a construction requirement</Link></Empty> : (
         <Card><div className="overflow-x-auto"><table className="table-base min-w-[640px]"><thead><tr><th>Requirement</th><th>Vendor</th><th className="text-right">Total</th><th>Completion</th><th>Valid until</th><th>Status</th></tr></thead>
           <tbody>{data.map((x) => <tr key={x.id}><td><Link to={`/account/construction/${x.requirementId}`} className="font-semibold text-navy-900 hover:text-brand-700">{x.ref}</Link><p className="text-xs text-slate-500">{x.title}</p></td><td>{x.vendorName}</td><td className="text-right font-semibold">{money(x.total)}</td><td>{x.completionTime}</td><td>{date(x.validUntil)}</td><td><StatusBadge status={x.status} /></td></tr>)}</tbody></table></div></Card>
       )}
@@ -167,7 +168,7 @@ export function Messages({ side }: { side: 'buyer' | 'seller' }) {
     <div>
       <PageHeader title="Messages" subtitle="Product questions, bulk bids, construction messages and support in one list. Open a conversation to reply." />
       <ErrorBox message={error} onRetry={reload} />
-      {loading && !data ? <Spinner /> : !data?.length ? <Empty title="No messages yet" icon={<MessageSquare className="h-6 w-6" />} /> : (
+      {loading && !data ? <Skeleton as="listCard" /> : !data?.length ? <Empty title="No messages yet" icon={<MessageSquare className="h-6 w-6" />} /> : (
         <div className="card divide-y">{data.map((t) => (
           <Link key={t.kind + t.id} to={t.link} className="flex items-start justify-between gap-3 p-4 text-sm hover:bg-slate-50">
             <span className="min-w-0"><span className="flex flex-wrap items-center gap-2"><Badge color="gray">{t.kind}</Badge>{t.waiting && <Badge color="amber">Needs a reply</Badge>}</span><span className="mt-1 block font-semibold text-navy-900">{t.title}</span><span className="block truncate text-slate-600">{t.preview}</span></span>
@@ -186,8 +187,8 @@ export function Returns() {
     <div className="space-y-6">
       <PageHeader title="Returns & refunds" subtitle="To return something, open the delivered order and choose Request return." actions={<Link to="/account/orders"><Button variant="secondary">My orders</Button></Link>} />
       <ErrorBox message={refunds.error ?? orders.error} onRetry={() => { refunds.reload(); orders.reload(); }} />
-      <Card title="Returns">{orders.loading && !orders.data ? <Spinner /> : !orders.data?.items.length ? <Empty title="No returns" /> : <ul className="divide-y text-sm">{orders.data.items.map((o) => <li key={o.id}><Link to={`/account/orders/${o.id}`} className="flex flex-wrap justify-between gap-2 py-2 hover:text-brand-700"><span><b>{o.orderNumber}</b> · {date(o.createdAt)}</span><span className="flex items-center gap-2">{money(o.total)}<StatusBadge status={o.status} /></span></Link></li>)}</ul>}</Card>
-      <Card title="Refunds">{refunds.loading && !refunds.data ? <Spinner /> : !refunds.data?.length ? <Empty title="No refunds" /> : <div className="overflow-x-auto"><table className="table-base min-w-[560px]"><thead><tr><th>Order</th><th>Date</th><th>Reason</th><th className="text-right">Amount</th><th>Status</th></tr></thead><tbody>{refunds.data.map((r) => <tr key={r.id}><td><Link to={`/account/orders/${r.orderId}`} className="font-semibold hover:text-brand-700">{r.orderNumber ?? 'Order'}</Link></td><td>{date(r.createdAt)}</td><td>{r.reason}</td><td className="text-right">{money(r.amount)}</td><td><StatusBadge status={r.status} />{r.reference && <p className="text-xs text-slate-500">Ref {r.reference}</p>}</td></tr>)}</tbody></table></div>}</Card>
+      <Card title="Returns">{orders.loading && !orders.data ? <Skeleton as="lines" n={3} /> : !orders.data?.items.length ? <Empty title="No returns" /> : <ul className="divide-y text-sm">{orders.data.items.map((o) => <li key={o.id}><Link to={`/account/orders/${o.id}`} className="flex flex-wrap justify-between gap-2 py-2 hover:text-brand-700"><span><b>{o.orderNumber}</b> · {date(o.createdAt)}</span><span className="flex items-center gap-2">{money(o.total)}<StatusBadge status={o.status} /></span></Link></li>)}</ul>}</Card>
+      <Card title="Refunds">{refunds.loading && !refunds.data ? <Skeleton as="table" n={3} /> : !refunds.data?.length ? <Empty title="No refunds" /> : <div className="overflow-x-auto"><table className="table-base min-w-[560px]"><thead><tr><th>Order</th><th>Date</th><th>Reason</th><th className="text-right">Amount</th><th>Status</th></tr></thead><tbody>{refunds.data.map((r) => <tr key={r.id}><td><Link to={`/account/orders/${r.orderId}`} className="font-semibold hover:text-brand-700">{r.orderNumber ?? 'Order'}</Link></td><td>{date(r.createdAt)}</td><td>{r.reason}</td><td className="text-right">{money(r.amount)}</td><td><StatusBadge status={r.status} />{r.reference && <p className="text-xs text-slate-500">Ref {r.reference}</p>}</td></tr>)}</tbody></table></div>}</Card>
     </div>
   );
 }
@@ -200,7 +201,7 @@ export function MyInvoices() {
     <div>
       <PageHeader title="Invoices & payments" subtitle="Invoices for your shopping orders. Payment status is on each order." />
       <ErrorBox message={error ?? act.error} onRetry={reload} />
-      {loading && !data ? <Spinner /> : !data?.length ? <Empty title="No invoices yet">You can create an invoice from any of <Link to="/account/orders" className="text-brand-700">your orders</Link>.</Empty> : (
+      {loading && !data ? <Skeleton as="tableCard" /> : !data?.length ? <Empty title="No invoices yet">You can create an invoice from any of <Link to="/account/orders" className="text-brand-700">your orders</Link>.</Empty> : (
         <Card><div className="overflow-x-auto"><table className="table-base min-w-[560px]"><thead><tr><th>Number</th><th>Type</th><th>Date</th><th>Orders</th><th className="text-right">Total</th><th /></tr></thead><tbody>{data.map((i) => <tr key={i.id}><td className="font-semibold">{i.invoiceNumber}</td><td>{i.title}</td><td>{date(i.issuedAt)}</td><td className="text-xs">{i.orders.join(', ')}</td><td className="text-right">{money(i.total)}</td><td><Button size="sm" variant="secondary" onClick={() => act.run(() => download(`/orders/${i.orderId}/customer-invoice.pdf`, `${i.invoiceNumber}.pdf`))}><Download className="h-3.5 w-3.5" />PDF</Button></td></tr>)}</tbody></table></div></Card>
       )}
     </div>
@@ -219,7 +220,7 @@ export function Personalization() {
   const { confirm, dialog } = useConfirm();
   useEffect(() => { if (data) setF(data); }, [data]);
   if (error) return <ErrorBox message={error} onRetry={reload} />;
-  if ((loading && !data) || !f) return <Spinner />;
+  if ((loading && !data) || !f) return <Skeleton as="formPage" />;
   const tops = (cats.data ?? []).filter((c) => !c.parentId && c.active !== false);
   const toggle = (k: ListKey, id: string) => {
     const other: ListKey = k === 'favouriteCategoryIds' ? 'hiddenCategoryIds' : 'favouriteCategoryIds';
@@ -276,7 +277,7 @@ const HELP: Record<ApplicationStatus, string> = {
 };
 export function BecomeSeller() {
   const { account, accountReady, reloadAccount } = useAuth();
-  if (!accountReady) return <Spinner />;
+  if (!accountReady) return <Skeleton as="page" />;
   if (!account) return <ErrorBox message="Your account details could not be loaded." onRetry={reloadAccount} />;
   const { status, reason } = account.application;
   const at = status === 'ADDITIONAL_DOCUMENTS_REQUIRED' || status === 'REJECTED' ? 2 : PATH.indexOf(status);

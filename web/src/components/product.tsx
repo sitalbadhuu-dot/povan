@@ -14,7 +14,7 @@ const tintFor = (key: string) => TINT[key] ?? TINTS[key.split('').reduce((s, c) 
 
 /** The main photo, or the category picture for a product without photos. */
 export function ProductImage({ product, className, large }: { product: Pick<Product, 'id' | 'images' | 'categoryId' | 'name' | 'manufacturer'>; className?: string; large?: boolean }) {
-  if (product.images?.[0]) return <img src={product.images[0]} alt={product.name} className={cx('object-cover', className)} loading="lazy" />;
+  if (product.images?.[0]) return <img src={product.images[0]} alt={product.name} className={cx('bg-slate-100 object-cover', className)} loading="lazy" />;
   const Icon = categoryIcon(product.categoryId);
   return (
     <div className={cx('relative flex flex-col items-center justify-center', tintFor(product.categoryId), className)} role="img" aria-label={product.name}>

@@ -2,7 +2,8 @@ import { useParams } from 'react-router-dom';
 import { BadgeCheck, MapPin } from 'lucide-react';
 import { useApi } from '../../lib/hooks';
 import { ProductCard, Stars } from '../../components/product';
-import { Badge, Empty, ErrorBox, Spinner } from '../../components/ui';
+import { Badge, Empty, ErrorBox } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Product } from '@shared/types';
 
 interface StoreData { vendor: { businessName: string; description?: string; serviceAreas: string[]; brands: string[]; rating: number; ratingCount: number; yearsInBusiness: number; completedContracts: number; sample?: boolean }; products: Product[] }
@@ -10,7 +11,7 @@ interface StoreData { vendor: { businessName: string; description?: string; serv
 export default function StorePage() {
   const { slug } = useParams();
   const { data, loading, error } = useApi<StoreData>(`/stores/${slug}`);
-  if (loading) return <Spinner />;
+  if (loading) return <Skeleton as="store" />;
   if (error || !data) return <div className="mx-auto max-w-3xl p-8"><ErrorBox message={error ?? 'Store not found'} /></div>;
   const v = data.vendor;
   return (

@@ -6,7 +6,8 @@ import { api, qs } from '../lib/api';
 import { useAction, useApi } from '../lib/hooks';
 import { useAuth } from '../lib/auth';
 import { date, dateTime, label, money } from '../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, NumberInput, Pagination, Spinner, Tabs, Textarea, useConfirm, useToast } from './ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, NumberInput, Pagination, Tabs, Textarea, useConfirm, useToast } from './ui';
+import { Skeleton } from './skeleton';
 import { dealLive, OPEN_OFFER, type BulkOffer, type BulkOfferStatus } from '@shared/bulk';
 import type { Paginated, Product } from '@shared/types';
 
@@ -76,7 +77,7 @@ export function OfferList({ side, negotiating }: { side: 'buyer' | 'seller'; neg
     <div>
       {!negotiating && <Tabs value={status} onChange={(s) => { setStatus(s); setPage(1); }} tabs={[{ id: 'OPEN', label: 'Open' }, { id: 'ACCEPTED', label: 'Accepted' }, { id: 'ORDERED', label: 'Ordered' }, { id: 'REJECTED', label: 'Rejected' }, { id: 'EXPIRED', label: 'Expired' }, { id: '', label: 'All' }]} />}
       <ErrorBox message={error ?? act.error} onRetry={reload} />
-      {loading && !data ? <Spinner /> : !data?.items.length ? (
+      {loading && !data ? <Skeleton as="rows" /> : !data?.items.length ? (
         <Empty title={negotiating ? 'No negotiations in progress' : 'No offers here'}>{side === 'buyer' ? <>Browse <Link to="/bulk-deals" className="font-semibold text-brand-700">bulk deals</Link> and make an offer.</> : negotiating ? 'Offers move here once you or the buyer makes a counter-offer.' : <>Offers arrive on your <Link to="/vendor/bulk-listings" className="font-semibold text-brand-700">bulk listings</Link>.</>}</Empty>
       ) : (
         <div className="space-y-4">

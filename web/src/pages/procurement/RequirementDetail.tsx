@@ -5,7 +5,8 @@ import { api, download } from '../../lib/api';
 import { useAction, useApi, useNow } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { countdown, date, dateTime, fromLocalInput, label, money, toLocalInput } from '../../lib/format';
-import { Badge, Button, Card, cx, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Select, Spinner, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, cx, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Select, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Approval, Bid, BidRevision, Clarification, Evaluation, EvaluationScore, Requirement, RequirementAmendment, RequirementInvitation, RequirementQuestion, ScoredBid } from '@shared/types';
 
 interface Detail { requirement: Requirement; invitations: (RequirementInvitation & { vendorName?: string })[]; questions: Omit<RequirementQuestion, 'vendorId'>[]; amendments: RequirementAmendment[]; approvals: Approval[]; bidCount: number }
@@ -48,7 +49,7 @@ export default function RequirementDetail() {
   const [reopen, setReopen] = useState<{ bidDeadline: string; bidOpeningAt: string; reason: string } | null>(null);
   const now = useNow(1000);
 
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <Skeleton as="detail" />;
   if (error || !data) return <ErrorBox message={error} onRetry={reload} />;
   const r = data.requirement;
   const manage = r.ownerUserId === user?.id || (r.organizationId === user?.organizationId && (user?.roles.includes('PROCUREMENT_OFFICER') || user?.roles.includes('ORGANIZATION_ADMIN')));
@@ -196,7 +197,7 @@ function BidsPanel({ requirement: r, manage, onChange }: { requirement: Requirem
   const [nego, setNego] = useState<{ deadline: string; note: string } | null>(null);
   const clar = useApi<Clarification[]>(opened && bids.data!.count > 0 ? `/requirements/${r.id}/clarifications` : null);
 
-  if (bids.loading) return <Spinner />;
+  if (bids.loading) return <Skeleton as="tableCard" />;
   if (bids.error) return <ErrorBox message={bids.error} />;
   const b = bids.data!;
   if (b.sealed) return (
@@ -215,7 +216,7 @@ function BidsPanel({ requirement: r, manage, onChange }: { requirement: Requirem
     </Card>
   );
   if (!b.count) return <Card><Empty title="No bids were received" /></Card>;
-  if (ev.loading || !ev.data) return ev.error ? <ErrorBox message={ev.error} /> : <Spinner />;
+  if (ev.loading || !ev.data) return ev.error ? <ErrorBox message={ev.error} /> : <Skeleton as="tableCard" />;
   const e = ev.data;
   const rows = [...e.rows].sort((a, z) => (a.result?.rank ?? 99) - (z.result?.rank ?? 99));
   const lowest = Math.min(...rows.filter((x) => x.bid.status !== 'DISQUALIFIED').map((x) => x.bid.pricing.total));

@@ -5,7 +5,8 @@ import { api, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { fromLocalInput, money, toLocalInput } from '../../lib/format';
-import { Button, Card, ErrorBox, Field, Input, KeyValue, Modal, Notice, NumberInput, PageHeader, Select, Spinner, Textarea, useToast } from '../../components/ui';
+import { Button, Card, ErrorBox, Field, Input, KeyValue, Modal, Notice, NumberInput, PageHeader, Select, Textarea, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { VerifyBanner } from '../account/Account';
 import { FeeNotice } from '../../components/fees';
 import type { Category, EvaluationWeights, Organization, Requirement } from '@shared/types';
@@ -68,7 +69,7 @@ export default function RequirementForm() {
     else window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  if (editing && existing.loading) return <Spinner />;
+  if (editing && existing.loading) return <Skeleton as="formPage" />;
   const vendorsForCat = (directory.data ?? []).filter((v) => !f.categoryId || v.categories.includes(f.categoryId) || (f.subcategoryId && v.categories.includes(f.subcategoryId)));
   const tops = (cats.data ?? []).filter((c) => !c.parentId);
   const subs = (cats.data ?? []).filter((c) => c.parentId && c.parentId === f.categoryId);

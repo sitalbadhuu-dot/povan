@@ -6,7 +6,8 @@ import { Eye, ImagePlus, Megaphone, Plus } from 'lucide-react';
 import { api, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { date, dateTime, fromLocalInput, toLocalInput } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Notice, NumberInput, PageHeader, Select, Spinner, StatusBadge, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Notice, NumberInput, PageHeader, Select, StatusBadge, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { CampaignPopup } from '../../components/campaignPopup';
 import { CAMPAIGN_IMAGE_MAX_BYTES, CAMPAIGN_IMAGE_TYPES, DURATION_PRESETS, MAX_DELAY, MAX_DURATION, MIN_DURATION, isSafeCampaignLink } from '@shared/campaigns';
 import type { Campaign, CampaignClickTarget, CampaignDevice, CampaignFrequency, CampaignStatus } from '@shared/types';
@@ -41,7 +42,7 @@ export function AdminCampaigns() {
       <PageHeader title="Advertisement & Campaign Manager" subtitle="Popup campaigns shown to visitors on the storefront. One popup at most per page load: the live campaign with the highest priority that fits the visitor's device and frequency." actions={<Link to="/admin/campaigns/new"><Button><Plus className="h-4 w-4" />New campaign</Button></Link>} />
       <ErrorBox message={act.error} />
       {live.length > 1 && <div className="mb-4"><Notice tone="amber">{live.length} campaigns are live. Visitors see the one with the highest priority first; use “Run only this” to keep a single campaign running.</Notice></div>}
-      {list.loading && !list.data ? <Spinner /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : !list.data?.length ? (
+      {list.loading && !list.data ? <Skeleton as="tableCard" /> : list.error ? <ErrorBox message={list.error} onRetry={list.reload} /> : !list.data?.length ? (
         <Card><Empty title="No campaigns yet" icon={<Megaphone className="h-6 w-6" />}>Create a campaign to show a promotional popup to visitors.</Empty></Card>
       ) : (
         <div className="card overflow-x-auto">
@@ -135,7 +136,7 @@ export function CampaignForm() {
     else window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  if (editing && existing.loading) return <Spinner />;
+  if (editing && existing.loading) return <Skeleton as="formPage" />;
   if (editing && existing.error) return <ErrorBox message={existing.error} />;
   const canPreview = Boolean(f.imageUrl && f.name.trim());
 

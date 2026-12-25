@@ -6,7 +6,8 @@ import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, dateTime } from '../../lib/format';
 import { CapabilityBadge } from '../../components/capabilities';
-import { Badge, Button, Card, Empty, ErrorBox, Input, Modal, Notice, PageHeader, Pagination, Select, Spinner, StatusBadge, Tabs, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Input, Modal, Notice, PageHeader, Pagination, Select, StatusBadge, Tabs, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { APPLICATION_LABELS, BUYER_FEATURES, BUYER_SECTIONS, MODULE_INFO, MODULES, SELLER_FEATURES, SELLER_SECTIONS, type AccountControl, type ApplicationStatus, type CapabilityView, type DashboardFeature, type ModuleKey } from '@shared/accounts';
 import { SERVICE_GROUP_LABELS, type ServiceGroup } from '@shared/constructionMarket';
 import { ROLE_LABELS, type Role } from '@shared/roles';
@@ -40,7 +41,7 @@ function Accounts() {
         <Select value={f.filter} onChange={(e) => { setF({ ...f, filter: e.target.value }); setPage(1); }} aria-label="Filter accounts" className="max-w-[220px]"><option value="">All accounts</option><option value="BUYERS">Buyers only</option><option value="SELLERS">Approved sellers</option><option value="SUSPENDED">Anything suspended</option><option value="STAFF">Platform staff</option></Select>
       </div>
       <ErrorBox message={error} onRetry={reload} />
-      {loading && !data ? <Spinner /> : !data?.items.length ? <Empty title="No accounts found" /> : (
+      {loading && !data ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="No accounts found" /> : (
         <div className="overflow-x-auto"><table className="table-base min-w-[760px]"><thead><tr><th>Account</th><th>Roles</th><th>Active capabilities</th><th>Seller application</th><th>Status</th><th /></tr></thead>
           <tbody>{data.items.map((u) => <tr key={u.id}>
             <td><b className="text-navy-900">{u.name}</b><p className="text-xs text-slate-500">{u.email}{u.businessName ? ` · ${u.businessName}` : ''}</p></td>
@@ -82,7 +83,7 @@ function AccountModal({ id, onClose }: { id: string; onClose: () => void }) {
     <>
       <Modal open onClose={onClose} title={d?.user.name ?? 'Account'} wide>
         <ErrorBox message={error ?? act.error} onRetry={reload} />
-        {loading && !d ? <Spinner /> : d && <div className="space-y-5 text-sm">
+        {loading && !d ? <Skeleton as="lines" n={8} /> : d && <div className="space-y-5 text-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><p>{d.user.email}{d.user.phone ? ` · ${d.user.phone}` : ''}</p><p className="text-xs text-slate-500">{d.user.roles.map((r) => ROLE_LABELS[r]).join(', ')} · joined {date(d.user.createdAt)}{d.vendor ? ` · ${d.vendor.businessName}${d.staff ? ' (staff)' : ''}` : ''}</p></div>
             <span className="flex items-center gap-2"><StatusBadge status={d.user.status} />{id !== me?.id && (d.user.status === 'PENDING' || d.user.status === 'REJECTED' ? <Link to={`/admin/users?status=${d.user.status}`} className="text-xs font-semibold text-brand-700">Review sign-up</Link> : <Button size="sm" variant={d.user.status === 'SUSPENDED' ? 'primary' : 'danger'} onClick={account}>{d.user.status === 'SUSPENDED' ? 'Reactivate account' : 'Suspend account'}</Button>)}<Link to="/admin/users" className="text-xs font-semibold text-brand-700">Change roles</Link></span>
@@ -114,7 +115,7 @@ function Applications() {
   const act = useAction();
   const toast = useToast();
   const { confirm, dialog } = useConfirm();
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <Skeleton as="form" />;
   const sellers = (data?.sellers ?? []).filter((s) => all || ['SUBMITTED', 'UNDER_REVIEW', 'ADDITIONAL_DOCUMENTS_REQUIRED'].includes(s.status));
   const builds = (data?.construction ?? []).filter((s) => all || s.verification === 'PENDING');
   const decide = async (name: string, next: string, send: (reason?: string) => Promise<unknown>) => {
@@ -153,7 +154,7 @@ function Control({ tab }: { tab: 'modules' | 'dashboards' | 'recommendations' })
   const act = useAction();
   const toast = useToast();
   useEffect(() => { if (data) setC(data.control); }, [data]);
-  if (!data || !c) return error ? <ErrorBox message={error} onRetry={reload} /> : <Spinner />;
+  if (!data || !c) return error ? <ErrorBox message={error} onRetry={reload} /> : <Skeleton as="form" />;
   const locked = !can('feature:manage');
   const flip = (list: string[], key: string) => (list.includes(key) ? list.filter((x) => x !== key) : [...list, key]);
   const check = (on: boolean, text: string, change: () => void, always = false) => <label key={text} className="flex items-center gap-2 py-1 text-sm"><input type="checkbox" checked={on} disabled={locked || always} onChange={change} />{text}{always && <span className="text-xs text-slate-500">(always on)</span>}</label>;

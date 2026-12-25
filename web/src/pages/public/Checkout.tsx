@@ -5,7 +5,8 @@ import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { money, newKey } from '../../lib/format';
-import { Button, Card, ErrorBox, Field, Input, Notice, PageHeader, Spinner } from '../../components/ui';
+import { Button, Card, ErrorBox, Field, Input, Notice, PageHeader } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { AddressForm } from '../account/Account';
 import { Summary, type CartView } from './Cart';
 import { formatAddress } from '@shared/nepal';
@@ -49,7 +50,7 @@ export default function Checkout() {
       <Button className="mt-6" onClick={() => nav('/account/orders')}>View my orders</Button>
     </div>
   );
-  if (loading && !cart) return <Spinner />;
+  if (loading && !cart) return <div className="wrap py-8"><Skeleton as="detail" /></div>;
   if (!cart?.items.length) return <div className="mx-auto max-w-2xl p-8"><Notice>Your cart is empty. <Link to="/shop" className="underline">Continue shopping</Link></Notice></div>;
   const methods = Object.entries(config?.paymentMethods ?? {}) as [PaymentMethodCode, { enabled: boolean; configured: boolean; label: string }][];
   const online = payment === 'ESEWA' || payment === 'KHALTI';

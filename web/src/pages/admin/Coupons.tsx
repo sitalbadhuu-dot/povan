@@ -3,7 +3,8 @@ import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { dateTime, fromLocalInput, money, toLocalInput } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, Select, Spinner, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, Select, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { CouponStatus, CouponView } from '@shared/coupons';
 
 const STATUS: Record<CouponStatus, { text: string; color: 'green' | 'blue' | 'amber' | 'gray' | 'red' }> = {
@@ -65,7 +66,7 @@ export function CouponManager() {
   return (
     <Card title="Coupons" className="mt-6" actions={<Button size="sm" onClick={() => open(EMPTY)}><Plus className="h-4 w-4" />New coupon</Button>}>
       <ErrorBox message={act.error ?? error} />
-      {loading && !data ? <Spinner /> : !data?.length ? (!error && <Empty title="No coupons yet" />) : (
+      {loading && !data ? <Skeleton as="table" /> : !data?.length ? (!error && <Empty title="No coupons yet" />) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-3">Code</th><th className="pr-3">Discount</th><th className="pr-3">Rules</th><th className="pr-3">Validity</th><th className="pr-3">Used</th><th className="pr-3">Status</th><th className="text-right">Actions</th></tr></thead>

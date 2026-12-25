@@ -5,7 +5,8 @@ import { qs } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { money } from '../../lib/format';
 import { ProductImage } from '../../components/product';
-import { Badge, Empty, ErrorBox, Input, PageHeader, Pagination, Select, Spinner } from '../../components/ui';
+import { Badge, Empty, ErrorBox, Input, PageHeader, Pagination, Select } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Category, Paginated, Product } from '@shared/types';
 
 export default function BulkDeals() {
@@ -23,7 +24,7 @@ export default function BulkDeals() {
           <Select value={f.category} onChange={(e) => set({ category: e.target.value })} aria-label="Category" className="max-w-[220px]"><option value="">All categories</option>{cats.data?.filter((c) => !c.parentId && c.active !== false).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select>
         </div>
         <ErrorBox message={error} onRetry={reload} />
-        {loading && !data ? <Spinner /> : !data?.items.length ? <Empty title="No bulk deals right now">Need a large quantity? <Link to="/procurement/new" className="font-semibold text-brand-700">Post a purchase requirement</Link>.</Empty> : (
+        {loading && !data ? <Skeleton as="products" n={8} className="md:grid-cols-3 lg:grid-cols-4" /> : !data?.items.length ? <Empty title="No bulk deals right now">Need a large quantity? <Link to="/procurement/new" className="font-semibold text-brand-700">Post a purchase requirement</Link>.</Empty> : (
           <div className="grid grid-cols-2 gap-x-[22px] gap-y-[34px] md:grid-cols-3 xl:grid-cols-4">{data.items.map((p) => (
             <Link key={p.id} to={`/product/${p.slug}`} className="group flex flex-col">
               <ProductImage product={p} className="aspect-[4/3.2] w-full rounded-[14px]" />

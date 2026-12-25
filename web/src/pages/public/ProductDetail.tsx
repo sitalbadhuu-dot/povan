@@ -9,7 +9,8 @@ import { addToCompare, finalPrice, ProductCard, Stars, trackRecentlyViewed } fro
 import { Gallery } from '../../components/gallery';
 import { PromoSlot } from '../../components/promo';
 import { BulkDealBox } from '../../components/bulk';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Select, Spinner, Tabs, Textarea, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Select, Tabs, Textarea, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Brand, Category, Product, ProductQuestion, PublicUser, Review } from '@shared/types';
 import { tierUnitPrice } from '@shared/calc';
 
@@ -31,7 +32,7 @@ export default function ProductDetail() {
   const act = useAction();
   const revAct = useAction();
 
-  if (loading) return <Spinner />;
+  if (loading) return <Skeleton as="product" />;
   if (error || !data) return <div className="mx-auto max-w-3xl p-8"><ErrorBox message={error ?? 'Not found'} /></div>;
   const { product: p, vendor, reviews, related, brand, category } = data;
   const v = p.variants.find((x) => x.id === variant);

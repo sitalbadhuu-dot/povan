@@ -7,8 +7,9 @@ import { useAction, useApi } from '../../lib/hooks';
 import { date, dateTime, label, money } from '../../lib/format';
 import { useAuth } from '../../lib/auth';
 import {
-  Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, NumberInput, PageHeader, Pagination, Select, Spinner, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast,
+  Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, NumberInput, PageHeader, Pagination, Select, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast,
 } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { SETTLEMENT_FLOW, type CommissionRule, type Delivery, type DeliveryPartner, type FinanceSettings, type InvoiceSettings, type LedgerEntry, type Settlement, type SettlementStatus } from '@shared/finance';
 import type { Paginated, Vendor } from '@shared/types';
 
@@ -65,7 +66,7 @@ export function FinanceOverview() {
       <PageHeader title="Marketplace finance" subtitle="Sales, platform revenue, cash and what is owed are shown separately. Revenue is counted on delivery; COD counts as cash only once the courier remits it." actions={<ExportButtons type="ledger" query={query} />} />
       <Card><Filters f={f} setF={setF} vendors={vendors.data?.items ?? []} /></Card>
       <ErrorBox message={error} onRetry={reload} />
-      {loading || !data ? <Spinner /> : (
+      {loading || !data ? <Skeleton as="stats" /> : (
         <div className="mt-5 space-y-6">
           <section>
             <h2 className="mb-2 text-sm font-semibold text-slate-600">Sales (orders placed in the period)</h2>
@@ -140,7 +141,7 @@ export function CommissionPage() {
     <div>
       <PageHeader title="Commission" subtitle="Each order line keeps the rate it was placed with. A new rate applies to future orders only and older rates stay in the history." />
       <ErrorBox message={error ?? act.error} onRetry={reload} />
-      {loading || !data ? <Spinner /> : (
+      {loading || !data ? <Skeleton as="form" /> : (
         <div className="grid gap-5 lg:grid-cols-3">
           <div className="space-y-5 lg:col-span-2">
             <Card title="Rates in effect now">
@@ -255,7 +256,7 @@ export function SettlementsPage() {
         <Card>
           <Select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className="mb-4 max-w-xs" aria-label="Filter by status"><option value="">All statuses</option>{Object.keys(SETTLEMENT_FLOW).map((s) => <option key={s} value={s}>{label(s)}</option>)}</Select>
           <ErrorBox message={list.error} onRetry={list.reload} />
-          {list.loading ? <Spinner /> : !list.data?.items.length ? <Empty title="No settlements yet">They appear here once a period ends with eligible sales.</Empty> : (
+          {list.loading ? <Skeleton as="table" /> : !list.data?.items.length ? <Empty title="No settlements yet">They appear here once a period ends with eligible sales.</Empty> : (
             <div className="overflow-x-auto"><table className="table-base">
               <thead><tr><th>Reference</th><th>Vendor</th><th>Period</th><th className="text-right">Sales</th><th className="text-right">Commission</th><th className="text-right">Net</th><th>Status</th><th /></tr></thead>
               <tbody>{list.data.items.map((s) => <tr key={s.id}><td className="font-semibold">{s.ref}<p className="text-xs font-normal text-slate-500">{label(s.kind)} · {s.lineCount} lines</p></td><td>{s.vendorName}</td><td className="text-xs">{s.periodStart ? `${date(s.periodStart)} – ` : 'Up to '}{date(s.periodEnd)}</td><td className="text-right">{money(s.totals.eligibleSales)}</td><td className="text-right">{money(s.totals.commission)}</td><td className="text-right font-semibold">{money(s.totals.net)}</td><td><StatusBadge status={s.status} /></td><td><Button size="sm" variant="secondary" onClick={() => setOpen(s.id)}>Open</Button></td></tr>)}</tbody>
@@ -265,7 +266,7 @@ export function SettlementsPage() {
       ) : (
         <Card>
           <ErrorBox message={preview.error} onRetry={preview.reload} />
-          {preview.loading ? <Spinner /> : !preview.data?.length ? <Empty title="No unsettled vendor balances" /> : (
+          {preview.loading ? <Skeleton as="lines" /> : !preview.data?.length ? <Empty title="No unsettled vendor balances" /> : (
             <div className="space-y-4">{preview.data.map((v) => (
               <div key={v.vendorId} className="rounded-lg border border-slate-200 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -301,7 +302,7 @@ function SettlementModal({ id, canAct, onClose, onChanged }: { id: string; canAc
   return (
     <Modal open onClose={onClose} wide title={s ? `Settlement ${s.ref}` : 'Settlement'}>
       <ErrorBox message={error} onRetry={reload} />
-      {loading || !s ? <Spinner /> : (
+      {loading || !s ? <Skeleton as="lines" n={8} /> : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="font-semibold">{s.vendorName}</p><p className="text-xs text-slate-500">{label(s.kind)} · {s.periodStart ? `${date(s.periodStart)} – ` : 'up to '}{date(s.periodEnd)}</p></div><StatusBadge status={s.status} /></div>
           {s.holdReason && s.status === 'ON_HOLD' && <Notice tone="amber">On hold: {s.holdReason}</Notice>}
@@ -344,7 +345,7 @@ function VendorProfileModal({ vendorId, name, onClose }: { vendorId: string; nam
   return (
     <Modal open onClose={onClose} title={`Payout settings — ${name}`} footer={cur && <Button busy={act.busy} onClick={async () => { const ok = await act.run(() => api.put(`/finance/vendors/${vendorId}/profile`, { schedule: cur.schedule, minimumPayout: cur.minimumPayout, hold: cur.hold, holdReason: cur.holdReason || undefined, verifyPayoutAccount: f?.payoutAccountVerified && !data?.payoutAccountVerified })); if (ok) { toast('Saved'); onClose(); } }}>Save</Button>}>
       <ErrorBox message={error ?? act.error} />
-      {loading || !cur ? <Spinner /> : (
+      {loading || !cur ? <Skeleton as="lines" n={6} /> : (
         <div className="space-y-3">
           <Field label="Schedule"><Select value={cur.schedule ?? ''} onChange={(e) => setF({ ...cur, schedule: e.target.value || null })}><option value="">Platform default</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option><option value="MANUAL">Manual only</option></Select></Field>
           <Field label="Minimum payout (empty = platform default)"><Input type="number" min={0} value={cur.minimumPayout ?? ''} onChange={(e) => setF({ ...cur, minimumPayout: e.target.value === '' ? null : Number(e.target.value) })} /></Field>
@@ -380,7 +381,7 @@ export function DeliveryCodPage() {
         <Card>
           <label className="mb-3 flex items-center gap-2 text-sm"><input type="checkbox" checked={codOnly} onChange={(e) => { setCodOnly(e.target.checked); setPage(1); }} />Only COD not yet remitted</label>
           <ErrorBox message={deliveries.error} onRetry={deliveries.reload} />
-          {deliveries.loading ? <Spinner /> : !deliveries.data?.items.length ? <Empty title="No deliveries" /> : (
+          {deliveries.loading ? <Skeleton as="table" /> : !deliveries.data?.items.length ? <Empty title="No deliveries" /> : (
             <div className="overflow-x-auto"><table className="table-base">
               <thead><tr><th>Order</th><th>By</th><th>Partner / tracking</th><th>Status</th><th className="text-right">Customer paid</th><th className="text-right">Courier cost</th><th className="text-right">Profit</th><th className="text-right">COD collected / remitted</th><th /></tr></thead>
               <tbody>{deliveries.data.items.map((d) => <tr key={d.id}>
@@ -543,7 +544,7 @@ export function LedgerPage() {
         <Filters f={f} setF={(x) => { setF(x); setPage(1); }} vendors={vendors.data?.items ?? []} />
         <Select value={event} onChange={(e) => { setEvent(e.target.value); setPage(1); }} className="mb-4 max-w-xs" aria-label="Event"><option value="">All events</option>{['ORDER_CREATED', 'PAYMENT_RECEIVED', 'COD_COLLECTED', 'COD_REMITTED', 'ORDER_DELIVERED', 'COMMISSION_EARNED', 'DELIVERY_FEE_CHARGED', 'REFUND_ISSUED', 'VENDOR_PAYOUT_APPROVED', 'VENDOR_PAYOUT_REVERSED', 'VENDOR_PAYOUT_COMPLETED', 'PARTNER_PAYMENT', 'MANUAL_ADJUSTMENT'].map((e) => <option key={e} value={e}>{label(e)}</option>)}</Select>
         <ErrorBox message={error} onRetry={reload} />
-        {loading ? <Spinner /> : !data?.items.length ? <Empty title="No entries" /> : (
+        {loading ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="No entries" /> : (
           <div className="overflow-x-auto"><table className="table-base text-sm">
             <thead><tr><th>When</th><th>Event</th><th>Description</th><th>Postings (debit + / credit −)</th></tr></thead>
             <tbody>{data.items.map((e) => <tr key={e.id}><td className="text-xs whitespace-nowrap">{dateTime(e.occurredAt)}</td><td><Badge color="gray">{label(e.event)}</Badge></td><td className="text-xs">{e.memo}</td>

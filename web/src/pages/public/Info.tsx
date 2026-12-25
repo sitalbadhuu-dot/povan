@@ -8,7 +8,8 @@ import { useAuth } from '../../lib/auth';
 import { qs } from '../../lib/api';
 import { countdown, date, label, money } from '../../lib/format';
 import { PromoSlot } from '../../components/promo';
-import { Badge, Button, Card, cx, Empty, ErrorBox, Input, Pagination, Select, Spinner, StatusBadge } from '../../components/ui';
+import { Badge, Button, Card, cx, Empty, ErrorBox, Input, Pagination, Select, StatusBadge } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { DISTRICTS, PROVINCES } from '@shared/nepal';
 import { VENDOR_TYPES, type Category, type Paginated, type Requirement, type Vendor } from '@shared/types';
 
@@ -165,7 +166,7 @@ export function Categories() {
   return (
     <Page title="All categories" subtitle="Browse products by category, or post a bulk requirement in any of them.">
       <ErrorBox message={error} />
-      {loading ? <Spinner /> : (
+      {loading ? <Skeleton as="cards" /> : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {tops.map((c) => {
             const subs = shown.filter((s) => s.parentId === c.id).sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
@@ -206,7 +207,7 @@ export function BulkProcurement() {
         <Select value={f.sort} onChange={(e) => setF({ ...f, sort: e.target.value })} className="max-w-[180px]" aria-label="Sort"><option value="newest">Newest</option><option value="deadline">Closing soon</option><option value="budget">Largest budget</option></Select>
       </div>
       <ErrorBox message={error} />
-      {loading ? <Spinner /> : !data?.items.length ? <Empty title="No open requirements match">Try other filters, or post your own requirement.</Empty> : (
+      {loading ? <Skeleton as="cards" /> : !data?.items.length ? <Empty title="No open requirements match">Try other filters, or post your own requirement.</Empty> : (
         <>
           <div className="grid gap-4 md:grid-cols-2">
             {data.items.map((r) => (
@@ -254,7 +255,7 @@ export function FindSuppliers() {
         <Select value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} className="max-w-[200px]" aria-label="District"><option value="">Anywhere in Nepal</option>{PROVINCES.map((p) => <optgroup key={p} label={p}>{DISTRICTS[p].map((d) => <option key={d} value={d}>{d}</option>)}</optgroup>)}</Select>
       </div>
       <ErrorBox message={error} />
-      {loading ? <Spinner /> : !data?.length ? <Empty title="No verified suppliers match these filters" /> : (
+      {loading ? <Skeleton as="cards" /> : !data?.length ? <Empty title="No verified suppliers match these filters" /> : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {data.map((v) => (
             <div key={v.id} className="card flex flex-col p-5">

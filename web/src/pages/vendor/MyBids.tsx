@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { qs } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { dateTime, money } from '../../lib/format';
-import { Card, Empty, ErrorBox, PageHeader, Pagination, Spinner, StatusBadge } from '../../components/ui';
+import { Card, Empty, ErrorBox, PageHeader, Pagination, StatusBadge } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import type { Bid, Paginated } from '@shared/types';
 
 type Row = Bid & { requirementRef?: string; requirementTitle?: string; requirementStatus?: string; bidDeadline?: string };
@@ -16,7 +17,7 @@ export default function MyBids() {
       <PageHeader title="My bids & quotations" subtitle="Every submission is timestamped and versioned." />
       <Card>
         <ErrorBox message={error} onRetry={reload} />
-        {loading ? <Spinner /> : !data?.items.length ? <Empty title="You haven't submitted any bids yet"><Link to="/vendor/opportunities" className="text-brand-700">Browse opportunities</Link></Empty> : (
+        {loading ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="You haven't submitted any bids yet"><Link to="/vendor/opportunities" className="text-brand-700">Browse opportunities</Link></Empty> : (
           <div className="overflow-x-auto">
             <table className="table-base">
               <thead><tr><th>Quotation</th><th>Requirement</th><th>Offered</th><th className="text-right">Total</th><th>Version</th><th>Submitted</th><th>Deadline</th><th>Bid status</th><th>Requirement</th></tr></thead>

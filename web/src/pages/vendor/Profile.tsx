@@ -4,7 +4,8 @@ import { api, download, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { dateTime } from '../../lib/format';
-import { Button, Card, ErrorBox, Field, Input, Notice, PageHeader, Select, Spinner, StatusBadge, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Button, Card, ErrorBox, Field, Input, Notice, PageHeader, Select, StatusBadge, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { VerifyBanner } from '../account/Account';
 import { LocationFields } from '../../components/nepal';
 import { label } from '../../lib/format';
@@ -26,7 +27,7 @@ export default function VendorProfile({ view = 'store' }: { view?: 'application'
     const v = me.data?.vendor;
     if (v) setF((x) => ({ ...x, ...v, panVat: v.panVat ?? '', province: v.province ?? '', district: v.district ?? '', municipality: v.municipality ?? '', vendorType: v.vendorType ?? 'RETAILER', description: v.description ?? '', brands: v.brands.join(', '), serviceAreas: v.serviceAreas.join(', '), bankName: v.bankDetails?.bankName ?? '', accountName: v.bankDetails?.accountName ?? '', accountNumber: '' }));
   }, [me.data]);
-  if (me.loading) return <Spinner />;
+  if (me.loading) return <Skeleton as="formPage" />;
   const v = me.data?.vendor;
   const frozen = Boolean(v && !['DRAFT', 'REJECTED', 'DOCUMENTS_REQUESTED'].includes(v.status));
   const fe = act.fieldErrors;
@@ -169,7 +170,7 @@ function StaffCard() {
     <Card title="Seller staff">
       <p className="mb-3 text-sm text-slate-600">Staff can manage your listings, orders and quotations. They cannot change your business details, bank account or staff list. The person must already have a Byapari account.</p>
       <ErrorBox message={error ?? act.error} onRetry={reload} />
-      {loading ? <Spinner /> : data?.length ? (
+      {loading ? <Skeleton as="lines" n={3} /> : data?.length ? (
         <ul className="mb-4 divide-y text-sm">{data.map((s) => <li key={s.id} className="flex items-center justify-between py-2"><span><b>{s.name}</b> <span className="text-slate-500">{s.email}</span></span><Button size="sm" variant="ghost" onClick={async () => { if (await confirm({ title: `Remove ${s.name}?`, body: 'They lose access to your vendor dashboard immediately.', danger: true, confirmLabel: 'Remove' })) { const ok = await act.run(() => api.delete(`/vendors/me/staff/${s.id}`)); if (ok) { toast('Staff member removed'); reload(); } } }}>Remove</Button></li>)}</ul>
       ) : <p className="mb-4 text-sm text-slate-500">No staff added yet.</p>}
       <form className="flex flex-wrap items-end gap-2" onSubmit={async (e) => { e.preventDefault(); const ok = await act.run(() => api.post('/vendors/me/staff', { email })); if (ok) { toast('Staff member added'); setEmail(''); reload(); } }}>

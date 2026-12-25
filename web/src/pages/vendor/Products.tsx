@@ -4,7 +4,8 @@ import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, qs } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { money } from '../../lib/format';
-import { Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, PageHeader, Pagination, Select, Spinner, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, PageHeader, Pagination, Select, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Skeleton } from '../../components/skeleton';
 import { PhotoPicker } from '../../components/gallery';
 import { ProductImage } from '../../components/product';
 import { FeeNotice } from '../../components/fees';
@@ -98,7 +99,7 @@ export function ProductsTable({ mine, adding }: { mine: boolean; adding?: boolea
       {approver && <Tabs value={review} onChange={(v) => { setReview(v); setPage(1); }} tabs={[{ id: 'PENDING_REVIEW', label: 'Awaiting approval' }, { id: 'PUBLIC', label: 'Live in shop' }, { id: 'ALL', label: 'All listings' }]} />}
       <Input placeholder="Search products" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} className="mb-4 max-w-xs" aria-label="Search products" />
       <ErrorBox message={error ?? act.error} onRetry={reload} />
-      {loading ? <Spinner /> : !data?.items.length ? <Empty title="No products yet">Add your first product to start selling.</Empty> : (
+      {loading ? <Skeleton as="table" /> : !data?.items.length ? <Empty title="No products yet">Add your first product to start selling.</Empty> : (
         <div className="overflow-x-auto">
           <table className="table-base">
             <thead><tr><th>Product</th><th>SKU</th>{!mine && <th>Vendor</th>}<th className="text-right">Price</th><th>Stock</th><th>Sold</th><th>Status</th><th /></tr></thead>
