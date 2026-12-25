@@ -12,6 +12,7 @@ import { cx } from './ui';
 import { categoryIcon } from './categoryIcons';
 import { finalPrice, ProductImage } from './product';
 import type { Category, Notification } from '@shared/types';
+import { nameOf, tr } from '../i18n/lang';
 
 /** Open state of a small tray: closes on a click outside, on Escape (focus returns to its button) and when focus moves on. */
 export function useTray() {
@@ -140,7 +141,7 @@ export function MegaMenu({ id, categories, onClose }: { id: MenuId; categories: 
 }
 
 // ───────────────────────── Search ─────────────────────────
-type Suggest = { products: { id: string; name: string; slug: string; price: number; discountPercent: number; image?: string; categoryId: string }[]; categories: { id: string; name: string }[]; brands: { id: string; name: string }[] };
+type Suggest = { products: { id: string; name: string; nameNe?: string; slug: string; price: number; discountPercent: number; image?: string; categoryId: string }[]; categories: { id: string; name: string }[]; brands: { id: string; name: string }[] };
 interface Option { key: string; to: string; node: ReactNode }
 
 /** The typed letters in bold inside a suggestion. */
@@ -168,10 +169,10 @@ export function SearchBox({ className, categories }: { className?: string; categ
 
   const groups: { title: string; options: Option[] }[] = [];
   if (!typed) {
-    groups.push({ title: 'Browse a category', options: categories.filter((c) => !c.parentId && c.active !== false && c.vertical !== 'CONSTRUCTION').slice(0, 6).map((c) => ({ key: c.id, to: `/shop?category=${c.id}`, node: <>{icon(categoryIcon(c.id))}{name(c.name)}</> })) });
+    groups.push({ title: 'Browse a category', options: categories.filter((c) => !c.parentId && c.active !== false && c.vertical !== 'CONSTRUCTION').slice(0, 6).map((c) => ({ key: c.id, to: `/shop?category=${c.id}`, node: <>{icon(categoryIcon(c.id))}{name(tr(c.name))}</> })) });
   } else if (ready) {
-    groups.push({ title: 'Products', options: data!.products.map((p) => ({ key: p.id, to: `/product/${p.slug}`, node: <><ProductImage product={{ id: p.id, name: p.name, categoryId: p.categoryId, images: p.image ? [p.image] : [] }} className="h-12 w-14 shrink-0 rounded-lg" />{name(p.name)}<span className="num shrink-0 font-semibold text-navy-900">{money(finalPrice(p))}</span></> })) });
-    groups.push({ title: 'Categories', options: data!.categories.map((c) => ({ key: c.id, to: `/shop?category=${c.id}`, node: <>{icon(categoryIcon(c.id))}{name(c.name)}</> })) });
+    groups.push({ title: 'Products', options: data!.products.map((p) => ({ key: p.id, to: `/product/${p.slug}`, node: <><ProductImage product={{ id: p.id, name: nameOf(p), categoryId: p.categoryId, images: p.image ? [p.image] : [] }} className="h-12 w-14 shrink-0 rounded-lg" />{name(nameOf(p))}<span className="num shrink-0 font-semibold text-navy-900">{money(finalPrice(p))}</span></> })) });
+    groups.push({ title: 'Categories', options: data!.categories.map((c) => ({ key: c.id, to: `/shop?category=${c.id}`, node: <>{icon(categoryIcon(c.id))}{name(tr(c.name))}</> })) });
     groups.push({ title: 'Brands', options: data!.brands.map((b) => ({ key: b.id, to: `/shop?brand=${b.id}`, node: <>{icon(Tag)}{name(b.name)}</> })) });
   }
   const shown = groups.filter((g) => g.options.length);

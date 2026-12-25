@@ -93,7 +93,7 @@ r.get('/products', ah(async (req, res) => {
   if (q.q) {
     const terms = q.q.toLowerCase().split(/\s+/).filter(Boolean);
     items = items.filter((p) => {
-      const hay = `${p.name} ${p.sku} ${p.description} ${p.manufacturer ?? ''} ${p.specifications.map((s) => s.value).join(' ')}`.toLowerCase();
+      const hay = `${p.name} ${p.nameNe ?? ''} ${p.sku} ${p.description} ${p.descriptionNe ?? ''} ${p.manufacturer ?? ''} ${p.specifications.map((s) => s.value).join(' ')}`.toLowerCase();
       return terms.every((t) => hay.includes(t));
     });
   }
@@ -187,7 +187,8 @@ r.put('/products/:id', requirePerm('product:manage_own', 'product:manage_any'), 
   const input = parse(productSchema, req.body);
   const settings = await getSettings();
   // Material edits (name, description, specifications, images, category) by a vendor send an approved listing back for review.
-  const material = ['name', 'description', 'categoryId', 'images', 'specifications', 'brandId', 'model'].some((k) => !sameData(cur[k as keyof Product] ?? null, (input as Record<string, unknown>)[k] ?? null));
+  // An empty optional text is the same as a missing one.
+  const material = ['name', 'description', 'nameNe', 'descriptionNe', 'categoryId', 'images', 'specifications', 'brandId', 'model'].some((k) => !sameData(cur[k as keyof Product] || null, (input as Record<string, unknown>)[k] || null));
   const needsReview = settings.productApprovalRequired && !can(req.user, 'product:approve') && (cur.status === 'PENDING_REVIEW' || cur.status === 'REJECTED' || material);
   const status = needsReview ? 'PENDING_REVIEW' : input.status === 'INACTIVE' ? 'INACTIVE' : input.stock === 0 ? 'OUT_OF_STOCK' : 'ACTIVE';
   const doc = await db().update<Product>('products', req.params.id, { ...input, status, reviewNote: needsReview ? undefined : cur.reviewNote, updatedAt: nowIso() });
@@ -262,8 +263,8 @@ r.get('/search/suggest', ah(async (req, res) => {
   const q = String(req.query.q ?? '').trim().toLowerCase();
   if (q.length < 2) return res.json({ products: [], categories: [], brands: [] });
   const vendors = new Map((await db().list<Vendor>('vendors')).map((v) => [v.id, v]));
-  const products = (await db().list<Product>('products')).filter((p) => isPublic(p) && vendors.get(p.vendorId)?.status === 'VERIFIED' && `${p.name} ${p.sku} ${p.model ?? ''}`.toLowerCase().includes(q))
-    .sort((a, b) => b.soldCount - a.soldCount).slice(0, 6).map((p) => ({ id: p.id, name: p.name, slug: p.slug, price: p.price, discountPercent: p.discountPercent, categoryId: p.categoryId, image: p.images[0] }));
+  const products = (await db().list<Product>('products')).filter((p) => isPublic(p) && vendors.get(p.vendorId)?.status === 'VERIFIED' && `${p.name} ${p.nameNe ?? ''} ${p.sku} ${p.model ?? ''}`.toLowerCase().includes(q))
+    .sort((a, b) => b.soldCount - a.soldCount).slice(0, 6).map((p) => ({ id: p.id, name: p.name, nameNe: p.nameNe, slug: p.slug, price: p.price, discountPercent: p.discountPercent, categoryId: p.categoryId, image: p.images[0] }));
   const categories = (await db().list<Category>('categories')).filter((c) => c.active !== false && c.name.toLowerCase().includes(q)).slice(0, 4).map((c) => ({ id: c.id, name: c.name }));
   const brands = (await db().list<Brand>('brands')).filter((b) => b.name.toLowerCase().includes(q)).slice(0, 4).map((b) => ({ id: b.id, name: b.name }));
   res.json({ products, categories, brands });

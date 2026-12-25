@@ -8,6 +8,7 @@ import { ProductImage } from '../../components/product';
 import { Badge, Empty, ErrorBox, Input, PageHeader, Pagination, Select } from '../../components/ui';
 import { Skeleton } from '../../components/skeleton';
 import type { Category, Paginated, Product } from '@shared/types';
+import { nameOf } from '../../i18n/lang';
 
 export default function BulkDeals() {
   const [f, setF] = useState({ q: '', category: '' });
@@ -29,7 +30,7 @@ export default function BulkDeals() {
             <Link key={p.id} to={`/product/${p.slug}`} className="group flex flex-col">
               <ProductImage product={p} className="aspect-[4/3.2] w-full rounded-[14px]" />
               <div className="flex flex-1 flex-col gap-0.5 pt-3 text-sm">
-                <p className="line-clamp-2 text-[17px] leading-snug font-semibold text-navy-900 group-hover:text-brand-700">{p.name}</p>
+                <p className="line-clamp-2 text-[17px] leading-snug font-semibold text-navy-900 group-hover:text-brand-700">{nameOf(p)}</p>
                 <p className="text-xs text-slate-500">{p.vendorName}</p>
                 <p className="num mt-auto pt-2 text-[22px] font-bold text-navy-900">{money(p.bulkDeal!.unitPrice)} <span className="font-sans text-sm font-normal text-slate-500">per {p.unit}</span></p>
                 <p className="text-xs text-slate-600">From {p.bulkDeal!.minQty} {p.unit}{p.bulkDeal!.unitPrice < p.price ? ` · normally ${money(p.price)}` : ''}</p>

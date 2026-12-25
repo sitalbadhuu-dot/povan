@@ -97,7 +97,7 @@ describe('members-only site', () => {
     expect((await request(app).get('/api/products')).status).toBe(200);
   });
   it('puts nothing on the public homepage beyond what a product card shows', async () => {
-    const CARD = ['id', 'name', 'slug', 'images', 'categoryId', 'manufacturer', 'price', 'discountPercent', 'priceTiers', 'minOrderQty', 'stock', 'rating', 'ratingCount', 'bulkDeal', 'vendorName'];
+    const CARD = ['id', 'name', 'nameNe', 'slug', 'images', 'categoryId', 'manufacturer', 'price', 'discountPercent', 'priceTiers', 'minOrderQty', 'stock', 'rating', 'ratingCount', 'bulkDeal', 'vendorName'];
     const home = (await request(app).get('/api/home')).body as HomeView;
     const shown = home.sections.flatMap((s) => [...(s.products ?? []), ...(s.promos ?? []).flatMap((p) => p.product ?? [])]);
     const top = (await request(app).get('/api/home/products')).body as CardProduct[];

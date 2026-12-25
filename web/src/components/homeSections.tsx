@@ -1,7 +1,7 @@
 // Renders the homepage from the layout an admin published. The section builder uses the same component for its preview.
 import { useContext, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, FileCheck2, Lock, MapPin, Pause, Play, Scale, Star, TrendingUp, Truck, Users } from 'lucide-react';
+import { ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, FileCheck2, FileText, Lock, MapPin, Pause, Play, Scale, Star, TrendingUp, Truck, Users } from 'lucide-react';
 import { useApi } from '../lib/hooks';
 import { useAuth } from '../lib/auth';
 import { money } from '../lib/format';
@@ -11,6 +11,7 @@ import { CompanyLogo, CompanyStrip, Creative, Items, PreviewContext, PromoGroup,
 import { Badge, cx } from './ui';
 import { isDark, type HomeView, type PublicBanner, type PublicPromo, type PublicSection, type PublicSupplier, type Template } from '@shared/promotions';
 import type { CardProduct } from '@shared/types';
+import { nameOf } from '../i18n/lang';
 
 type P = CardProduct;
 
@@ -25,7 +26,7 @@ function PhotoSlide({ src, children }: { src: string; children: ReactNode }) {
 }
 /** The first slide: the shop, with the products selling best right now. */
 function ShopSlide() {
-  const { data } = useApi<P[]>('/home/products', { remember: true });
+  const { data, loading } = useApi<P[]>('/home/products', { remember: true });
   const top = data ?? [];
   return (
     <PhotoSlide src="/img/hero-store.webp">
@@ -34,10 +35,16 @@ function ShopSlide() {
         <p className="hero-lead">Laptops, furniture, supplies and more, delivered to your home or office.</p>
         <div className="flex flex-wrap gap-3"><Link to="/shop" className="btn btn-red btn-big">Shop products</Link><Link to="/bulk-deals" className="btn btn-glass btn-big">See bulk deals</Link></div>
       </div>
+      {(loading || top.length === 3) && (
+        <div className="mt-9 max-md:hidden min-[1101px]:mt-0">
+          <p className="mb-3 flex w-fit items-center gap-2 rounded-full bg-navy-950/75 px-3.5 py-1.5 font-semibold"><TrendingUp className="h-5 w-5" />Trending now</p>
+          <ul className="hero-top">{loading ? [0, 1, 2].map((i) => <li key={i} className="bone bone-dark !rounded-[14px]" />) : top.map((p) => <li key={p.id}><Link to={`/product/${p.slug}`}><img src={p.images[0]} alt="" /><span><b className="line-clamp-2">{nameOf(p)}</b><span className="num">{money(finalPrice(p))}</span></span></Link></li>)}</ul>
+        </div>
+      )}
       {top.length === 3 && (
-        <div className="mt-10 min-w-0 min-[1101px]:mt-0 min-[1101px]:w-[300px] min-[1101px]:self-end min-[1101px]:justify-self-end">
+        <div className="mt-10 min-w-0 md:hidden">
           <p className="mb-2 flex items-center gap-1.5 text-sm font-medium opacity-90"><TrendingUp className="h-4 w-4" />Trending now</p>
-          <ul className="hero-trend">{top.map((p) => <li key={p.id}><Link to={`/product/${p.slug}`}><img src={p.images[0]} alt="" /><span className="min-w-0"><span className="block truncate font-medium">{p.name}</span><span className="num block opacity-85">{money(finalPrice(p))}</span></span></Link></li>)}</ul>
+          <ul className="hero-trend">{top.map((p) => <li key={p.id}><Link to={`/product/${p.slug}`}><img src={p.images[0]} alt="" /><span className="min-w-0"><span className="block truncate font-medium">{nameOf(p)}</span><span className="num block opacity-85">{money(finalPrice(p))}</span></span></Link></li>)}</ul>
         </div>
       )}
     </PhotoSlide>
@@ -112,11 +119,17 @@ function Hero({ banners, promos }: { banners: PublicBanner[]; promos: PublicProm
   );
 }
 
+/** Four short promises; phones show three in one small line. */
 function TrustStrip() {
   return (
-    <ul className="wrap flex flex-wrap justify-center gap-x-3 gap-y-1 pt-4 text-xs text-muted sm:gap-x-9 sm:text-sm">
-      {([[BadgeCheck, 'Verified sellers'], [Truck, 'All of Nepal'], [Lock, 'Sealed quotes']] as const).map(([I, t]) => <li key={t} className="flex items-center gap-1.5"><I className="h-4 w-4 shrink-0" aria-hidden />{t}</li>)}
-    </ul>
+    <div className="md:border-b md:bg-white">
+      <ul className="wrap flex flex-wrap justify-center gap-x-3 gap-y-1 pt-4 text-xs text-muted md:hidden">
+        {([[BadgeCheck, 'Verified sellers'], [Truck, 'All of Nepal'], [Lock, 'Sealed quotes']] as const).map(([I, t]) => <li key={t} className="flex items-center gap-1.5"><I className="h-4 w-4 shrink-0" aria-hidden />{t}</li>)}
+      </ul>
+      <ul className="wrap flex flex-wrap justify-between gap-x-7 gap-y-2 py-[18px] font-medium max-md:hidden">
+        {([[BadgeCheck, 'Verified sellers and suppliers'], [Truck, 'Delivery across Nepal'], [Lock, 'Quotes stay sealed until opening'], [FileText, 'Every action recorded']] as const).map(([I, t]) => <li key={t} className="flex items-center gap-2.5"><I className="h-5 w-5 shrink-0 text-brand-600" />{t}</li>)}
+      </ul>
+    </div>
   );
 }
 

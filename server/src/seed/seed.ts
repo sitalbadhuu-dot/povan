@@ -132,7 +132,7 @@ export async function seedDemo() {
   const products: Product[] = pdefs.map(([vk, name, cat, brand, sku, price, disc, stock, warranty, spec], i) => ({
     id: `p_${sku.toLowerCase().replace(/\W/g, '')}`, vendorId: `v_${vk}`, name, slug: `${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`, sku, description: `${name}. Genuine product with official warranty, supplied by a verified vendor. Suitable for offices, schools and enterprises.`,
     brandId: brand, manufacturer: brands.find((b) => b.id === brand)?.name, categoryId: cat, images: demoPhotos(sku), specifications: spec.map(([key, value]) => ({ key, value })), variants: [], unit: 'pcs', price, discountPercent: disc, taxPercent: 13, stock,
-    warranty, returnPolicy: '7-day replacement for manufacturing defects', shippingInfo: 'Delivered in 2–4 business days inside Kathmandu Valley', status: stock === 0 ? 'OUT_OF_STOCK' : 'ACTIVE', featured: i % 3 === 0, rating: [4.6, 4.4, 4.2, 4.5, 4.3, 4.0, 4.1, 4.8, 3.9, 4.4, 4.6, 4.7, 4.2, 4.5, 4.0, 4.3][i], ratingCount: 5 + ((i * 7) % 40), soldCount: 10 + ((i * 13) % 90), ...base(iso(-24 * (30 - i))),
+    warranty, returnPolicy: '7-day replacement for manufacturing defects', shippingInfo: 'Delivered in 2–4 business days inside Kathmandu Valley', status: stock === 0 ? 'OUT_OF_STOCK' : 'ACTIVE', featured: i % 3 === 0, rating: [4.6, 4.4, 4.2, 4.5, 4.3, 4.0, 4.1, 4.8, 3.9, 4.4, 4.6, 4.7, 4.2, 3.9, 4.0, 4.3][i], ratingCount: 5 + ((i * 7) % 40), soldCount: sku === 'DL-A4-80' ? 12 : 10 + ((i * 13) % 90), ...base(iso(-24 * (30 - i))),
   }));
   const tiers: Record<string, Pick<Product, 'priceTiers' | 'minOrderQty'>> = {
     p_dla480: { priceTiers: [{ minQty: 5, unitPrice: 3300 }, { minQty: 20, unitPrice: 3150 }] },
@@ -140,7 +140,12 @@ export async function seedDemo() {
     p_tpeap225: { priceTiers: [{ minQty: 6, unitPrice: 9300 }] },
     p_dlstpl: { minOrderQty: 2 },
   };
-  for (const p of products) Object.assign(p, tiers[p.id] ?? {});
+  const nepali: Record<string, string> = {
+    p_hppb440g10: 'एचपी प्रोबुक ४४० जी१० ल्यापटप', p_cnmf264dw: 'क्यानन MF264dw प्रिन्टर', p_hpm404dn: 'एचपी लेजरजेट प्रो M404dn प्रिन्टर', p_asvb15oled: 'आसुस भिभोबुक १५ OLED ल्यापटप',
+    p_tpsg1024d: 'टीपी-लिंक २४ पोर्ट नेटवर्क स्विच', p_tpeap225: 'टीपी-लिंक ओमाडा EAP225 वाइफाइ एक्सेस पोइन्ट', p_gjmesh01: 'गोदरेज आरामदायी मेस अफिस कुर्सी', p_gjdesk160: 'एक्जिक्युटिभ अफिस डेस्क १.६ मिटर',
+    p_dla480: 'डेली A4 फोटोकपी कागज ८० जीएसएम (५ रिमको बक्स)', p_dlstpl: 'डेली स्टेपलर र पिन सेट', p_dlp2423h: 'डेल २४ इन्च P2423H मनिटर',
+  };
+  for (const p of products) Object.assign(p, tiers[p.id] ?? {}, nepali[p.id] ? { nameNe: nepali[p.id] } : {});
   products.push({ ...products[1], id: 'p_pending_demo', images: [], name: 'Lenovo ThinkCentre Neo 50s (awaiting approval)', slug: 'lenovo-thinkcentre-neo-50s', sku: 'LN-NEO50S', vendorId: 'v_digitalbazaar', price: 79000, discountPercent: 0, stock: 10, featured: false, rating: 0, ratingCount: 0, soldCount: 0, status: 'PENDING_REVIEW', ...base(iso(-5)) });
   const coupons: Coupon[] = [{ id: 'cp_welcome', code: 'WELCOME10', type: 'PERCENT', value: 10, minSubtotal: 2000, active: true, ...base() }, { id: 'cp_office', code: 'OFFICE500', type: 'FIXED', value: 500, minSubtotal: 10000, active: true, ...base() }];
 

@@ -9,6 +9,7 @@ import { money, newKey } from '../lib/format';
 import { finalPrice, ProductImage } from './product';
 import { Badge, cx } from './ui';
 import { isDark, isInternalLink, type Design, type Placement, type PublicPromo, type PublicSupplier, type Template } from '@shared/promotions';
+import { nameOf } from '../i18n/lang';
 
 export const PreviewContext = createContext(false);
 
@@ -142,11 +143,11 @@ export function SponsoredProductCard({ p }: { p: PublicPromo }) {
   const x = p.product!;
   return (
     <div className="relative flex h-full flex-col">
-      <Link to={p.linkUrl} className="block">{p.imageUrl ? <img src={p.imageUrl} alt={x.name} loading="lazy" className="aspect-[4/3.2] w-full rounded-[14px] object-cover" /> : <ProductImage product={x} className="aspect-[4/3.2] w-full rounded-[14px]" />}</Link>
+      <Link to={p.linkUrl} className="block">{p.imageUrl ? <img src={p.imageUrl} alt={nameOf(x)} loading="lazy" className="aspect-[4/3.2] w-full rounded-[14px] object-cover" /> : <ProductImage product={x} className="aspect-[4/3.2] w-full rounded-[14px]" />}</Link>
       <SponsoredTag label={p.label} className="absolute top-3 left-3" />
       <div className="flex flex-1 flex-col gap-0.5 pt-3">
         <p className="order-2 truncate text-sm text-muted">Sold by {x.vendorName}</p>
-        <Link to={p.linkUrl} className="line-clamp-2 text-[17px] leading-snug font-semibold text-navy-900 hover:text-brand-700">{x.name}</Link>
+        <Link to={p.linkUrl} className="line-clamp-2 text-[17px] leading-snug font-semibold text-navy-900 hover:text-brand-700">{nameOf(x)}</Link>
         <p className="order-3 mt-auto flex flex-wrap items-baseline gap-x-2 pt-2"><span className="num text-[22px] font-bold text-navy-900">{money(finalPrice(x))}</span>{x.discountPercent > 0 && <span className="num text-base text-muted line-through">{money(x.price)}</span>}</p>
         <Link to={p.linkUrl} className="btn btn-line btn-sm order-4 mt-2">View product</Link>
       </div>
@@ -202,12 +203,12 @@ export function CompanyStrip({ items, placement }: { items: PublicPromo[]; place
 }
 
 // ── Layouts ─────────────────────────────────────────────
-const COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-2 md:grid-cols-3', 4: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4', 5: 'grid-cols-2 md:grid-cols-3 lg:grid-cols-5', 6: 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-6' };
-const WIDE_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'sm:grid-cols-2', 3: 'sm:grid-cols-2 lg:grid-cols-3', 4: 'sm:grid-cols-2 lg:grid-cols-4', 5: 'sm:grid-cols-2 lg:grid-cols-5', 6: 'sm:grid-cols-2 lg:grid-cols-6' };
-/** A grid, or a swipeable row with arrows. `wide` is for items that need a full row on phones. */
+const COLS: Record<number, string> = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-3', 4: 'md:grid-cols-3 lg:grid-cols-4', 5: 'md:grid-cols-3 lg:grid-cols-5', 6: 'md:grid-cols-3 lg:grid-cols-6' };
+const WIDE_COLS: Record<number, string> = { 1: 'md:grid-cols-1', 2: 'md:grid-cols-2', 3: 'md:grid-cols-2 lg:grid-cols-3', 4: 'md:grid-cols-2 lg:grid-cols-4', 5: 'md:grid-cols-2 lg:grid-cols-5', 6: 'md:grid-cols-2 lg:grid-cols-6' };
+/** One row to swipe on phones. On wider screens a grid, or a row with arrows when the admin chose that. `wide` is for items that need most of a phone's width. */
 export function Items({ columns, carousel, wide, children }: { columns: number; carousel?: boolean; wide?: boolean; children: ReactNode[] }) {
   if (carousel) return <Row columns={columns} wide={wide}>{children}</Row>;
-  return <div className={cx('grid', wide ? 'gap-5' : 'gap-x-[22px] gap-y-[34px]', (wide ? WIDE_COLS : COLS)[columns])}>{children}</div>;
+  return <div className={cx('phone-row md:auto-cols-auto', wide ? 'auto-cols-[80%] md:gap-5' : 'auto-cols-[62%] sm:auto-cols-[42%] md:gap-x-[22px] md:gap-y-[34px]', (wide ? WIDE_COLS : COLS)[columns])}>{children}</div>;
 }
 
 /** One row that slides left and right: with a finger on phones, with the arrows elsewhere. An arrow disappears at its end of the row. */

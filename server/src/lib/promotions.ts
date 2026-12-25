@@ -111,7 +111,7 @@ export function livePromos(m: Market, place: Placement, ctx: PlaceContext = {}):
 }
 
 export const card = (m: Market, p: Product): CardProduct => ({
-  id: p.id, name: p.name, slug: p.slug, images: p.images, categoryId: p.categoryId, manufacturer: p.manufacturer, price: p.price, discountPercent: p.discountPercent, priceTiers: p.priceTiers,
+  id: p.id, name: p.name, nameNe: p.nameNe, slug: p.slug, images: p.images, categoryId: p.categoryId, manufacturer: p.manufacturer, price: p.price, discountPercent: p.discountPercent, priceTiers: p.priceTiers,
   minOrderQty: p.minOrderQty, stock: p.stock, rating: p.rating, ratingCount: p.ratingCount, bulkDeal: p.bulkDeal && { active: p.bulkDeal.active }, vendorName: m.vendors.get(p.vendorId)?.businessName,
 });
 export function publicSupplier(m: Market, v: Vendor): PublicSupplier {

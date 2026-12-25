@@ -27,7 +27,7 @@ export default function Compare() {
               <tr><td className="font-medium text-slate-500">Vendor</td>{items.map((p) => <td key={p.id}>{p.vendorName}</td>)}</tr>
               <tr><td className="font-medium text-slate-500">Warranty</td>{items.map((p) => <td key={p.id}>{p.warranty}</td>)}</tr>
               <tr><td className="font-medium text-slate-500">Stock</td>{items.map((p) => <td key={p.id}>{p.stock}</td>)}</tr>
-              {specKeys.map((k) => <tr key={k}><td className="font-medium text-slate-500">{k}</td>{items.map((p) => <td key={p.id}>{p.specifications.find((s) => s.key === k)?.value ?? '—'}</td>)}</tr>)}
+              {specKeys.map((k) => <tr key={k}><td translate="no" className="font-medium text-slate-500">{k}</td>{items.map((p) => <td key={p.id} translate="no">{p.specifications.find((s) => s.key === k)?.value ?? '—'}</td>)}</tr>)}
             </tbody>
           </table>
         </div>

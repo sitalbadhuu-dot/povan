@@ -212,11 +212,8 @@ export const layoutSchema = z.object({ version: z.number().int().min(0), section
 /** Two records exist, "draft" and "published", so publishing replaces the live homepage in one write. */
 export interface HomeLayout { id: 'draft' | 'published'; version: number; sections: HomeSection[]; updatedAt: string; updatedBy: string }
 
-/** Product sections start as one row that slides; an admin can choose the grid instead. */
-const SLIDING = new Set<SectionType>(['FEATURED_PRODUCTS', 'SPONSORED_PRODUCTS', 'CONSTRUCTION_MATERIALS', 'ELECTRONICS', 'NEW_ARRIVALS', 'BEST_SELLERS', 'SPECIAL_OFFERS', 'RECENTLY_VIEWED']);
-
 export const newSection = (type: SectionType, id: string, patch: Partial<HomeSection> = {}): HomeSection => ({
-  id, type, enabled: true, title: SECTION_INFO[type].title, subtitle: '', background: '', imageFileId: '', columns: 4, limit: 4, layout: type === 'CUSTOM_CONTENT' ? 'TEXT' : SLIDING.has(type) ? 'CAROUSEL' : 'GRID', width: 'FULL', textAlign: 'LEFT', template: '',
+  id, type, enabled: true, title: SECTION_INFO[type].title, subtitle: '', background: '', imageFileId: '', columns: 4, limit: 4, layout: type === 'CUSTOM_CONTENT' ? 'TEXT' : 'GRID', width: 'FULL', textAlign: 'LEFT', template: '',
   productIds: [], vendorIds: [], categoryId: '', linkLabel: '', linkUrl: '', cards: [], ...patch,
 });
 /** The homepage as it was before the builder existed, plus the sponsored sections (which stay hidden while they are empty). */
@@ -224,12 +221,12 @@ export const DEFAULT_SECTIONS: HomeSection[] = [
   newSection('HERO_BANNERS', 'hero'), newSection('TRUST_STRIP', 'trust'),
   newSection('CATEGORY_GRID', 'categories', { columns: 3, limit: 18, linkLabel: 'All categories', linkUrl: '/categories' }),
   newSection('SPONSORED_PRODUCTS', 'sponsored-products'),
-  newSection('BEST_SELLERS', 'best', { limit: 12, linkLabel: 'View all', linkUrl: '/shop?sort=popular' }),
+  newSection('BEST_SELLERS', 'best', { limit: 8, linkLabel: 'View all', linkUrl: '/shop?sort=popular' }),
   newSection('AD_BANNERS', 'promo'),
   newSection('PROCUREMENT_CTA', 'procurement', { subtitle: 'Post one requirement. Verified suppliers send sealed quotations. Compare price, warranty and delivery side by side, then award with a purchase order.' }),
-  newSection('NEW_ARRIVALS', 'new', { limit: 12, linkLabel: 'View all', linkUrl: '/shop?sort=newest' }),
-  newSection('SPECIAL_OFFERS', 'offers', { limit: 12, linkLabel: 'View all', linkUrl: '/shop?onSale=1&sort=discount' }),
-  newSection('FEATURED_PRODUCTS', 'featured', { limit: 12, linkLabel: 'View all', linkUrl: '/shop?featured=1' }),
+  newSection('NEW_ARRIVALS', 'new', { width: 'HALF', linkLabel: 'View all', linkUrl: '/shop?sort=newest' }),
+  newSection('SPECIAL_OFFERS', 'offers', { width: 'HALF', linkLabel: 'View all', linkUrl: '/shop?onSale=1&sort=discount' }),
+  newSection('FEATURED_PRODUCTS', 'featured', { linkLabel: 'View all', linkUrl: '/shop?featured=1' }),
   newSection('FEATURED_SUPPLIERS', 'suppliers', { columns: 1, linkLabel: 'Find suppliers', linkUrl: '/suppliers' }),
   newSection('SPONSORED_COMPANIES', 'companies'), newSection('BRANDS', 'brands', { limit: 24 }),
   newSection('RECENTLY_VIEWED', 'recent', { limit: 8, linkLabel: 'View all', linkUrl: '/account/recent' }),

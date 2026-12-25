@@ -8,4 +8,5 @@
 - Keep the repo lean: no reports, guides or changelogs. The README stays short; planning notes live in the owner's Google Doc.
 - The server decides every permission, price, total and payment. Never trust browser payment success. Don't call eSewa, Khalti, SMTP or Firebase working unless configured and tested.
 - New accounts are `PENDING` until an admin approves them. `membersGate` (`server/src/auth/auth.ts`) closes every API route to everyone else, except `OPEN_PATHS` (signing in) and `VISITOR_PATHS` (the public homepage; send only what a product card shows).
-- Keep shopping and reverse bidding separate; admins cannot alter bids; UI English-only, Nepal-friendly. Don't delete user data: change its status instead.
+- The site reads in English or Nepali. Write texts in English in the code and add the Nepali to `web/src/i18n/ne.json` (a test lists what is missing). Saved values, server messages and emails stay English.
+- Keep shopping and reverse bidding separate; admins cannot alter bids; UI Nepal-friendly. Don't delete user data: change its status instead.
