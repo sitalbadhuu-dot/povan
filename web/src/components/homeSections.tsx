@@ -28,7 +28,7 @@ function ShopSlide() {
   const { data } = useApi<Paginated<P>>('/products?sort=trending&inStock=1&pageSize=12');
   const top = data?.items.filter((p) => p.images?.length).slice(0, 3) ?? [];
   return (
-    <PhotoSlide src="/img/hero-shop.webp">
+    <PhotoSlide src="/img/hero-store.webp">
       <div>
         <h1>Shop from verified sellers across Nepal</h1>
         <p className="hero-lead">Laptops, furniture, supplies and more, delivered to your home or office.</p>
@@ -36,7 +36,7 @@ function ShopSlide() {
       </div>
       {top.length === 3 && (
         <div className="mt-9 min-[1101px]:mt-0">
-          <p className="mb-3 flex items-center gap-2 font-semibold"><TrendingUp className="h-5 w-5" />Trending now</p>
+          <p className="mb-3 flex w-fit items-center gap-2 rounded-full bg-navy-950/75 px-3.5 py-1.5 font-semibold"><TrendingUp className="h-5 w-5" />Trending now</p>
           <ul className="hero-top">{top.map((p) => <li key={p.id}><Link to={`/product/${p.slug}`}><img src={p.images[0]} alt="" /><span><b className="line-clamp-2">{p.name}</b><span className="num">{money(finalPrice(p))}</span></span></Link></li>)}</ul>
         </div>
       )}

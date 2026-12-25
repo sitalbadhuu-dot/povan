@@ -17,5 +17,5 @@ desk: https://unsplash.com/photos/MoQ7XG0u5QU https://unsplash.com/photos/wqaQ_a
 paper: https://unsplash.com/photos/V29UWcALNko https://unsplash.com/photos/tp0BLGIv4dU https://unsplash.com/photos/NAKQe4ny0zs
 stapler: https://unsplash.com/photos/xG5caIE3tLU https://unsplash.com/photos/xSPxYK-5JOI
 monitor: https://unsplash.com/photos/0lansc0M8Lo https://unsplash.com/photos/dXk_NlC5wyk
-hero-shop: https://unsplash.com/photos/gLmvfpSVZoQ
+hero-store: https://unsplash.com/photos/KfvknMhkmw0
 hero-requirement: https://unsplash.com/photos/BNBA1h-NgdY
