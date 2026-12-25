@@ -1,13 +1,27 @@
 # Byapari database schema (v0.0.1)
 
-Byapari is a document database application: it does not use SQL. Data is held by one of two `Store` implementations behind the same interface (`server/src/db/store.ts`):
+Byapari is a document database application: records are JSON documents. Data is held by one of three `Store` implementations behind the same interface (`server/src/db/store.ts`):
 
 | Mode | Implementation | Where the data lives | Used for |
 |---|---|---|---|
-| `DATA_MODE=local` (default) | `LocalStore` | One JSON file, `data/db.json` (path from `DATA_FILE`) | Development, tests, small staging deploys |
-| `DATA_MODE=firestore` | `FirestoreStore` | Cloud Firestore, one top-level collection per entry below | Production target (configured, not yet run live, see [TESTING_REPORT.md](TESTING_REPORT.md)) |
+| `DATA_MODE=postgres` (default) | `PostgresStore` | PostgreSQL (`DATABASE_URL`), one table per collection | Development, Docker, servers |
+| `DATA_MODE=local` | `LocalStore` | One JSON file, `data/db.json` (path from `DATA_FILE`) | Quick trials; unit tests (in memory) |
+| `DATA_MODE=firebase` | `FirestoreStore` | Cloud Firestore, one top-level collection per entry below | Optional (configured, not yet run live, see [TESTING_REPORT.md](TESTING_REPORT.md)) |
 
 The TypeScript interfaces in `shared/types.ts` are the authoritative schema. Inputs are validated with zod schemas in `shared/schemas.ts` before they are written. This document is derived from those two files. If they disagree with it, the code is right and this file must be fixed.
+
+## PostgreSQL tables
+
+Tables are created on start (`server/src/db/postgresStore.ts`) and named after the collection in snake case: `purchaseOrders` is `purchase_orders`. Each has `id text` (primary key), `doc jsonb` (the whole record), `seq` (insertion order) and `updated_at`.
+
+- Fields used in filters are indexed; the list is `INDEXES` in the same file. Add a field there when a new query filters by it.
+- `users.email` and `orders.orderNumber` are UNIQUE in the database.
+- Transactions are SERIALIZABLE and retried after a collision, so a transaction callback may run more than once. Reset any variable it fills outside itself at its start.
+- `jsonb` does not keep key order. Compare records with `sameData()`, not `JSON.stringify`.
+
+```sql
+SELECT doc->>'orderNumber', doc->>'status' FROM orders ORDER BY seq DESC LIMIT 10;
+```
 
 ## Conventions
 
@@ -337,11 +351,12 @@ It never deletes anything.
 
 ## Backups
 
-- **Local mode:** copy `data/db.json` and the `UPLOAD_DIR` folder while the server is stopped, or at a quiet moment, since writes are flushed to disk shortly after each change.
+- **PostgreSQL:** `sh deploy/backup.sh`, see [DOCKER_GUIDE.md](DOCKER_GUIDE.md#backups).
+- **JSON file mode:** copy `data/db.json` and the `UPLOAD_DIR` folder while the server is stopped, or at a quiet moment, since writes are flushed to disk shortly after each change.
 - **Firestore:** use scheduled exports (`gcloud firestore export gs://<bucket>`) and Cloud Storage versioning for uploaded files. See [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md).
 
 ## Known schema limitations
 
 - Most list endpoints load the whole collection and then filter in memory. That is fine for thousands of documents but not for millions. Pagination is applied after filtering.
-- There are no database-level unique constraints. Uniqueness of email, coupon code and one-bid-per-vendor is checked by the API.
+- Only email and order number are unique at database level. Coupon code and one-bid-per-vendor are checked by the API.
 - The local JSON store is a single file with a single writer, so run only one server process against it.

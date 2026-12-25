@@ -38,7 +38,7 @@ The interface is English only. Amounts are NPR with Indian digit grouping (NPR 1
 | Web client | React 18, TypeScript 5, Vite 6, Tailwind CSS 4, React Router 6, lucide-react icons, Firebase JS SDK 11 (Authentication only, used when Firebase is configured) |
 | API server | Node.js 22.12 or newer, Express 4, TypeScript run with `tsx`, zod validation, helmet, cors, express-rate-limit, multer, bcryptjs, jsonwebtoken, pdfkit (PDFs), exceljs (Excel), nodemailer (SMTP) |
 | Shared code | `shared/`: domain types, zod schemas, roles and permissions, price and score calculations, Nepal location data. Imported by both sides; the server is authoritative. |
-| Database | **Local mode:** a single JSON file (`data/db.json`) behind the `LocalStore` adapter. **Firebase mode:** Cloud Firestore through the Firebase Admin SDK (`FirestoreStore`). The mode is chosen at start-up. |
+| Database | **PostgreSQL** behind the `PostgresStore` adapter (default). `DATA_MODE=local`: a single JSON file (`data/db.json`). **Firebase mode:** Cloud Firestore through the Firebase Admin SDK (`FirestoreStore`). The mode is chosen at start-up. |
 | File storage | Local mode: `data/uploads/`. Firebase mode: Cloud Storage bucket (`uploads/` prefix). |
 | Auth | Local mode: email and password (bcrypt) with signed JWTs. Firebase mode: Firebase Authentication ID tokens verified on the server. |
 | Tests | Vitest and supertest (server). |
@@ -59,7 +59,7 @@ flowchart LR
     W["Background timers<br/>deadline sweeper 60 s · outbox worker 30 s"]
   end
   subgraph Data
-    J[("Local JSON file<br/>data/db.json")]
+    J[("PostgreSQL<br/>one JSONB table per collection")]
     F[("Cloud Firestore")]
     U[("Uploads: data/uploads<br/>or Cloud Storage")]
   end
@@ -150,7 +150,7 @@ sequenceDiagram
   - `migrate.ts`: data upgrades
   - `firebaseAdmin.ts`: Admin SDK initialisation
 - **Store (`server/src/db`):**
-  - The `Store` interface (`store.ts`) has two implementations: `LocalStore` (JSON file; in-memory with debounced writes and a process lock) and `FirestoreStore` (Admin SDK).
+  - The `Store` interface (`store.ts`) has three implementations: `PostgresStore` (default), `LocalStore` (JSON file; in-memory with debounced writes and a process lock) and `FirestoreStore` (Admin SDK).
   - Transactions buffer writes and commit them together.
 - **Scripts:**
   - `seed/run.ts` loads demo data (refused in production).
@@ -418,7 +418,7 @@ See `SECURITY.md` for detail. In brief:
 
 ## 17. Scalability considerations
 
-- **Local mode** is a single process with a single JSON file and filtering in memory. It suits development, demos and a small private pilot only, and cannot scale horizontally.
+- **One app process:** the timers and uploaded files belong to one container, and some lists are still filtered in memory. Move those before running several app containers against the same PostgreSQL.
 - **Firestore mode** scales storage. However, many list endpoints still load a collection (or a coarse filtered subset) and then filter and paginate in memory, which needs to become indexed queries with cursor pagination as data grows.
 - **Background timers** run inside the API process. With several instances, each one runs the sweeper and outbox worker. The operations are idempotent, but the work is duplicated, so a scheduled job is better at scale.
 - **Uploads** are buffered in memory up to the size limit.

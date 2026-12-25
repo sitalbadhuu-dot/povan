@@ -119,8 +119,11 @@ Copy-Item .env.example server\.env
 | `APP_URL` | Yes | The public origin, e.g. `https://byapari.example.com`. Used for CORS, email links and payment return URLs |
 | `JWT_SECRET` | Yes (local auth) | At least 32 random characters. The server **refuses to start** in production if it is missing, shorter, or the example placeholder |
 | `JWT_TTL` | No | Session length, default `12h` |
-| `DATA_MODE` / `AUTH_MODE` | No | `local` or `firebase`. They switch to `firebase` automatically when Firebase credentials are present |
-| `DATA_FILE`, `UPLOAD_DIR` | No | Where the local JSON database and uploaded files are kept (default `data/`). Put them on a **persistent disk** |
+| `DATABASE_URL` | Yes | PostgreSQL address. Docker Compose sets it for you |
+| `DATABASE_SSL`, `DATABASE_POOL_SIZE` | No | `1` for a managed database over the network; connections to keep (default 10) |
+| `SUPERADMIN_EMAIL`, `SUPERADMIN_NAME`, `SUPERADMIN_PASSWORD` | First start | Owner account, created when it does not exist |
+| `DATA_MODE` / `AUTH_MODE` | No | Data: `postgres` (default), `local` (JSON file) or `firebase`. Sign-in: `local` or `firebase` |
+| `DATA_FILE`, `UPLOAD_DIR` | No | Where the JSON database (`DATA_MODE=local` only) and uploaded files are kept (default `data/`). Put them on a **persistent disk** |
 | `MAX_UPLOAD_MB` | No | Upload size limit, default 10 |
 | `AUTO_SEED` | No | Demo data on first start of an empty store. Default on in development, **off in production** |
 | `ALLOW_DEMO_DATA_IN_PRODUCTION` | No | Only for a public demo site. Never set it on a real site |
@@ -174,17 +177,18 @@ A production server starts with an **empty** database: no demo users, products o
 
 3. Sign in, open **Admin → Settings**, and set commission, shipping, VAT, the return window, support contacts, bank transfer details and policies. Enable payment methods (section 8).
 
-`npm run seed` **wipes** the local store and loads demo data. Use it only on development or demo machines, and never on a server with real data. It refuses to run in production unless `ALLOW_DEMO_DATA_IN_PRODUCTION=1`.
+`npm run seed` **wipes** the database and loads demo data. Use it only on development or demo machines, and never on a server with real data. It refuses to run in production unless `ALLOW_DEMO_DATA_IN_PRODUCTION=1`.
 
 ## 6. Hosting options
 
 | Option | Data | Suits | Notes |
 |---|---|---|---|
-| **A. One Node service with a persistent disk** (a VPS such as DigitalOcean, Linode or a Nepali cloud provider; or Render / Railway with a disk) | Local JSON file (`DATA_MODE=local`) | **Staging and pilots (recommended for v0.0.1)** | Simplest setup, and it is the configuration that was actually tested. Run **one instance only**: the JSON store has a single writer |
+| **Docker Compose on one server** (EC2 or any VPS) | PostgreSQL | **Recommended** | See [DOCKER_GUIDE.md](DOCKER_GUIDE.md). Tested with Docker Desktop, not yet on EC2. Run one app container |
+| **A. One Node service with a persistent disk** (a VPS such as DigitalOcean, Linode or a Nepali cloud provider; or Render / Railway with a disk) | Local JSON file (`DATA_MODE=local`) | Older setup, kept for small trials | Simplest setup, and it is the configuration that was actually tested. Run **one instance only**: the JSON store has a single writer |
 | **B. Firebase Hosting + Cloud Run + Firestore + Cloud Storage** | Firestore | Production target | Already set up in the code (`firebase.json`, rules, index), but **not yet run against a live Firebase project**. Test it fully on a staging project first |
 | Vercel / Netlify functions | | **Not suitable** | The API is a long-running Express process with background timers (deadline sweeper and email outbox). Serverless functions would stop those |
 
-**Recommendation:** use option A for a staging site with test data now. Move to option B once a staging Firebase project has passed the full workflow test, the payment gateways are verified, and the items in section 10 are done.
+**Recommendation:** use Docker Compose with PostgreSQL. Consider option B only if a staging Firebase project has passed the full workflow test, the payment gateways are verified, and the items in section 10 are done.
 
 ### 6.1 Option A: a VPS (Ubuntu example)
 

@@ -93,13 +93,15 @@ The folder is called `po vendoero` (original working name). The brand is **Byapa
 - **16 Dec 2026:** guides only, no code changes. Deployment and security guide (`docs/CLOUD_GUIDE.md` Part 8), free test-site guide (`docs/FREE_TEST_GUIDE.md`: Render free plan with demo data, or a Cloudflare tunnel; Render free blocks SMTP and Firebase Spark has no file storage), and `docs/DEVELOPER_GUIDE.md` with the demo account list. README and root SECURITY.md updated to v0.0.4. Clean developer package and a full private backup were zipped to `Documents\Byapari-backups`.
 - **16 Dec 2026:** tagged and released v0.0.5 (pre-release) on commit `15c359f`; then set `package.json` versions to 0.0.5 so `/api/health` reports it.
 - **20 Dec 2026:** version named **v4** (4.0.0) at the owner's request; still alpha, no application code changes since 0.0.5. A Firebase test project was connected through `server/.env`: start-up and Firestore reads work; registration, sign-in, uploads and rules deployment are not tested. Localhost is set to `DATA_MODE=local` / `AUTH_MODE=local` for the demo accounts.
+- **25 Dec 2026:** moved to **PostgreSQL and Docker** at the owner's request, to deploy on EC2 later. Files stay on the server's disk for now (an S3/R2 change was started and reverted at the owner's request). Two databases in one container: `byapari` (Docker site, clean) and `byapari_dev` (`npm run dev`, imported from `data/db.json`, which was left unchanged). The owner's Super Admin comes from the git-ignored `.env`. Guide: `docs/DOCKER_GUIDE.md`.
 
 ## 3. Current status (honest)
 
 | Area | Status |
 |---|---|
 | Typecheck | Passes |
-| Automated tests | 159 / 159 pass (`server/test/`: accounts 18, api 18, qa 14, byapari 13, features 13, finance 11, hardening 9, calc 8, campaigns 8, construction 8, coupons 12, promotions 23, cloud 4) |
+| Automated tests | 173 on PostgreSQL; in memory the 6 PostgreSQL-only ones are skipped |
+| PostgreSQL and Docker | Working on the owner's PC with Docker Desktop: sign-in, upload, restart, backup and restore checked. **Not yet run on EC2, with a real domain, or on RDS** |
 | One account, buyer/seller dashboards, bulk deals, recommendations, Account & Role Management | Complete; tested automatically and in a browser on scratch data (desktop and phone). Not run on Firestore. Email sign-in only; no live chat |
 | Construction Marketplace | Simple requirement → quotation → selection → confirmation → contact-reveal flow complete and tested (automatically and in a browser on scratch data), with admin banner/tab/category settings and Construction management. All construction features are **off by default**: a Super Admin switches them on. Not built yet: project management after award, construction invoices/commission/settlements, legal agreement templates, reviews for construction work |
 | Marketplace finance (invoice, commission, ledger, delivery/COD, settlements, dashboards) | Complete and tested automatically and in a browser on scratch data. **Needs an accountant's review** of invoice wording, VAT on commission/delivery and the account mapping before real trading. Payouts are recorded manually; no automated bank/eSewa/Khalti transfer |
@@ -119,11 +121,11 @@ Not built: Fonepay, card payments, guest checkout, split award across vendors, t
 ## 4. Tech stack and layout
 
 - **npm workspaces**: `server/` (Express 4 + TypeScript run by `tsx`), `web/` (React 18, Vite 6, Tailwind 4, React Router 6), `shared/` (types, zod schemas, roles/permissions, price maths, Nepal data) used by both.
-- **Storage**: one `Store` interface (`server/src/db/store.ts`) with `LocalStore` (JSON file `data/db.json`) and `FirestoreStore`. 37 collections; see `docs/DATABASE_SCHEMA.md`.
+- **Storage**: one `Store` interface (`server/src/db/store.ts`) with `PostgresStore` (default), `LocalStore` (JSON file, `DATA_MODE=local`) and `FirestoreStore`. 84 collections; see `docs/DATABASE_SCHEMA.md`.
 - **Auth**: local mode = bcrypt + HS256 JWT with `tokenVersion` revocation; Firebase mode = `verifyIdToken`. 12 roles in `shared/roles.ts`. Ownership violations return 404.
 - **Payments**: never trust the browser. eSewa verified by HMAC + status API; Khalti by lookup API. Return URLs `APP_URL/payment/esewa/success|failure`, `APP_URL/payment/khalti/return`. No webhooks.
 - **Background jobs** (in-process): deadline sweeper every 60 s, email outbox every 30 s.
-- `tsx` is a devDependency but used at runtime, so production installs must keep dev dependencies (`npm ci`, not `--omit=dev`).
+- `tsx` runs the server in production too, so it is a normal dependency.
 
 | Path | Contents |
 |---|---|
@@ -138,16 +140,18 @@ Not built: Fonepay, card payments, guest checkout, split award across vendors, t
 
 ```powershell
 npm install          # first time (or after unzipping a backup)
-npm run seed         # create/reset local demo data in data/db.json
+sh deploy/make-env.sh you@example.com "Your Name" http://localhost:8080   # once, in Git Bash
+npm run db:up        # PostgreSQL in Docker
+npm run seed         # reset the development database to demo data
 npm run dev          # API on http://localhost:4000 + web on http://localhost:5173
-npm test             # 159 tests
+npm test             # 173 tests
 npm run typecheck
 npm run build
 ```
 
-Production setup (see `docs/CLOUD_GUIDE.md`): `npm ci --include=dev` → `npm run build` → `npm run init-catalog` → `npm run create-admin` → `npm start` behind HTTPS, with `NODE_ENV=production` and a strong `JWT_SECRET`. The server refuses weak secrets and refuses `seed` in production.
+Production setup: Docker Compose, see `docs/DOCKER_GUIDE.md`. The server refuses weak secrets and refuses `seed` in production.
 
-Configuration: copy `.env.example` to `server/.env` (read from the server folder). Defaults work for local dev without a `.env`.
+Configuration: `.env` in the project folder, made by `deploy/make-env.sh`. A `server/.env` is read first and wins (an older one may still say `DATA_MODE=local`).
 
 Demo accounts (local dev only) are created by `npm run seed` and shown on the login page's demo panel. Example: `customer@byapari.test`. The demo password is in `server/src/seed/seed.ts`; never publish it for a public site.
 

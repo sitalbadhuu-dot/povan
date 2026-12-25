@@ -2,7 +2,7 @@
 
 What every folder and file is for, what it contains, and where to look when you want to change something. Line counts are approximate (v0.0.1).
 
-**How the pieces fit:** the browser runs the **web** app (React). Every action calls the **server** API (`/api/...`). The server checks permissions, does all the maths and saves data through the **store** (a local JSON file or Firestore). Code in **shared** is used by both sides, so types, validation rules and permissions are defined once.
+**How the pieces fit:** the browser runs the **web** app (React). Every action calls the **server** API (`/api/...`). The server checks permissions, does all the maths and saves data through the **store** (PostgreSQL). Code in **shared** is used by both sides, so types, validation rules and permissions are defined once.
 
 ```
 po vendoero/
@@ -10,7 +10,7 @@ po vendoero/
 │   ├── src/
 │   │   ├── index.ts, app.ts, config.ts   start-up, middleware, settings
 │   │   ├── auth/       sign-in tokens and permission checks
-│   │   ├── db/         storage layer (local JSON file or Firestore)
+│   │   ├── db/         storage layer (PostgreSQL; JSON file and Firestore optional)
 │   │   ├── lib/        payments, email, PDFs, audit, notifications, helpers
 │   │   ├── routes/     the API endpoints, one file per area
 │   │   ├── scripts/    production set-up commands
@@ -66,7 +66,7 @@ po vendoero/
 |---|---|
 | `index.ts` | **Entry point.** Opens the store, loads demo data if `AUTO_SEED` and the DB is empty (never in production), runs migrations, starts the HTTP server on port 4000, and starts two timers: the **deadline sweeper** (every 60 s, closes bidding and sends "closing soon") the **email outbox** (every 30 s), the abandoned online-payment sweep (every 5 min) and **scheduled vendor settlement statements** (hourly; never pays anything). |
 | `app.ts` | Builds the Express app: security headers (helmet; CSP in production), CORS limited to `APP_URL` in production, 1 MB JSON body limit, rate limit (600/min), `authenticate`, mounts every router under `/api`, `/api/health`, serves the built web app in production, error handler. |
-| `config.ts` | Reads environment variables into one `config` object (mode, port, `APP_URL`, JWT secret, data file `data/db.json`, uploads `data/uploads`, max upload size, SMTP, gateways, Firebase). Refuses a weak `JWT_SECRET` in production. |
+| `config.ts` | Reads environment variables into one `config` object (mode, port, `APP_URL`, JWT secret, database address, owner account, uploads `data/uploads`, max upload size, SMTP, gateways, Firebase). Refuses a weak `JWT_SECRET` in production. |
 
 ### 2.2 `auth/`
 
@@ -79,9 +79,10 @@ po vendoero/
 | File | What it does |
 |---|---|
 | `db/store.ts` | The **storage interface** every route uses: `get`, `list` (filter, sort, paginate), `create`, `update`, `delete`, `count`, `transaction`. Lists the 47 collection names (`COLLECTIONS`). |
-| `db/localStore.ts` | Implementation that saves everything in **`data/db.json`**. Single lock = atomic transactions; writes to a temp file then renames (no half-written file). Used in development, tests and single-server hosting. |
+| `db/postgresStore.ts` | **The database in use.** Creates the tables and indexes, turns filters into SQL, and runs transactions with retries. |
+| `db/localStore.ts` | Implementation that saves everything in **`data/db.json`**. Single lock = atomic transactions; writes to a temp file then renames (no half-written file). Used for unit tests (in memory) and quick trials (`DATA_MODE=local`). |
 | `db/firestoreStore.ts` | Same interface on **Cloud Firestore** (used when Firebase is configured). Not yet tested against a real project. |
-| `db/index.ts` | `initStore()` picks Local or Firestore from the config; `db()` returns it. |
+| `db/index.ts` | `initStore()` picks PostgreSQL, Local or Firestore from the config; `db()` returns it. |
 
 ### 2.4 `lib/`: shared server logic
 
@@ -135,10 +136,12 @@ All mounted under `/api`. Full request/response details: [API_DOCUMENTATION.md](
 |---|---|---|
 | `scripts/create-admin.ts` | `npm run create-admin` | Creates the first Super Admin from `ADMIN_EMAIL` / `ADMIN_NAME` / `ADMIN_PASSWORD` (strong password required), or promotes an existing account. For production. |
 | `scripts/init-catalog.ts` | `npm run init-catalog` | Loads the standard categories into a real database. Safe to repeat; deletes nothing; not demo data. |
+| `scripts/import-json.ts` | `npm run import-json` | Copies an older `data/db.json` into an empty PostgreSQL database. |
+| `lib/bootstrap.ts` | — | On every start: creates the owner's Super Admin and the standard categories if missing. |
 | `seed/seed.ts` | — | All **demo data**: users for every role, vendors, organizations, products, requirements, bids, orders. Every record flagged `sample: true`. Holds the shared demo password. |
-| `seed/run.ts` | `npm run seed` | Wipes the **local** `data/db.json` and reloads the demo data. Refused in production. |
+| `seed/run.ts` | `npm run seed` | Wipes the development database and reloads the demo data. Refused in production. |
 
-### 2.7 `test/`: automated tests (159)
+### 2.7 `test/`: automated tests (173)
 
 | File | Covers |
 |---|---|

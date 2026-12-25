@@ -8,12 +8,14 @@ For v4. No earlier cloud experience is needed. Commands are for Windows PowerShe
 
 ## What the yellow bar means
 
-> "Local development mode: data is stored in `data/db.json` and records labelled Sample data are demonstration records. Connect Firebase in .env for production."
+> "Demo mode: records labelled Sample data are demonstration records, and the demo accounts share a published password. Do not use real customer details here."
+>
+> This guide covers Render and Firebase. The recommended setup is now Docker with PostgreSQL: [DOCKER_GUIDE.md](DOCKER_GUIDE.md).
 
 | The bar says | What it means | What makes it go away |
 |---|---|---|
 | Local development mode | The site runs with test settings and one-click demo sign-in | `NODE_ENV=production` on the server, **or** connecting Firebase |
-| Data is stored in `data/db.json` | All data is in one file on your computer | Firebase (Part 2), or a permanent disk on the host (Plan B) |
+| Data is stored on your computer | In PostgreSQL in Docker (or `data/db.json` with `DATA_MODE=local`) | Firebase (Part 2), or a permanent disk on the host (Plan B) |
 | Sample data | The shops, products and users are invented | Nothing to delete: a production site starts empty |
 
 **You do not edit any code.** It is only settings. Never put the demo data on a public site: its password is published in the project.
@@ -275,6 +277,7 @@ Skip Parts 1 and 2. Do Part 3 with these differences:
    | `NODE_ENV` | `production` |
    | `APP_URL` | your Render address |
    | `JWT_SECRET` | a long random text (command below) |
+   | `DATA_MODE` | `local` |
    | `DATA_FILE` | `/var/data/db.json` |
    | `UPLOAD_DIR` | `/var/data/uploads` |
 

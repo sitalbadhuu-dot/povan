@@ -39,7 +39,8 @@ Run these in the VS Code terminal, from the project folder:
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the API (port 4000) and the web app. Open **http://localhost:5173**. Code changes reload automatically. Stop with `Ctrl+C` |
-| `npm run seed` | Resets the local demo database (`data/db.json`). Deletes your local test orders |
+| `npm run db:up` | Starts PostgreSQL in Docker (Docker Desktop must be running). Needed before `npm run dev` |
+| `npm run seed` | Resets the development database. Deletes your local test orders |
 | `npm test` | Runs the automated tests |
 | `npm run typecheck` | Checks the TypeScript in server and web for errors |
 | `npm run build` | Typecheck plus a production build of the web app |

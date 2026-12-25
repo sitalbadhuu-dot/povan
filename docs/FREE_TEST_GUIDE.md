@@ -58,10 +58,11 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 | `NODE_ENV` | `production` |
 | `APP_URL` | `https://byapari-test.onrender.com` (your own name, no `/` at the end) |
 | `JWT_SECRET` | the long line from Step 1 |
+| `DATA_MODE` | `local` |
 | `AUTO_SEED` | `true` |
 | `ALLOW_DEMO_DATA_IN_PRODUCTION` | `true` |
 
-Do **not** add any `FIREBASE_` values: without them Byapari keeps its data in a file on the server.
+Do **not** add any `FIREBASE_` values: with `DATA_MODE=local` Byapari keeps its data in a file on the server.
 
 5. Choose **Create Web Service**. The first build takes about 5 to 10 minutes.
 6. In **Settings**, set **Health check path** to `/api/health`.
@@ -119,7 +120,7 @@ After a few seconds it prints an address like `https://some-random-words.tryclou
 In a **second** PowerShell window, in the project folder, put your address in the first line and run:
 
 ```powershell
-$env:APP_URL = "https://some-random-words.trycloudflare.com"; $env:DATA_FILE = "$PWD\data\online-test.json"; $env:UPLOAD_DIR = "$PWD\data\online-test-uploads"; npm start
+$env:APP_URL = "https://some-random-words.trycloudflare.com"; $env:DATA_MODE = "local"; $env:DATA_FILE = "$PWD\data\online-test.json"; $env:UPLOAD_DIR = "$PWD\data\online-test-uploads"; npm start
 ```
 
 The first time, it loads demo data into the new test file. Wait for `API ready on http://localhost:4000`, then open your address on your phone.

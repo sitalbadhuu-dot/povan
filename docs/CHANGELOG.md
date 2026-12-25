@@ -2,6 +2,23 @@
 
 All notable changes to Byapari are recorded here. Versions follow [Semantic Versioning](https://semver.org). Releases before 1.0.0 are development releases and may change without notice.
 
+## Unreleased - PostgreSQL and Docker
+
+### Added
+- **PostgreSQL is now the database** (`server/src/db/postgresStore.ts`): one JSONB table per collection, indexes on filtered fields, database-level uniqueness for email and order number, and SERIALIZABLE transactions that retry after a collision.
+- **Docker:** `Dockerfile` and `compose.yaml` (Caddy with automatic HTTPS, app, PostgreSQL), `deploy/make-env.sh` (random passwords), `deploy/backup.sh` and `docs/DOCKER_GUIDE.md`.
+- The owner's Super Admin (`SUPERADMIN_*` in `.env`) and the standard categories are created on first start.
+- `npm run db:up` and `npm run import-json` (copies an older `data/db.json`). CI runs the tests in memory and on PostgreSQL.
+
+### Changed
+- `DATA_MODE` defaults to `postgres`. The JSON file needs `DATA_MODE=local`. The server also reads `.env` from the project folder.
+- `/api/health` returns 503 when the database cannot be reached, and the server shuts down cleanly on SIGTERM.
+- `tsx` is a normal dependency, so production installs can leave out development packages.
+
+### Fixed
+- The site and checkout work when opened by IP address over plain http (security header and random-key function).
+- Two registrations with the same email at the same moment can no longer both succeed.
+
 ## 4.0.0 (v4) - 2026-12-20 - Version naming and local testing notes
 
 The owner chose the name v4 for the version after 0.0.5. It is still a development (alpha) release and **not production-ready**; the number does not mean that Firebase uploads and sign-in, eSewa, Khalti or email have been tested. There are no application code changes since 0.0.5.

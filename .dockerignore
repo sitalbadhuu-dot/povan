@@ -1,0 +1,20 @@
+# Never copy secrets, local data or installed packages into the image
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/*.log
+.git
+.github
+.vscode
+.claude
+data
+backups
+docs
+server/data
+server/test
+serviceAccount*.json
+*-service-account*.json
+*.pem
+*.key
+*.md

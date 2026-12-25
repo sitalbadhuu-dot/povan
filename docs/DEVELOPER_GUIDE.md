@@ -19,6 +19,19 @@ You need **Node.js 22.12 or newer** and Git. VS Code is recommended; see [VSCODE
 git clone https://github.com/sitalbadhuu-dot/povan.git byapari
 cd byapari
 npm install
+```
+
+The database is PostgreSQL in Docker, so start Docker Desktop. Create `.env` once, in Git Bash:
+
+```bash
+sh deploy/make-env.sh you@example.com "Your Name" http://localhost:8080
+```
+
+```powershell
+npm run db:up
+```
+
+```powershell
 npm run dev
 ```
 
@@ -53,7 +66,7 @@ The sign-in page has one-click buttons for 8 of these accounts. Type in the othe
 
 All seller accounts can also buy, using the **Buyer | Seller** switch in the top bar.
 
-Demo accounts work only in local mode. If `server/.env` has Firebase values, set `DATA_MODE=local` and `AUTH_MODE=local` there to use them, or set both to `firebase` to use Firebase, then restart.
+Demo accounts work only in local mode. If `server/.env` has Firebase values, set `DATA_MODE=postgres` and `AUTH_MODE=local` there to use them, or set both to `firebase` to use Firebase, then restart.
 
 No `.env` file is needed for local work. To change settings, copy `.env.example` to `server\.env`. Never commit `.env` files.
 
@@ -62,11 +75,12 @@ No `.env` file is needed for local work. To change settings, copy `.env.example`
 | Command | What it does |
 |---|---|
 | `npm run dev` | Website and API together, with reload |
-| `npm test` | All automated tests (Vitest + Supertest, about 160 tests, in-memory data) |
+| `npm test` | All automated tests (Vitest + Supertest, 173 tests, in memory; set `TEST_DATABASE_URL` to a database with "test" in its name to run them on PostgreSQL) |
 | `npm run typecheck` | TypeScript check of server and website |
 | `npm run build` | Typecheck the server and build the website into `web/dist` |
 | `npm start` | Run the API, which also serves `web/dist` (used in production) |
-| `npm run seed` | **Resets** `data/db.json` to demo data. Your local changes are lost |
+| `npm run db:up` | Start PostgreSQL in Docker |
+| `npm run seed` | **Resets** the development database to demo data. Your local changes are lost |
 | `npm run init-catalog` | Load the 18 standard categories into a real database (safe to repeat) |
 | `npm run create-admin` | Create or promote the first Super Admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` |
 
@@ -82,7 +96,7 @@ server/            Express API in TypeScript (run with tsx, no compile step)
   src/index.ts     Start-up: database, demo seeding, background timers
   src/config.ts    All environment variables, read in one place
   src/auth/        Sign-in, tokens, roles and capability checks
-  src/db/          Store interface + LocalStore (JSON file) + FirestoreStore
+  src/db/          Store interface + PostgresStore + LocalStore (JSON file) + FirestoreStore
   src/routes/      One file per area: shop, vendors, requirements, bids, bulk, admin, ...
   src/lib/         Business logic: payments, finance ledger, coupons, recommendations, mail, PDF
   src/scripts/     create-admin, init-catalog
@@ -101,9 +115,10 @@ docs/              Documentation (this folder)
 
 ### Data
 
-- **Local mode** (default): everything in `data/db.json`, uploads in `data/uploads/`. `data/` is never committed; it holds password hashes and personal data.
+- **PostgreSQL** (default): `npm run dev` uses the database `byapari_dev`; the Docker site uses `byapari`. Uploads are in `data/uploads/`. `data/` and `.env` are never committed. See [DOCKER_GUIDE.md](DOCKER_GUIDE.md).
+- **JSON file** (`DATA_MODE=local`): everything in `data/db.json`, for a quick trial without a database.
 - **Firebase mode**: switched on when `FIREBASE_PROJECT_ID` and a service-account key are set. Data goes to Firestore, files to Cloud Storage, sign-in to Firebase Authentication. Browsers never talk to Firestore directly: the rules deny all client access and only the server (Admin SDK) reads and writes.
-- Routes use only the `db()` store interface (`server/src/db/store.ts`), so code works in both modes. Do not import Firestore in a route.
+- Routes use only the `db()` store interface (`server/src/db/store.ts`), so code works in every mode. Do not import Firestore in a route.
 
 Collections and fields: [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md). Endpoints: [API_DOCUMENTATION.md](API_DOCUMENTATION.md). Diagrams and workflows: [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md).
 

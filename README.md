@@ -52,7 +52,8 @@ The two stay separate: a shop order never becomes a tender, and a tender never c
 | Web (`web/`) | React 18, TypeScript, Vite 6, Tailwind CSS 4, React Router 6, lucide-react |
 | API (`server/`) | Node.js 22.12+, Express 4, TypeScript (run with `tsx`), zod, bcryptjs, jsonwebtoken, helmet, express-rate-limit, multer, pdfkit, exceljs, nodemailer, firebase-admin |
 | Shared (`shared/`) | Domain types, zod schemas, roles and permissions, pricing and scoring maths, Nepal locations. Used by both sides; the server is authoritative |
-| Data | Local JSON file store (development and staging) or Cloud Firestore (production target) |
+| Data | PostgreSQL 17 (one JSONB table per collection). Optional: Cloud Firestore, or a JSON file for a quick trial |
+| Deployment | Docker Compose: Caddy (HTTPS), app, PostgreSQL. See [DOCKER_GUIDE](docs/DOCKER_GUIDE.md) |
 | Auth | Local (bcrypt + JWT) or Firebase Authentication |
 | Tests | Vitest + Supertest |
 
@@ -63,10 +64,10 @@ The two stay separate: a shop order never becomes a tender, and a tender never c
 ├── server/                 Express API
 │   ├── src/
 │   │   ├── auth/           authentication and permission middleware
-│   │   ├── db/             Store interface, LocalStore (JSON) and FirestoreStore
+│   │   ├── db/             Store interface, PostgresStore, LocalStore (JSON), FirestoreStore
 │   │   ├── lib/            core helpers, payments, mailer, PDFs, services, migrations
 │   │   ├── routes/         HTTP endpoints by module (152 endpoints in total)
-│   │   ├── scripts/        create-admin, init-catalog
+│   │   ├── scripts/        create-admin, init-catalog, import-json
 │   │   ├── seed/           demo data (development only)
 │   │   ├── config.ts       environment configuration
 │   │   └── index.ts        start-up, background timers
@@ -101,13 +102,17 @@ npm install
 
 ## Environment variables
 
-Copy the template to `server/.env` (the server reads `.env` from the `server/` folder):
+With Docker Desktop running, create `.env` with random passwords (in Git Bash), then start PostgreSQL:
 
-```powershell
-Copy-Item .env.example server\.env
+```bash
+sh deploy/make-env.sh you@example.com "Your Name" http://localhost:8080
 ```
 
-Local development needs no changes. For any public server, set at least `NODE_ENV=production`, `APP_URL` and a `JWT_SECRET` of 32 or more random characters. Every variable is explained in [`.env.example`](.env.example) and in [DEPLOYMENT_GUIDE §3](docs/DEPLOYMENT_GUIDE.md#3-environment-variables). **Never commit `.env` files or service-account keys.**
+```powershell
+npm run db:up
+```
+
+The server reads `server/.env` first and then the `.env` in the project folder. For any public server, set at least `NODE_ENV=production`, `APP_URL` and a `JWT_SECRET` of 32 or more random characters. Every variable is explained in [`.env.example`](.env.example) and in [DEPLOYMENT_GUIDE §3](docs/DEPLOYMENT_GUIDE.md#3-environment-variables). **Never commit `.env` files or service-account keys.**
 
 ## Local development
 
@@ -125,11 +130,13 @@ On the first start with an empty store, demo data is loaded automatically (devel
 
 | Command | What it does | Where to use it |
 |---|---|---|
-| `npm run seed` | **Wipes** the local store and loads demo data | Development and demo machines only. Refused in production |
+| `npm run db:up` | Starts PostgreSQL in Docker | Your own computer |
+| `npm run import-json` | Copies an older `data/db.json` into an empty database | Moving from the JSON store |
+| `npm run seed` | **Wipes** the development database (`byapari_dev`) and loads demo data | Development and demo machines only. Refused in production |
 | `npm run init-catalog` | Adds the 18 standard categories; never overwrites or deletes | Any environment, including production |
 | `npm run create-admin` | Creates the first Super Admin, or promotes an existing account, from `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Real deployments |
 
-The local store lives in `data/db.json`, and uploads in `data/uploads/` (both are git-ignored). For Firestore, see [DEPLOYMENT_GUIDE §6.2](docs/DEPLOYMENT_GUIDE.md#62-option-b-firebase--cloud-run-production-target-not-yet-verified-live). The full schema is in [DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md).
+The Super Admin in `SUPERADMIN_EMAIL` / `SUPERADMIN_PASSWORD` and the standard categories are created on first start. Uploads are kept in `data/uploads/` (git-ignored), or in a Docker volume. To run everything in Docker, see [DOCKER_GUIDE.md](docs/DOCKER_GUIDE.md). For Firestore, see [DEPLOYMENT_GUIDE §6.2](docs/DEPLOYMENT_GUIDE.md#62-option-b-firebase--cloud-run-production-target-not-yet-verified-live). The full schema is in [DATABASE_SCHEMA.md](docs/DATABASE_SCHEMA.md).
 
 ## Build
 
