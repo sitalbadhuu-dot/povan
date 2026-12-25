@@ -5,7 +5,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../db';
 import { publicUser, requirePerm } from '../auth/auth';
-import { ah, badRequest, conflict, forbidden, HttpError, notFound, nowIso, paginate, parse } from '../lib/core';
+import { ah, badRequest, conflict, forbidden, HttpError, notFound, nowIso, paginate, parse, sameData } from '../lib/core';
 import { audit, notify } from '../lib/services';
 import { canSuspend, CONTROL_DOC, currentControl, describeAccount, loadControl } from '../lib/accounts';
 import { accountControlSchema, applicationStatus, CAPABILITIES, CAPABILITY_INFO, moduleRoles, MODULES, suspendedList, type AccountControl, type ModuleKey } from '../../../shared/accounts';
@@ -128,7 +128,7 @@ r.put('/admin/account-control', requirePerm('feature:manage'), ah(async (req, re
   const before = currentControl();
   await db().set('settings', { id: CONTROL_DOC, ...input });
   const next = await loadControl(true);
-  const changed = (Object.keys(input) as (keyof AccountControl)[]).filter((k) => JSON.stringify(before[k]) !== JSON.stringify(next[k]));
+  const changed = (Object.keys(input) as (keyof AccountControl)[]).filter((k) => !sameData(before[k], next[k]));
   await audit(req, 'account.control_update', 'settings', CONTROL_DOC, {
     changed, modulesOff: MODULES.filter((m: ModuleKey) => !next.modules[m].enabled), buyerOff: next.buyerOff, sellerOff: next.sellerOff, recommendations: next.recommendations,
   });

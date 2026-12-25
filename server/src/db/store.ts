@@ -1,4 +1,4 @@
-// Storage abstraction over Cloud Firestore (production) and a local JSON file (development/tests).
+// Storage abstraction. PostgreSQL is the database; an in-memory/JSON store serves quick unit tests, and Firestore is optional.
 // Collection names follow the Firestore data model documented in docs/DATABASE_SCHEMA.md.
 
 export const COLLECTIONS = [
@@ -40,7 +40,7 @@ export interface Tx {
 }
 
 export interface Store {
-  readonly kind: 'local' | 'firebase';
+  readonly kind: 'postgres' | 'local' | 'firebase';
   get<T>(col: Collection, id: string): Promise<T | null>;
   list<T>(col: Collection, opts?: ListOptions): Promise<T[]>;
   set<T extends { id: string }>(col: Collection, doc: T): Promise<T>;
@@ -49,6 +49,8 @@ export interface Store {
   /** Reads then writes atomically. Writes are buffered and committed together at the end. */
   transaction<R>(fn: (tx: Tx) => Promise<R>): Promise<R>;
   count(col: Collection): Promise<number>;
+  /** Fails when the database cannot be reached. Used by the health check. */
+  ping?(): Promise<void>;
 }
 
 export function matches(doc: Record<string, unknown>, where: Where[] = []): boolean {

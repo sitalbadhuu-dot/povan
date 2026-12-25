@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../db';
 import { requireAuth, requirePerm } from '../auth/auth';
-import { ah, badRequest, conflict, forbidden, newId, nextRef, notFound, now, nowIso, paginate, parse, stamp } from '../lib/core';
+import { ah, badRequest, conflict, forbidden, newId, nextRef, notFound, now, nowIso, paginate, parse, sameData, stamp } from '../lib/core';
 import { audit, getSettings, notify, usersWithRole } from '../lib/services';
 import { requirementSchema, type RequirementInput } from '../../../shared/schemas';
 import { round2 } from '../../../shared/calc';
@@ -130,7 +130,7 @@ r.put('/requirements/:id', requireAuth, ah(async (req, res) => {
   if (Date.parse(input.bidDeadline) < now().getTime() + 24 * 3600_000) throw badRequest('After an amendment vendors need at least 24 hours: extend the deadline.');
   const next = withItems(input);
   if (Boolean(cur.items?.length) !== Boolean(next.items?.length) || (cur.items?.length ?? 1) !== (next.items?.length ?? 1)) throw badRequest('Line items cannot be added or removed after publication. Cancel and re-post the requirement instead.');
-  const changes = AMENDABLE.filter((f) => JSON.stringify(cur[f] ?? null) !== JSON.stringify(next[f] ?? null)).map((f) => ({ field: f, from: cur[f], to: next[f] }));
+  const changes = AMENDABLE.filter((f) => !sameData(cur[f] ?? null, next[f] ?? null)).map((f) => ({ field: f, from: cur[f], to: next[f] }));
   if (!changes.length) throw badRequest('No amendable fields changed.');
   const patch = Object.fromEntries(changes.map((c) => [c.field, c.to])) as Partial<Requirement>;
   if (patch.quantity || patch.items) patch.estimatedBudget = next.estimatedBudget;

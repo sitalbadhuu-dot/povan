@@ -14,6 +14,14 @@ jobs:
     strategy:
       matrix:
         node-version: [22.x, 24.x]
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,7 +32,11 @@ jobs:
         run: npm ci
       - name: Typecheck (server and web)
         run: npm run typecheck
-      - name: Tests (server)
+      - name: Tests (server, in memory)
         run: npm test
+      - name: Tests (server, on PostgreSQL)
+        run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/byapari_test
       - name: Build (web)
         run: npm run build

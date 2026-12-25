@@ -6,7 +6,8 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { config } from './config';
 import { authenticate } from './auth/auth';
-import { errorHandler } from './lib/core';
+import { ah, errorHandler } from './lib/core';
+import { db } from './db';
 import { esewaFormOrigins } from './lib/payments';
 import auth from './routes/auth';
 import catalog from './routes/catalog';
@@ -40,6 +41,8 @@ function contentSecurityPolicy() {
   return { directives: {
     // Checkout posts a signed form to eSewa.
     formAction: ["'self'", ...esewaFormOrigins()],
+    // Without HTTPS (a new server opened by its IP address) this rule would send every script to an https address that does not exist.
+    ...(config.appUrl.startsWith('http://') ? { upgradeInsecureRequests: null } : {}),
     ...(fb ? {
       scriptSrc: ["'self'", 'https://apis.google.com'],
       connectSrc: ["'self'", 'https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com'],
@@ -62,7 +65,11 @@ export function createApp() {
   app.use('/api', rateLimit({ windowMs: 60_000, limit: config.isTest ? 100_000 : 600, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Slow down a little.' } }));
   app.use('/api', authenticate);
 
-  app.get('/api/health', (_req, res) => res.json({ ok: true, version: APP_VERSION, dataMode: config.dataMode, authMode: config.authMode }));
+  app.get('/api/health', ah(async (_req, res) => {
+    let ok = true;
+    try { await db().ping?.(); } catch (e) { ok = false; console.error('health check: database unreachable:', (e as Error).message); }
+    res.status(ok ? 200 : 503).json({ ok, version: APP_VERSION, dataMode: config.dataMode, authMode: config.authMode });
+  }));
   app.use('/api/auth', auth);
   for (const router of [catalog, shop, coupons, vendors, orgs, files, requirements, bids, evaluation, fulfilment, tickets, campaigns, promotions, finance, features, construction, bulk, account, adminAccounts, admin]) app.use('/api', router);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));

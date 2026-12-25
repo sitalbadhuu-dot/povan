@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { db } from '../db';
 import { can, isAdmin, requireAuth, requirePerm } from '../auth/auth';
-import { ah, badRequest, conflict, forbidden, newId, notFound, now, nowIso, paginate, parse, stamp } from '../lib/core';
+import { ah, badRequest, conflict, forbidden, newId, notFound, now, nowIso, paginate, parse, sameData, stamp } from '../lib/core';
 import { audit, getSettings, notify, usersWithRole } from '../lib/services';
 import { productSchema } from '../../../shared/schemas';
 import { dealLive } from '../../../shared/bulk';
@@ -187,7 +187,7 @@ r.put('/products/:id', requirePerm('product:manage_own', 'product:manage_any'), 
   const input = parse(productSchema, req.body);
   const settings = await getSettings();
   // Material edits (name, description, specifications, images, category) by a vendor send an approved listing back for review.
-  const material = ['name', 'description', 'categoryId', 'images', 'specifications', 'brandId', 'model'].some((k) => JSON.stringify(cur[k as keyof Product] ?? null) !== JSON.stringify((input as Record<string, unknown>)[k] ?? null));
+  const material = ['name', 'description', 'categoryId', 'images', 'specifications', 'brandId', 'model'].some((k) => !sameData(cur[k as keyof Product] ?? null, (input as Record<string, unknown>)[k] ?? null));
   const needsReview = settings.productApprovalRequired && !can(req.user, 'product:approve') && (cur.status === 'PENDING_REVIEW' || cur.status === 'REJECTED' || material);
   const status = needsReview ? 'PENDING_REVIEW' : input.status === 'INACTIVE' ? 'INACTIVE' : input.stock === 0 ? 'OUT_OF_STOCK' : 'ACTIVE';
   const doc = await db().update<Product>('products', req.params.id, { ...input, status, reviewNote: needsReview ? undefined : cur.reviewNote, updatedAt: nowIso() });

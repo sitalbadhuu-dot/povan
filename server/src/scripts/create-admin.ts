@@ -8,8 +8,7 @@
 // Firebase-auth mode: the person must sign in once first (that creates their profile); this script then grants SUPER_ADMIN.
 import bcrypt from 'bcryptjs';
 import { config } from '../config';
-import { db, initStore } from '../db';
-import { LocalStore } from '../db/localStore';
+import { closeStore, db, initStore } from '../db';
 import { newId, nowIso } from '../lib/core';
 import type { User } from '../../../shared/types';
 
@@ -23,7 +22,7 @@ const name = process.env.ADMIN_NAME?.trim() || 'Platform Admin';
 const password = process.env.ADMIN_PASSWORD;
 if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) fail('set ADMIN_EMAIL to a valid email address.');
 
-const store = await initStore();
+await initStore();
 const [existing] = await db().list<User>('users', { where: [['email', '==', email]], limit: 1 });
 
 if (existing) {
@@ -42,5 +41,5 @@ if (existing) {
   await db().set('users', user);
   console.log(`create-admin: created Super Admin ${email}.`);
 }
-if (store instanceof LocalStore) store.flushNow();
+await closeStore();
 process.exit(0);

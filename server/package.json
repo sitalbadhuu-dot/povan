@@ -10,7 +10,8 @@
     "create-admin": "tsx src/scripts/create-admin.ts",
     "init-catalog": "tsx src/scripts/init-catalog.ts",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "import-json": "tsx src/scripts/import-json.ts"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
@@ -25,6 +26,8 @@
     "multer": "^1.4.5-lts.1",
     "nodemailer": "^10.6.3",
     "pdfkit": "^0.15.1",
+    "pg": "^8.23.1",
+    "tsx": "^4.23.16",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -36,9 +39,9 @@
     "@types/node": "^22.9.0",
     "@types/nodemailer": "^8.0.2",
     "@types/pdfkit": "^0.13.5",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^6.0.2",
     "supertest": "^7.0.0",
-    "tsx": "^4.19.2",
     "typescript": "^5.6.3",
     "vitest": "^5.1.2"
   }
