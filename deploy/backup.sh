@@ -1,6 +1,12 @@
 #!/bin/sh
 # Saves the database and the uploaded files into backups/. Run from anywhere: sh deploy/backup.sh
-# Restore steps: docs/DOCKER_GUIDE.md. Backups hold personal data: keep them private, and keep a copy on another machine.
+# Backups hold personal data: keep them private, and keep a copy on another machine.
+#
+# Restore (replaces the current data):
+#   docker compose stop app
+#   docker compose exec -T db pg_restore -U byapari -d byapari --clean --if-exists --single-transaction < backups/NAME.dump
+#   docker compose start app
+#   docker compose exec -T app tar -C /data -xzf - < backups/NAME-uploads.tar.gz
 set -eu
 cd "$(dirname "$0")/.."
 umask 077

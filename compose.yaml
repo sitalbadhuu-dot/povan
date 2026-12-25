@@ -1,5 +1,5 @@
 # Byapari with PostgreSQL. First time: `sh deploy/make-env.sh`, then `docker compose up -d --build`.
-# Guide: docs/DOCKER_GUIDE.md
+# Data lives in the volumes at the bottom: `docker compose down` keeps it, `docker compose down -v` deletes it.
 name: byapari
 
 x-logs: &logs

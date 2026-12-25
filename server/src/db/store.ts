@@ -1,5 +1,5 @@
 // Storage abstraction. PostgreSQL is the database; an in-memory/JSON store serves quick unit tests, and Firestore is optional.
-// Collection names follow the Firestore data model documented in docs/DATABASE_SCHEMA.md.
+// The fields of each record are defined in shared/types.ts.
 
 export const COLLECTIONS = [
   'users', 'organizations', 'organizationMembers', 'vendors', 'vendorDocuments', 'categories', 'brands',
