@@ -7,7 +7,7 @@ import { db } from '../db';
 import { announceSignUp, publicUser, requireAuth, requireSession, signToken } from '../auth/auth';
 import { ah, badRequest, conflict, HttpError, newId, now, nowIso, parse, stamp } from '../lib/core';
 import { audit, getSettings, sendSystemEmail } from '../lib/services';
-import { smtpConfigured } from '../lib/mailer';
+import { emailConnected } from '../lib/mailSettings';
 import { getTheme } from '../lib/theme';
 import { addressSchema, loginSchema, profileSchema, registerSchema } from '../../../shared/schemas';
 import { MAX_SAVED, type Address, type Product, type User } from '../../../shared/types';
@@ -32,7 +32,7 @@ async function consumeToken(token: string, purpose: 'VERIFY' | 'RESET') {
 }
 
 /** On a developer's computer without an email service, the page shows the link that would have been emailed. */
-const showLinks = () => !config.isProd && !smtpConfigured();
+const showLinks = async () => !config.isProd && !(await emailConnected());
 const sendVerification = (user: User, link: string) => sendSystemEmail(user.email, {
   subject: 'Verify your email', minutes: 48 * 60, body: `Hello ${user.name},\n\nThank you for signing up. Please confirm that this is your email address. The link works for 48 hours.`,
   button: { label: 'Verify my email', url: link }, note: 'If you did not create this account, you can ignore this email.',
@@ -47,7 +47,7 @@ r.get('/config', ah(async (_req, res) => {
     membersOnly: config.membersOnly,
     dataMode: config.dataMode,
     /** Whether links for passwords and verification can really be emailed. */
-    emailReady: config.authMode === 'firebase' || smtpConfigured(),
+    emailReady: config.authMode === 'firebase' || (await emailConnected()),
     platformName: s.platformName,
     tagline: s.tagline,
     currency: s.currency,
@@ -78,7 +78,7 @@ r.post('/register', authLimiter, ah(async (req, res) => {
   await sendVerification(user, link);
   await audit({ ...req, user } as never, 'user.register', 'users', user.id, { accountType: input.accountType });
   await announceSignUp(user);
-  res.status(201).json({ token: signToken(user), user: publicUser(user), ...(showLinks() ? { devVerificationLink: link } : {}) });
+  res.status(201).json({ token: signToken(user), user: publicUser(user), ...((await showLinks()) ? { devVerificationLink: link } : {}) });
 }));
 
 r.post('/login', authLimiter, ah(async (req, res) => {
@@ -139,7 +139,7 @@ r.post('/resend-verification', requireSession, authLimiter, ah(async (req, res) 
   const token = await issueToken(req.user!.id, 'VERIFY', 48 * 3600 * 1000);
   const link = `${config.appUrl}/verify-email?token=${token}`;
   await sendVerification(req.user!, link);
-  res.json({ ok: true, ...(showLinks() ? { devVerificationLink: link } : {}) });
+  res.json({ ok: true, ...((await showLinks()) ? { devVerificationLink: link } : {}) });
 }));
 
 r.post('/forgot-password', authLimiter, ah(async (req, res) => {
@@ -157,7 +157,7 @@ r.post('/forgot-password', authLimiter, ah(async (req, res) => {
     });
   }
   // Same response whether or not the account exists (prevents account enumeration).
-  res.json({ ok: true, ...(devResetLink && showLinks() ? { devResetLink } : {}) });
+  res.json({ ok: true, ...(devResetLink && (await showLinks()) ? { devResetLink } : {}) });
 }));
 
 r.post('/reset-password', authLimiter, ah(async (req, res) => {

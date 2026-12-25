@@ -725,6 +725,12 @@ export interface Campaign extends BaseDoc {
 /** What the storefront receives: only live campaigns, without admin bookkeeping. */
 export type PublicCampaign = Pick<Campaign, 'id' | 'name' | 'description' | 'linkUrl' | 'openInNewTab' | 'clickTarget' | 'ctaText' | 'durationSeconds' | 'frequency' | 'delaySeconds' | 'devices' | 'priority' | 'updatedAt'> & { imageUrl: string };
 
+/** What the settings page may know about the email service. The key itself never leaves the server. */
+export interface EmailServiceView {
+  source: 'SAVED' | 'SERVER' | 'NONE'; service: 'SENDGRID' | 'SMTP'; host: string; port: number; user: string; fromEmail: string; fromName: string;
+  keySaved: boolean; keyUnreadable: boolean; keyHint?: string; updatedAt?: string;
+}
+
 export interface PlatformSettings {
   platformName: string;
   tagline: string;

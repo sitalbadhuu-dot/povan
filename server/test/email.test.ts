@@ -5,6 +5,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { api, app, freshDb, loginAll, store } from './helpers';
 import { closeDemoAccounts, ensureSuperAdmin } from '../src/lib/bootstrap';
 import { drainOutbox } from '../src/lib/mailer';
+import { mailConfig } from '../src/lib/mailSettings';
+import { config } from '../src/config';
 import type { User } from '../../shared/types';
 
 const inbox: { to: string; raw: string }[] = [];
@@ -20,6 +22,7 @@ const server = net.createServer((socket) => {
       if (data !== null) {
         if (line === '.') { inbox.push({ to, raw: data }); data = null; socket.write('250 ok\r\n'); } else data += `${line}\n`;
       } else if (/^DATA/i.test(line)) { data = ''; socket.write('354 go\r\n'); } else if (/^QUIT/i.test(line)) socket.end('221 bye\r\n');
+      else if (/^STARTTLS/i.test(line)) socket.write('502 no\r\n');
       else { to = /^RCPT TO:<(.*?)>/i.exec(line)?.[1] ?? to; socket.write('250 ok\r\n'); }
     }
   });
@@ -82,5 +85,73 @@ describe('demo accounts', () => {
     const users = await store.list<User>('users');
     expect(users.filter((u) => u.roles.includes('SUPER_ADMIN')).map((u) => u.email)).toEqual(['owner@shop.com.np']);
     expect(await closeDemoAccounts()).toBe(0);
+  });
+});
+
+describe('email service in System settings', () => {
+  const KEY = 'SG.abcdefghijklmnop.qrstuvwxyz-1234';
+  const PATH = '/api/admin/email';
+  const local = () => ({ service: 'SMTP', host: '127.0.0.1', port: Number(process.env.SMTP_PORT), user: '', fromEmail: 'hello@shop.com.np', fromName: 'Shop' });
+  const saved = async () => JSON.stringify(await store.get('settings', 'email'));
+  beforeEach(async () => { await loginAll('superadmin', 'admin', 'customer'); });
+
+  it('is for super admins only', async () => {
+    for (const who of ['admin', 'customer']) {
+      expect((await api(who).get(PATH)).status).toBe(403);
+      expect((await api(who).put(PATH, local())).status).toBe(403);
+      expect((await api(who).post(`${PATH}/test`)).status).toBe(403);
+      expect((await api(who).delete(PATH)).status).toBe(403);
+    }
+    expect(await store.get('settings', 'email')).toBeFalsy();
+  });
+
+  it('is used instead of the server settings, can be changed, and can be removed', async () => {
+    expect((await api('superadmin').get(PATH)).body).toMatchObject({ source: 'SERVER', keySaved: false });
+    const res = await api('superadmin').put(PATH, local());
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toMatchObject({ source: 'SAVED', problem: null });
+    await store.set('outbox', { id: 'one', to: EMAIL, channel: 'EMAIL', subject: 'S', body: 'B', status: 'QUEUED', createdAt: new Date().toISOString() });
+    await drainOutbox();
+    expect(inbox.at(-1)!.raw).toContain('From: Shop <hello@shop.com.np>');
+    await api('superadmin').put(PATH, { ...local(), fromName: 'New name' });
+    expect((await mailConfig())!.from).toEqual({ name: 'New name', address: 'hello@shop.com.np' });
+    expect((await api('superadmin').delete(PATH)).body.source).toBe('SERVER');
+    expect((await mailConfig())!.from).toBe(process.env.MAIL_FROM);
+  });
+
+  it('keeps the key encrypted, out of every answer and out of the audit log', async () => {
+    // The key is stored for a server that refuses it, so nothing here reaches SendGrid.
+    const smtp = { ...local(), user: 'apikey', key: KEY };
+    const res = await api('superadmin').put(PATH, smtp);
+    expect(res.body).toMatchObject({ keySaved: true, keyHint: '1234' });
+    expect(res.body.problem).toBeTruthy();
+    const everything = [await saved(), JSON.stringify(res.body), JSON.stringify((await api('superadmin').get(PATH)).body), JSON.stringify(await store.list('auditLogs')), JSON.stringify((await api('superadmin').get('/api/admin/settings')).body)].join();
+    expect(everything).not.toContain(KEY);
+    expect((await mailConfig())!.pass).toBe(KEY);
+    // Left empty, the saved key stays. It is never sent to a different server.
+    expect((await api('superadmin').put(PATH, { ...smtp, key: '', fromName: 'Other' })).status).toBe(200);
+    expect((await mailConfig())!.pass).toBe(KEY);
+    const moved = await api('superadmin').put(PATH, { ...smtp, key: '', host: 'mail.elsewhere.com.np' });
+    expect(moved.status).toBe(400);
+    expect((await mailConfig())!.host).toBe('127.0.0.1');
+  });
+
+  it('asks for the key again when the server secret has changed', async () => {
+    await api('superadmin').put(PATH, { ...local(), user: 'apikey', key: KEY });
+    const before = config.jwtSecret;
+    config.jwtSecret = 'another-secret';
+    try {
+      expect(await mailConfig()).toBeNull();
+      const { emailView } = await import('../src/lib/mailSettings');
+      expect(await emailView()).toMatchObject({ keySaved: true, keyUnreadable: true });
+    } finally { config.jwtSecret = before; }
+  });
+
+  it('refuses a wrong key format and a missing key', async () => {
+    const sg = { service: 'SENDGRID', fromEmail: 'hello@shop.com.np', fromName: 'Shop' };
+    expect((await api('superadmin').put(PATH, { ...sg, key: 'my password' })).status).toBe(422);
+    expect((await api('superadmin').put(PATH, sg)).status).toBe(400);
+    expect((await api('superadmin').put(PATH, { ...sg, key: KEY, fromEmail: 'nobody' })).status).toBe(422);
+    expect(await store.get('settings', 'email')).toBeFalsy();
   });
 });

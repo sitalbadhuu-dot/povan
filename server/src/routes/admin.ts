@@ -5,13 +5,15 @@ import { db } from '../db';
 import { can, isAdmin, publicUser, requireAuth, requirePerm } from '../auth/auth';
 import { ah, badRequest, conflict, forbidden, notFound, nowIso, paginate, parse } from '../lib/core';
 import { audit, getSettings, notify, sendSystemEmail, DEFAULT_SETTINGS } from '../lib/services';
-import { roleAssignSchema, weightsSchema } from '../../../shared/schemas';
+import { emailServiceSchema, roleAssignSchema, weightsSchema } from '../../../shared/schemas';
 import { feeOn, round2 } from '../../../shared/calc';
 import { addPlatformCommissionRule } from '../lib/finance';
 import type { AuditLog, Bid, Invoice, Notification, Order, Organization, PlatformSettings, Product, PurchaseOrder, Requirement, User, Vendor } from '../../../shared/types';
 import { canViewRequirementAsBuyer, refreshStatus } from './procurementAccess';
 import { getTheme, saveTheme } from '../lib/theme';
 import { THEME_IDS } from '../../../shared/theme';
+import { checkEmail, drainOutbox, sendTestEmail } from '../lib/mailer';
+import { emailConnected, emailView, removeEmail, saveEmail } from '../lib/mailSettings';
 import { sendRows } from '../lib/exporter';
 import { ORDER_STATUSES, type UserStatus } from '../../../shared/types';
 import { config } from '../config';
@@ -129,11 +131,33 @@ r.put('/admin/theme', requireAuth, ah(async (req, res) => {
   res.json({ theme });
 }));
 
+/** The email service holds a secret key, so only a super admin may see or change it. The key itself is never sent back. */
+const superOnly = ah(async (req, _res, next) => { if (!req.user!.roles.includes('SUPER_ADMIN')) throw forbidden('Only a super admin can manage the email service.'); next(); });
+r.get('/admin/email', requireAuth, superOnly, ah(async (_req, res) => res.json(await emailView())));
+r.put('/admin/email', requireAuth, superOnly, ah(async (req, res) => {
+  const input = parse(emailServiceSchema, req.body);
+  const { keyChanged } = await saveEmail(input, req.user!.id);
+  await audit(req, 'settings.email_update', 'settings', 'email', { service: input.service, fromEmail: input.fromEmail, keyChanged });
+  const problem = await checkEmail();
+  if (!problem) drainOutbox().catch((e) => console.error('outbox drain failed', e));
+  res.json({ ...(await emailView()), problem });
+}));
+r.delete('/admin/email', requireAuth, superOnly, ah(async (req, res) => {
+  await removeEmail();
+  await audit(req, 'settings.email_remove', 'settings', 'email');
+  res.json(await emailView());
+}));
+r.post('/admin/email/test', requireAuth, superOnly, ah(async (req, res) => {
+  const problem = await sendTestEmail(req.user!.email);
+  await audit(req, 'settings.email_test', 'settings', 'email', { sent: !problem });
+  if (problem) throw badRequest(problem);
+  res.json({ sentTo: req.user!.email });
+}));
+
 r.get('/admin/outbox', requirePerm('settings:manage'), ah(async (_req, res) => {
-  const { smtpConfigured } = await import('../lib/mailer');
   const items = (await db().list<{ id: string; status: string; channel: string; subject: string; error?: string; createdAt: string }>('outbox')).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const counts = items.reduce<Record<string, number>>((m, o) => { m[o.status] = (m[o.status] ?? 0) + 1; return m; }, {});
-  res.json({ smtpConfigured: smtpConfigured(), smsConfigured: false, counts, recent: items.slice(0, 30).map((o) => ({ id: o.id, status: o.status, channel: o.channel, subject: o.subject, error: o.error, createdAt: o.createdAt })) });
+  res.json({ smtpConfigured: await emailConnected(), smsConfigured: false, counts, recent: items.slice(0, 30).map((o) => ({ id: o.id, status: o.status, channel: o.channel, subject: o.subject, error: o.error, createdAt: o.createdAt })) });
 }));
 
 r.get('/admin/audit-logs', requirePerm('audit:view'), ah(async (req, res) => {
