@@ -6,7 +6,7 @@ import { money } from '../lib/format';
 import { api } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { categoryIcon } from './categoryIcons';
-import { cx, Badge, SampleTag, useToast } from './ui';
+import { cx, Badge, useToast } from './ui';
 
 /** Drawings for the demonstration products, which have no photos. Real products show their own photo or a category icon. */
 const SAMPLE_ART: Record<string, string> = {
@@ -111,7 +111,6 @@ export function ProductCard({ p, onWish, wished, onCompare }: { p: Product & { v
         </div>
         <button type="button" aria-label={`Add ${p.name} to cart`} title={p.stock === 0 ? 'Out of stock' : 'Add to cart'} disabled={busy || p.stock === 0} onClick={add} className="grid h-11 w-11 shrink-0 place-items-center rounded-[11px] bg-brand-50 text-navy-900 transition group-hover:bg-navy-900 group-hover:text-white disabled:cursor-not-allowed disabled:opacity-40">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}</button>
       </div>
-      {p.sample && <div className="mt-1.5"><SampleTag show /></div>}
     </article>
   );
 }

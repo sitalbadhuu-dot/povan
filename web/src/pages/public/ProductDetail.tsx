@@ -8,7 +8,7 @@ import { date, money } from '../../lib/format';
 import { addToCompare, finalPrice, ProductCard, ProductImage, Stars, trackRecentlyViewed } from '../../components/product';
 import { PromoSlot } from '../../components/promo';
 import { BulkDealBox } from '../../components/bulk';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, SampleTag, Select, Spinner, Tabs, Textarea, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Select, Spinner, Tabs, Textarea, useToast } from '../../components/ui';
 import type { Brand, Category, Product, ProductQuestion, PublicUser, Review } from '@shared/types';
 import { tierUnitPrice } from '@shared/calc';
 
@@ -69,7 +69,7 @@ export default function ProductDetail() {
       <div className="grid gap-8 lg:grid-cols-2">
         <Gallery p={p} />
         <div>
-          <div className="flex flex-wrap items-center gap-2">{brand && <Badge color="navy">{brand.name}</Badge>}<SampleTag show={p.sample} /><span className="text-xs text-slate-500">SKU {p.sku}</span></div>
+          <div className="flex flex-wrap items-center gap-2">{brand && <Badge color="navy">{brand.name}</Badge>}<span className="text-xs text-slate-500">SKU {p.sku}</span></div>
           <h1 className="mt-2 text-[clamp(30px,3.4vw,44px)] font-bold text-navy-900">{p.name}</h1>
           <div className="mt-2"><Stars value={p.rating} count={p.ratingCount} /></div>
           <div className="mt-4 flex items-baseline gap-3">

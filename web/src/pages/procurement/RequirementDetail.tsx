@@ -5,7 +5,7 @@ import { api, download } from '../../lib/api';
 import { useAction, useApi, useNow } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { countdown, date, dateTime, fromLocalInput, label, money, toLocalInput } from '../../lib/format';
-import { Badge, Button, Card, cx, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, SampleTag, Select, Spinner, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, cx, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Select, Spinner, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
 import type { Approval, Bid, BidRevision, Clarification, Evaluation, EvaluationScore, Requirement, RequirementAmendment, RequirementInvitation, RequirementQuestion, ScoredBid } from '@shared/types';
 
 interface Detail { requirement: Requirement; invitations: (RequirementInvitation & { vendorName?: string })[]; questions: Omit<RequirementQuestion, 'vendorId'>[]; amendments: RequirementAmendment[]; approvals: Approval[]; bidCount: number }
@@ -59,7 +59,7 @@ export default function RequirementDetail() {
     <div>
       <PageHeader
         back="/procurement/requirements"
-        title={<span className="flex flex-wrap items-center gap-2">{r.title}<StatusBadge status={r.status} /><SampleTag show={r.sample} /></span>}
+        title={<span className="flex flex-wrap items-center gap-2">{r.title}<StatusBadge status={r.status} /></span>}
         subtitle={<>{r.reference} · {label(r.method)} · {r.items?.length ? `${r.items.length} items` : `${r.quantity} ${r.unit}`} · {r.requestingDepartment ?? 'Personal purchase'}</>}
         actions={manage && <>
           {['DRAFT', 'REJECTED'].includes(r.status) && <Link to={`/procurement/requirements/${r.id}/edit`}><Button variant="secondary">Edit</Button></Link>}

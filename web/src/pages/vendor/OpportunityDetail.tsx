@@ -6,7 +6,7 @@ import { useAction, useApi, useNow } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { countdown, date, dateTime, label, money } from '../../lib/format';
 import { calcBidPricing, calcBidPricingLines } from '@shared/calc';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Notice, PageHeader, SampleTag, Select, Spinner, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Notice, PageHeader, Select, Spinner, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
 import { FeeNotice } from '../../components/fees';
 import { VerifyBanner } from '../account/Account';
 import type { Bid, BidLine, BidRevision, Clarification, Requirement, RequirementAmendment, RequirementItem } from '@shared/types';
@@ -120,7 +120,7 @@ export default function OpportunityDetail() {
 
   return (
     <div>
-      <PageHeader back="/vendor/opportunities" title={<span className="flex flex-wrap items-center gap-2">{r.title}<StatusBadge status={r.status} /><SampleTag show={r.sample} /></span>} subtitle={<>{r.reference} · {r.categoryName} · {label(r.method)}</>} />
+      <PageHeader back="/vendor/opportunities" title={<span className="flex flex-wrap items-center gap-2">{r.title}<StatusBadge status={r.status} /></span>} subtitle={<>{r.reference} · {r.categoryName} · {label(r.method)}</>} />
       <VerifyBanner />
       <div className="mb-5 grid gap-3 sm:grid-cols-4">
         <div className="card p-4"><p className="text-xs text-slate-500">Closes in</p><p className="flex items-center gap-1 text-lg font-bold text-navy-900"><Clock className="h-4 w-4" />{countdown(r.bidDeadline, serverNow)}</p><p className="text-xs text-slate-500">{dateTime(r.bidDeadline)} (server time)</p></div>

@@ -4,7 +4,7 @@ import { qs } from '../../lib/api';
 import { useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, dateTime, label, money } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Input, PageHeader, Pagination, SampleTag, Select, Spinner, StatusBadge } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Input, PageHeader, Pagination, Select, Spinner, StatusBadge } from '../../components/ui';
 import { REQUIREMENT_STATUSES, type Paginated, type Requirement } from '@shared/types';
 
 export default function RequirementsList() {
@@ -30,7 +30,7 @@ export default function RequirementsList() {
                 {data.items.map((r) => (
                   <tr key={r.id}>
                     <td className="font-semibold whitespace-nowrap text-navy-900"><Link to={`/procurement/requirements/${r.id}`} className="hover:text-brand-700">{r.reference}</Link></td>
-                    <td><Link to={`/procurement/requirements/${r.id}`} className="hover:text-brand-700">{r.title}</Link> <SampleTag show={r.sample} /><div className="text-xs text-slate-500">{r.requestingDepartment ?? (r.organizationId ? '' : 'Personal')} · created {date(r.createdAt)}</div></td>
+                    <td><Link to={`/procurement/requirements/${r.id}`} className="hover:text-brand-700">{r.title}</Link><div className="text-xs text-slate-500">{r.requestingDepartment ?? (r.organizationId ? '' : 'Personal')} · created {date(r.createdAt)}</div></td>
                     <td><Badge color="navy">{label(r.method)}</Badge></td>
                     <td>{r.quantity} {r.unit}</td>
                     <td>{money(r.estimatedBudget)}</td>

@@ -57,11 +57,6 @@ export function Badge({ children, color = 'gray', className }: { children: React
 export function StatusBadge({ status }: { status: string }) {
   return <Badge color={STATUS_TONE[status] ?? 'gray'}>{fmtLabel(status)}</Badge>;
 }
-/** Labels demonstration records. Pass show={record.sample}: an absent flag means a real record, which gets no label. */
-export function SampleTag({ show }: { show?: boolean | undefined }) {
-  if (!show) return null;
-  return <Badge color="amber">Sample data</Badge>;
-}
 
 export function Field({ label, error, hint, children, className }: { label: string; error?: string[] | string; hint?: string; children: ReactNode; className?: string }) {
   const msg = Array.isArray(error) ? error[0] : error;

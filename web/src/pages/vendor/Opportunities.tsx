@@ -4,7 +4,7 @@ import { Clock, MapPin } from 'lucide-react';
 import { qs } from '../../lib/api';
 import { useApi, useNow } from '../../lib/hooks';
 import { countdown, label, money } from '../../lib/format';
-import { Badge, Card, Empty, ErrorBox, Input, PageHeader, Pagination, SampleTag, Spinner, StatusBadge, Tabs } from '../../components/ui';
+import { Badge, Card, Empty, ErrorBox, Input, PageHeader, Pagination, Spinner, StatusBadge, Tabs } from '../../components/ui';
 import type { Paginated } from '@shared/types';
 
 export interface Opp { id: string; reference: string; title: string; categoryName?: string; quantity: number; unit: string; estimatedBudget: number | null; deliveryLocation: string; bidDeadline: string; method: string; status: string; eligible: boolean; ineligibleReason?: string; invitation: { status: string } | null; myBidStatus: string | null; sample?: boolean }
@@ -26,7 +26,7 @@ export default function Opportunities() {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {data.items.map((o) => (
               <Link key={o.id} to={`/vendor/opportunities/${o.id}`} className="card flex flex-col p-5 transition hover:border-brand-500 hover:shadow-md">
-                <div className="flex flex-wrap items-center gap-2"><Badge color="navy">{label(o.method)}</Badge><StatusBadge status={o.status} />{o.invitation && <Badge color="teal">Invited</Badge>}<SampleTag show={o.sample} /></div>
+                <div className="flex flex-wrap items-center gap-2"><Badge color="navy">{label(o.method)}</Badge><StatusBadge status={o.status} />{o.invitation && <Badge color="teal">Invited</Badge>}</div>
                 <p className="mt-2 text-xs text-slate-500">{o.reference} · {o.categoryName}</p>
                 <h3 className="mt-1 font-semibold text-navy-900">{o.title}</h3>
                 <div className="mt-3 space-y-1 text-sm text-slate-600">

@@ -5,7 +5,7 @@ import { api, download, qs, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
 import { useAuth } from '../../lib/auth';
 import { date, dateTime, label, money } from '../../lib/format';
-import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, SampleTag, Select, Spinner, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
+import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, Select, Spinner, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
 import { ConstructionSettingsEditor } from '../construction/Admin';
 import { CouponManager } from './Coupons';
 import { ProductsTable } from '../vendor/Products';
@@ -105,7 +105,7 @@ export function AdminOrgs() {
       <Tabs value={verification} onChange={setVerification} tabs={[{ id: '', label: 'All' }, { id: 'SUBMITTED', label: 'Awaiting verification' }, { id: 'VERIFIED', label: 'Verified' }, { id: 'UNVERIFIED', label: 'Unverified' }, { id: 'REJECTED', label: 'Rejected' }]} />
       <Card>{error ? <ErrorBox message={error} onRetry={reload} /> : loading ? <Spinner /> : !data?.length ? <Empty title="No organizations" /> : (
         <div className="overflow-x-auto"><table className="table-base"><thead><tr><th>Name</th><th>Type</th><th>Location</th><th>Contact</th><th>Departments</th><th className="text-right">Total budget</th><th>Verification</th><th /></tr></thead>
-          <tbody>{data.map((o) => <tr key={o.id}><td className="font-medium">{o.name} <SampleTag show={o.sample} /><p className="text-xs text-slate-500">PAN/VAT {o.panVat ?? '—'}</p></td><td>{label(o.type)}</td><td className="text-xs">{[o.municipality, o.district, o.province].filter(Boolean).join(', ') || o.address}</td><td className="text-xs">{o.contactPerson ?? '—'}<br />{o.email}</td><td>{o.departments.length}</td><td className="text-right">{money(o.departments.reduce((s, d) => s + d.budget, 0))}</td><td><StatusBadge status={o.verificationStatus ?? 'UNVERIFIED'} /></td><td><Button size="sm" variant="ghost" onClick={() => { setView(o); setNote(''); }}>{o.verificationStatus === 'SUBMITTED' && can('vendor:verify') ? 'Review' : 'View'}</Button></td></tr>)}</tbody>
+          <tbody>{data.map((o) => <tr key={o.id}><td className="font-medium">{o.name}<p className="text-xs text-slate-500">PAN/VAT {o.panVat ?? '—'}</p></td><td>{label(o.type)}</td><td className="text-xs">{[o.municipality, o.district, o.province].filter(Boolean).join(', ') || o.address}</td><td className="text-xs">{o.contactPerson ?? '—'}<br />{o.email}</td><td>{o.departments.length}</td><td className="text-right">{money(o.departments.reduce((s, d) => s + d.budget, 0))}</td><td><StatusBadge status={o.verificationStatus ?? 'UNVERIFIED'} /></td><td><Button size="sm" variant="ghost" onClick={() => { setView(o); setNote(''); }}>{o.verificationStatus === 'SUBMITTED' && can('vendor:verify') ? 'Review' : 'View'}</Button></td></tr>)}</tbody>
         </table></div>
       )}</Card>
       <Modal open={Boolean(view)} onClose={() => setView(null)} title={view?.name ?? ''} wide>

@@ -413,13 +413,6 @@ function Header({ onMenu }: { onMenu?: () => void }) {
     </header>
   );
 }
-function DataModeBanner() {
-  const { config } = useAuth();
-  // Shown only on development / demo installs, never on a real production server.
-  if (!config || config.dataMode === 'firebase' || !config.demoLogin) return null;
-  return <div className="bg-amber-100 px-4 py-1 text-center text-xs text-amber-900">Demo mode: records labelled <b>Sample data</b> are demonstration records, and the demo accounts share a published password. Do not use real customer details here.</div>;
-}
-
 const FOOTER: [string, [string, string][]][] = [
   ['Shop', [['/shop', 'All products'], ['/categories', 'Categories'], ['/bulk-deals', 'Bulk deals'], ['/shop?onSale=1', 'Offers'], ['/account/orders', 'Track an order']]],
   ['Procurement', [['/procurement/new', 'Post a requirement'], ['/bulk-procurement', 'Open requirements'], ['/suppliers', 'Find suppliers'], ['/account/sell', 'Become a seller']]],
@@ -431,7 +424,6 @@ export function PublicLayout() {
   const { pathname } = useLocation();
   return (
     <div className="flex min-h-screen flex-col">
-      <DataModeBanner />
       <Header />
       <main className="flex-1"><Outlet /></main>
       <CampaignHost />
@@ -496,7 +488,6 @@ export function DashboardLayout({ board }: { board: string }) {
   );
   return (
     <div className="flex min-h-screen flex-col">
-      <DataModeBanner />
       <Header onMenu={() => setOpen(true)} />
       <div className="mx-auto flex w-full max-w-[1400px] flex-1">
         <div className="sticky top-[var(--bar)] hidden h-[calc(100dvh-var(--bar))] lg:block">{sidebar}</div>
