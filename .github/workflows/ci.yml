@@ -40,3 +40,32 @@ jobs:
           TEST_DATABASE_URL: postgres://postgres:test@localhost:5432/byapari_test
       - name: Build (web)
         run: npm run build
+
+  # Puts main live on AWS after the tests pass. Off until the repository variable AWS_DEPLOY_ROLE is set.
+  # GitHub holds no AWS key: it signs in for a few minutes with a role that can only start the update of this server.
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE != ''
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    concurrency: { group: deploy-live, cancel-in-progress: false }
+    permissions:
+      id-token: write
+    steps:
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+      - name: Update the live site
+        run: |
+          id=$(aws ssm send-command --document-name byapari-deploy --targets Key=tag:project,Values=byapari \
+            --parameters "Commit=$GITHUB_SHA" --query Command.CommandId --output text)
+          for i in $(seq 120); do
+            sleep 10
+            read -r status done < <(aws ssm list-command-invocations --command-id "$id" --query 'CommandInvocations[0].[Status,StatusDetails]' --output text)
+            case "$status" in Pending|InProgress|Delayed|None|'') ;; *) break ;; esac
+          done
+          aws ssm list-command-invocations --command-id "$id" --details --query 'CommandInvocations[].CommandPlugins[].Output' --output text
+          echo "Result: ${status:-no server answered}"
+          [ "$status" = Success ]

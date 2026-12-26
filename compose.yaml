@@ -59,8 +59,9 @@ services:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./web/public/down.html:/etc/caddy/down.html:ro
+      # Whole folders: an update replaces files, and a single mounted file would then be lost.
+      - ./deploy:/etc/caddy:ro
+      - ./web/public:/srv/public:ro
       - caddy:/data
 
 volumes:

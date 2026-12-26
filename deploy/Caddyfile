@@ -12,7 +12,7 @@
 	reverse_proxy app:4000
 	# While the app restarts or is stopped, people see a friendly page that tries again by itself.
 	handle_errors 502 503 504 {
-		root * /etc/caddy
+		root * /srv/public
 		rewrite * /down.html
 		header Cache-Control no-store
 		header Retry-After 10

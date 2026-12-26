@@ -34,4 +34,6 @@ npm run dev
 | `npm run seed` | Empty the development database and reload demo data |
 | `sh deploy/backup.sh` | Back up the Docker database and uploaded files |
 
+Merging into `main` runs the tests and then updates the live site. If the new version does not start, the previous one is put back. To undo a change, revert it on `main`.
+
 All settings are listed in [.env.example](.env.example).
