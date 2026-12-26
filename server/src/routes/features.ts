@@ -9,7 +9,7 @@ import { ah, badRequest, conflict, forbidden, HttpError, notFound, now, nowIso, 
 import { audit } from '../lib/services';
 import { canManageFeatures, FEATURE_MANAGERS_DOC, featureManagerIds, impactOf, loadFlags, publicFeatureState } from '../lib/features';
 import {
-  EMERGENCY_FEATURE, FEATURES, computeStatuses, defaultFlag, dependentsOf, emergencySchema, featureDef, featureUpdateSchema,
+  EMERGENCY_FEATURE, FEATURES, computeStatuses, defaultFlag, dependentsOf, emergencySchema, featureDef, featureSwitchAllSchema, featureUpdateSchema,
   flagOf, isFeatureKey, newlyBlocked, requirementsOf, type FeatureFlag, type FeatureUpdate, type FlagMap,
 } from '../../../shared/features';
 import type { AuditLog, User } from '../../../shared/types';
@@ -109,6 +109,34 @@ function editableKey(key: string) {
   if (!isFeatureKey(key)) throw notFound('Unknown feature');
   if (key === EMERGENCY_FEATURE) throw badRequest('Use the emergency stop control for this switch.');
 }
+
+const SWITCHABLE = FEATURES.map((f) => f.key).filter((k) => k !== EMERGENCY_FEATURE);
+
+/** Live records that switching everything off would touch, for the warning. */
+r.get('/admin/features/all/impact', adminOnly, ah(async (_req, res) => res.json(await impactOf(SWITCHABLE))));
+
+/** Switches every feature on or off together. Visibility, roles, dates and settings of each one stay as they are. */
+r.post('/admin/features/all', adminOnly, ah(async (req, res) => {
+  await requireManager(req.user);
+  const input = parse(featureSwitchAllSchema, req.body);
+  if (!input.enabled && (!input.confirm || (input.reason ?? '').length < 5)) throw new HttpError(422, 'Confirm switching everything off and give a reason (at least 5 characters).', { fieldErrors: { reason: ['Required'] } });
+  const result = await db().transaction(async (tx) => {
+    const flags: FlagMap = {};
+    for (const f of await tx.list<FeatureFlag>('featureFlags')) flags[f.id] = f;
+    if (input.enabled && flagOf(flags, EMERGENCY_FEATURE).enabled) throw conflict('The emergency stop is active. Resume first, then switch the features on.');
+    const changed = SWITCHABLE.filter((k) => flagOf(flags, k).enabled !== input.enabled);
+    const t = nowIso();
+    for (const k of changed) {
+      const cur = flagOf(flags, k);
+      flags[k] = { ...cur, enabled: input.enabled, updatedBy: req.user!.id, updatedAt: t, createdAt: cur.createdAt ?? t, reason: input.reason || undefined };
+      tx.set('featureFlags', flags[k]);
+    }
+    const statuses = computeStatuses(flags, now());
+    return { changed, active: SWITCHABLE.filter((k) => statuses[k].active).length };
+  });
+  if (result.changed.length) await audit(req, input.enabled ? 'feature.enable_all' : 'feature.disable_all', 'feature', 'all', { changed: result.changed, reason: input.reason });
+  res.json({ changed: result.changed.length, active: result.active, total: SWITCHABLE.length });
+}));
 
 /** Shows what a change would do, without saving it. */
 r.post('/admin/features/:key/preview', adminOnly, ah(async (req, res) => {

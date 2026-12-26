@@ -11,6 +11,7 @@ import { Skeleton } from '../../components/skeleton';
 import type { CardProduct, Paginated, Product, PublicUser, Review } from '@shared/types';
 import { formatAddress } from '@shared/nepal';
 import { LocationFields } from '../../components/nepal';
+import { ChangePasswordCard } from '../../components/password';
 import { CapabilityList } from '../../components/capabilities';
 
 export function VerifyBanner() {
@@ -105,7 +106,7 @@ export function Addresses() {
 }
 
 export function Profile() {
-  const { user, setUser, logout } = useAuth();
+  const { user, config, setUser, logout } = useAuth();
   const [f, setF] = useState({ name: user?.name ?? '', phone: user?.phone ?? '' });
   const act = useAction();
   const toast = useToast();
@@ -123,11 +124,12 @@ export function Profile() {
           <Button busy={act.busy}>Save</Button>
         </form>
       </Card>
+      {config?.authMode === 'local' && <ChangePasswordCard />}
       <CapabilityList />
       <Card title="Sessions">
         <p className="mb-3 text-sm text-slate-600">Signed in on a shared computer? Sign out everywhere to revoke every active session.</p>
         <Button variant="secondary" onClick={async () => { if (await confirm({ title: 'Sign out of all devices?', body: 'You will need to sign in again on every device.' })) { await api.post('/auth/logout-all'); await logout(); } }}>Sign out of all devices</Button>
-        <p className="mt-3 text-sm"><Link to="/forgot-password" className="text-brand-700">Change password</Link></p>
+        <p className="mt-3 text-sm"><Link to="/forgot-password" className="text-brand-700">Forgot password?</Link></p>
       </Card>
       {dialog}
     </div>

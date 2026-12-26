@@ -9,7 +9,7 @@ import { ah, badRequest, conflict, HttpError, newId, now, nowIso, parse, stamp }
 import { audit, getSettings, sendSystemEmail } from '../lib/services';
 import { emailConnected } from '../lib/mailSettings';
 import { getTheme } from '../lib/theme';
-import { addressSchema, loginSchema, profileSchema, registerSchema } from '../../../shared/schemas';
+import { addressSchema, loginSchema, passwordChangeSchema, profileSchema, registerSchema } from '../../../shared/schemas';
 import { MAX_SAVED, type Address, type Product, type User } from '../../../shared/types';
 import type { Role } from '../../../shared/roles';
 import { z } from 'zod';
@@ -128,6 +128,39 @@ async function recordFailedLogin(req: Parameters<typeof audit>[0], user: User, t
   throw lockedError(lockedUntil, t);
 }
 
+/** Asked again before a password is changed, so an open computer is not enough. Wrong ones count towards the pause above. */
+async function confirmOwnPassword(req: Parameters<typeof recordFailedLogin>[0], user: User, password: string) {
+  if (!user.passwordHash) throw badRequest('Your account has no password yet. Use "Forgot password?" on the sign-in page to choose one.');
+  const t = now().getTime();
+  if (user.lockedUntil && Date.parse(user.lockedUntil) > t) throw lockedError(user.lockedUntil, t);
+  if (await bcrypt.compare(password, user.passwordHash)) return;
+  await recordFailedLogin(req, user, t);
+  throw badRequest('Your current password is not correct.');
+}
+
+/** Saves a new password and ends every session that used the old one. */
+export async function savePassword(user: User, password: string) {
+  if (config.authMode !== 'local') throw badRequest('Passwords are handled by Firebase Authentication in this deployment.');
+  return db().update<User>('users', user.id, {
+    passwordHash: await bcrypt.hash(password, 10), tokenVersion: user.tokenVersion + 1, failedLoginCount: 0, lockedUntil: '', updatedAt: nowIso(),
+  });
+}
+
+r.post('/change-password', authLimiter, requireAuth, ah(async (req, res) => {
+  const { current, password } = parse(passwordChangeSchema, req.body);
+  // The owner chose that super admins do not have to enter their current password.
+  if (!req.user!.roles.includes('SUPER_ADMIN')) {
+    if (!current) throw badRequest('Enter your current password.');
+    await confirmOwnPassword(req, req.user!, current);
+  }
+  if (req.user!.passwordHash && await bcrypt.compare(password, req.user!.passwordHash)) throw badRequest('Choose a password that is different from the current one.');
+  const user = await savePassword(req.user!, password);
+  await audit(req, 'user.password_change', 'users', user.id);
+  await sendSystemEmail(user.email, { subject: 'Your password was changed', body: `Hello ${user.name},\n\nThe password of your account was just changed.`, button: { label: 'This was not me', url: `${config.appUrl}/forgot-password` }, note: 'If you changed it yourself, there is nothing to do.' });
+  // The other devices are signed out. This one gets a new session.
+  res.json({ token: signToken(user), user: publicUser(user) });
+}));
+
 r.post('/verify-email', ah(async (req, res) => {
   const { token } = parse(z.object({ token: z.string().min(10).max(100) }), req.body);
   const userId = await consumeToken(token, 'VERIFY');
@@ -165,7 +198,7 @@ r.post('/reset-password', authLimiter, ah(async (req, res) => {
   const userId = await consumeToken(token, 'RESET');
   const user = await db().get<User>('users', userId);
   if (!user) throw badRequest('Account not found');
-  await db().update('users', userId, { passwordHash: await bcrypt.hash(password, 10), tokenVersion: user.tokenVersion + 1, failedLoginCount: 0, lockedUntil: '', updatedAt: nowIso() });
+  await savePassword(user, password);
   await audit({ ...req, user } as never, 'user.password_reset', 'users', userId);
   res.json({ ok: true });
 }));

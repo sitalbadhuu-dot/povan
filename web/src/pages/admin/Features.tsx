@@ -106,11 +106,30 @@ export function AdminFeatures() {
     if (await act.run(() => api.post('/admin/features/emergency', active ? { active, confirm: true, reason } : { active }))) { toast(active ? 'Emergency stop activated' : 'Construction marketplace resumed'); data.reload(); }
   };
 
+  const switchAll = async (enabled: boolean) => {
+    const impact = enabled ? [] : await act.run(() => api.get<Preview['impact']>('/admin/features/all/impact'));
+    if (!impact) return;
+    const reason = await confirm(enabled
+      ? { title: 'Switch all features on?', confirmLabel: 'Switch all on', body: <>Every module and feature is switched on. Who can see each one and its dates stay as they are.</> }
+      : { title: 'Switch all features off?', danger: true, reason: true, confirmLabel: 'Switch all off', body: (
+        <div className="space-y-3">
+          <p>Every module and feature is switched off. Nothing is deleted, and the ordinary shop and procurement keep working.</p>
+          {impact.length > 0 && <div><p className="font-semibold text-navy-900">Live records:</p><ul className="mt-1 list-disc pl-5">{impact.map((i) => <li key={i.label}>{i.label}: {i.count}</li>)}</ul></div>}
+          <p>To pause everything and get the same switches back later, use the emergency stop instead.</p>
+        </div>
+      ) });
+    if (!reason) return;
+    const r = await act.run(() => api.post<{ active: number; total: number }>('/admin/features/all', enabled ? { enabled } : { enabled, confirm: true, reason }));
+    if (r) toast(!enabled ? 'All features switched off' : r.active === r.total ? 'All features switched on' : `Switched on. ${r.total - r.active} stay inactive because of their own settings.`);
+    data.reload();
+  };
+
   if (data.loading && !data.data) return <Skeleton as="page" />;
   if (data.error || !data.data) return <ErrorBox message={data.error} onRetry={data.reload} />;
   const d = data.data;
   const rows = d.features.filter((f) => f.group === tab);
   const activeCount = d.features.filter((f) => f.status.active).length;
+  const onCount = d.features.filter((f) => f.flag.enabled).length;
   const root = d.features.find((f) => f.key === 'construction')!;
 
   return (
@@ -143,6 +162,15 @@ export function AdminFeatures() {
         ...(isSuper ? [{ id: 'MANAGERS' as const, label: 'Feature managers' }] : []),
       ]} />
 
+      {(tab === 'MODULE' || tab === 'FEATURE') && d.canManage && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-muted">Switch every main module and individual feature together.</p>
+          <div className="flex gap-2">
+            <Button size="sm" variant="secondary" disabled={act.busy || onCount === d.features.length} onClick={() => switchAll(true)}><ToggleRight className="h-4 w-4" />Switch all on</Button>
+            <Button size="sm" variant="secondary" disabled={act.busy || !onCount} onClick={() => switchAll(false)}><ToggleLeft className="h-4 w-4" />Switch all off</Button>
+          </div>
+        </div>
+      )}
       {(tab === 'MODULE' || tab === 'FEATURE') && (
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[900px] text-sm">
@@ -237,6 +265,7 @@ function FeatureEditor({ row, canManage, labelOf, busy, onClose, onSave }: { row
 
 const ACTION_TEXT: Record<string, string> = {
   'feature.enable': 'Switched on', 'feature.disable': 'Switched off', 'feature.update': 'Settings changed',
+  'feature.enable_all': 'All switched on', 'feature.disable_all': 'All switched off',
   'feature.emergency_stop': 'Emergency stop activated', 'feature.emergency_resume': 'Emergency stop lifted', 'feature.managers_update': 'Feature managers changed',
 };
 
@@ -255,7 +284,7 @@ function FeatureHistory({ labelOf }: { labelOf: (k: string) => string }) {
             return (
               <tr key={l.id} className="align-top">
                 <td className="p-3 whitespace-nowrap">{dateTime(l.createdAt)}</td>
-                <td className="p-3">{l.entityId === 'featureManagers' ? 'Feature managers' : labelOf(l.entityId)}</td>
+                <td className="p-3">{l.entityId === 'featureManagers' ? 'Feature managers' : l.entityId === 'all' ? 'All features' : labelOf(l.entityId)}</td>
                 <td className="p-3">{ACTION_TEXT[l.action] ?? l.action}</td>
                 <td className="p-3">{l.actorEmail ?? l.actorId}</td>
                 <td className="p-3 text-xs text-slate-600">{det.reason && <p>Reason: {det.reason}</p>}{det.dependentsAffected?.length ? <p className="flex items-center gap-1"><AlertTriangle className="h-3.5 w-3.5 text-amber-600" />Also stopped: {det.dependentsAffected.map(labelOf).join(', ')}</p> : null}</td>

@@ -167,6 +167,35 @@ describe('switching features on and off', () => {
   });
 });
 
+describe('switching everything at once', () => {
+  const all = (who: string, b: object) => api(who).post('/api/admin/features/all', b);
+  const features = async () => (await api('superadmin').get('/api/admin/features')).body.features as { key: string; flag: FeatureFlag; status: { active: boolean } }[];
+  const OFF = { enabled: false, confirm: true, reason: 'Closing for maintenance' };
+
+  it('switches all on and off, keeps each feature\'s own settings, and writes one audit entry each time', async () => {
+    expect((await enable(ROOT_FEATURE, { visibility: 'SIGNED_IN', config: { limit: 3 } })).status).toBe(200);
+    const up = await all('superadmin', { enabled: true });
+    expect(up.status, JSON.stringify(up.body)).toBe(200);
+    expect(up.body.active).toBe(up.body.total);
+    expect((await all('superadmin', OFF)).body.active).toBe(0);
+    const now = await features();
+    expect(now.every((f) => !f.flag.enabled && !f.status.active)).toBe(true);
+    expect(now.find((f) => f.key === ROOT_FEATURE)!.flag).toMatchObject({ visibility: 'SIGNED_IN', config: { limit: 3 } });
+    expect((await all('superadmin', OFF)).body.changed).toBe(0);
+    const logs = (await store.list<AuditLog>('auditLogs')).filter((l) => l.entityId === 'all');
+    expect(logs.map((l) => l.action).sort()).toEqual(['feature.disable_all', 'feature.enable_all']);
+  });
+
+  it('needs a manager, a confirmation and a reason, and respects the emergency stop', async () => {
+    expect((await all('admin', { enabled: true })).status).toBe(403);
+    expect((await all('customer', { enabled: true })).status).toBe(403);
+    expect((await all('superadmin', { enabled: false })).status).toBe(422);
+    expect((await all('superadmin', { enabled: false, confirm: true, reason: 'x' })).status).toBe(422);
+    expect((await api('superadmin').post('/api/admin/features/emergency', { active: true, confirm: true, reason: 'Something is wrong' })).status).toBe(200);
+    expect((await all('superadmin', { enabled: true })).status).toBe(409);
+  });
+});
+
 describe('emergency stop', () => {
   it('needs a confirmation and reason, switches off every construction feature, and leaves the shop working', async () => {
     await enable(ROOT_FEATURE);
