@@ -45,6 +45,8 @@ export const config = {
   uploadDir: process.env.UPLOAD_DIR ?? path.join(root, 'data', 'uploads'),
   jwtSecret,
   jwtTtl: process.env.JWT_TTL ?? '12h',
+  /** Web servers between visitors and the app. Too low and all visitors share one login limit; too high and a visitor can fake an address. */
+  proxyHops: Number(process.env.TRUST_PROXY_HOPS) || 1,
   appUrl: process.env.APP_URL ?? 'http://localhost:5173',
   firebase: {
     projectId: process.env.FIREBASE_PROJECT_ID,
