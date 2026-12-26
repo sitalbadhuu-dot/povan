@@ -5,11 +5,12 @@ import { db } from '../db';
 import { can, isAdmin, publicUser, requireAuth, requirePerm } from '../auth/auth';
 import { ah, badRequest, conflict, forbidden, notFound, nowIso, paginate, parse } from '../lib/core';
 import { audit, getSettings, notify, sendSystemEmail, DEFAULT_SETTINGS } from '../lib/services';
-import { emailServiceSchema, roleAssignSchema, weightsSchema } from '../../../shared/schemas';
+import { emailServiceSchema, passwordSetSchema, roleAssignSchema, weightsSchema } from '../../../shared/schemas';
 import { feeOn, round2 } from '../../../shared/calc';
 import { addPlatformCommissionRule } from '../lib/finance';
 import type { AuditLog, Bid, Invoice, Notification, Order, Organization, PlatformSettings, Product, PurchaseOrder, Requirement, User, Vendor } from '../../../shared/types';
 import { canViewRequirementAsBuyer, refreshStatus } from './procurementAccess';
+import { savePassword } from './auth';
 import { getTheme, saveTheme } from '../lib/theme';
 import { THEME_IDS } from '../../../shared/theme';
 import { checkEmail, drainOutbox, sendTestEmail } from '../lib/mailer';
@@ -60,6 +61,19 @@ r.patch('/admin/users/:id/roles', requirePerm('user:manage'), ah(async (req, res
   const updated = await db().update<User>('users', target.id, { roles, tokenVersion: target.tokenVersion + (target.status === 'PENDING' ? 0 : 1), updatedAt: nowIso() });
   await audit(req, 'user.roles', 'users', target.id, { from: target.roles, to: roles });
   res.json(publicUser(updated));
+}));
+
+/** A super admin chooses a new password for someone else. The person is told by email, without the password. */
+r.post('/admin/users/:id/password', requirePerm('user:manage'), ah(async (req, res) => {
+  if (!req.user!.roles.includes('SUPER_ADMIN')) throw forbidden('Only a super admin can set passwords.');
+  const { password } = parse(passwordSetSchema, req.body);
+  const target = await db().get<User>('users', req.params.id);
+  if (!target) throw notFound('User not found');
+  if (target.id === req.user!.id) throw badRequest('Change your own password under Profile & settings.');
+  await savePassword(target, password);
+  await audit(req, 'user.password_set', 'users', target.id);
+  await sendSystemEmail(target.email, { subject: 'Your password was changed', body: `Hello ${target.name},\n\nAn administrator set a new password for your account. Ask them for it, then choose your own under Profile & settings.`, button: { label: 'Choose my own password', url: `${config.appUrl}/forgot-password` }, note: 'If you did not expect this, contact support.' });
+  res.json({ ok: true });
 }));
 
 /** What an admin may do next with an account in each state. */

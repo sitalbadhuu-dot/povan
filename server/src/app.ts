@@ -55,7 +55,7 @@ function contentSecurityPolicy() {
 
 export function createApp() {
   const app = express();
-  app.set('trust proxy', 1);
+  app.set('trust proxy', config.proxyHops);
   app.disable('x-powered-by');
   app.use(helmet({
     contentSecurityPolicy: config.isProd ? contentSecurityPolicy() : false, crossOriginEmbedderPolicy: false,

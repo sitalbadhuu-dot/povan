@@ -7,6 +7,7 @@ import { useAuth } from '../../lib/auth';
 import { date, dateTime, label, money } from '../../lib/format';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Modal, Notice, PageHeader, Pagination, Select, Stat, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
 import { Skeleton } from '../../components/skeleton';
+import { SetPasswordDialog } from '../../components/password';
 import { EmailServiceCard } from './EmailService';
 import { ConstructionSettingsEditor } from '../construction/Admin';
 import { CouponManager } from './Coupons';
@@ -61,7 +62,9 @@ const ACCESS: Record<'APPROVE' | 'REJECT' | 'SUSPEND' | 'REACTIVATE', { status: 
 };
 
 export function AdminUsers() {
-  const { user: me } = useAuth();
+  const { user: me, config } = useAuth();
+  const canSetPasswords = config?.authMode === 'local' && Boolean(me?.roles.includes('SUPER_ADMIN'));
+  const [passwordFor, setPasswordFor] = useState<PublicUser | null>(null);
   const [sp, setSp] = useSearchParams();
   const status = USER_TABS.find(([s]) => s === sp.get('status'))?.[0] ?? '';
   const [page, setPage] = useState(1);
@@ -92,7 +95,7 @@ export function AdminUsers() {
             {!data?.items.length ? <Empty title={status === 'PENDING' ? 'Nobody is waiting for approval' : 'No users found'} /> : <table className="table-base"><thead><tr><th>User</th><th>Roles</th><th>Email verified</th><th>Joined</th><th>Status</th><th /></tr></thead>
               <tbody>{data?.items.map((u) => (
                 <tr key={u.id}><td><p className="font-medium">{u.name}</p><p className="text-xs text-slate-500">{u.email}{u.phone ? ` · ${u.phone}` : ''}</p></td><td><div className="flex flex-wrap gap-1">{u.roles.map((r) => <Badge key={r} color={r.includes('ADMIN') ? 'navy' : 'teal'}>{ROLE_LABELS[r]}</Badge>)}</div></td><td>{u.emailVerified ? 'Yes' : 'No'}</td><td className="text-xs whitespace-nowrap">{date(u.createdAt)}</td><td><StatusBadge status={u.status} />{u.status !== 'ACTIVE' && u.statusReason && <p className="mt-1 max-w-[220px] text-xs text-slate-500">{u.statusReason}</p>}</td>
-                  <td><div className="flex justify-end gap-1 whitespace-nowrap">{u.id !== me?.id && <><Button size="sm" variant="ghost" onClick={() => { setEdit(u); setRoles(u.roles); }}>Roles</Button>{(u.status === 'ACTIVE' ? ['SUSPEND'] as const : u.status === 'SUSPENDED' ? ['REACTIVATE'] as const : u.status === 'REJECTED' ? ['APPROVE'] as const : ['REJECT', 'APPROVE'] as const).map((w) => <Button key={w} size="sm" variant={w === 'APPROVE' ? 'primary' : 'ghost'} onClick={() => change(u, w)}>{ACCESS[w].button}</Button>)}</>}</div></td></tr>
+                  <td><div className="flex justify-end gap-1 whitespace-nowrap">{u.id === me?.id && config?.authMode === 'local' && <Link to="/account/profile" className="text-sm font-semibold text-brand-700">Change my password</Link>}{u.id !== me?.id && <><Button size="sm" variant="ghost" onClick={() => { setEdit(u); setRoles(u.roles); }}>Roles</Button>{canSetPasswords && <Button size="sm" variant="ghost" onClick={() => setPasswordFor(u)}>Password</Button>}{(u.status === 'ACTIVE' ? ['SUSPEND'] as const : u.status === 'SUSPENDED' ? ['REACTIVATE'] as const : u.status === 'REJECTED' ? ['APPROVE'] as const : ['REJECT', 'APPROVE'] as const).map((w) => <Button key={w} size="sm" variant={w === 'APPROVE' ? 'primary' : 'ghost'} onClick={() => change(u, w)}>{ACCESS[w].button}</Button>)}</>}</div></td></tr>
               ))}</tbody>
             </table>}
             {data && <Pagination page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />}
@@ -103,6 +106,7 @@ export function AdminUsers() {
         <div className="grid grid-cols-2 gap-2">{ROLES.map((r) => <label key={r} className="flex items-center gap-2 text-sm"><input type="checkbox" checked={roles.includes(r)} onChange={(e) => setRoles(e.target.checked ? [...roles, r] : roles.filter((x) => x !== r))} />{ROLE_LABELS[r]}</label>)}</div>
         <ErrorBox message={act.error} />
       </Modal>
+      {passwordFor && <SetPasswordDialog user={passwordFor} onClose={() => setPasswordFor(null)} />}
       {dialog}
     </div>
   );

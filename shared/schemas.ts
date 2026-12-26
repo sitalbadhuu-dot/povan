@@ -21,6 +21,9 @@ export const registerSchema = z.object({
   password: z.string().min(8, 'At least 8 characters').max(128).regex(/[A-Za-z]/, 'Include a letter').regex(/[0-9]/, 'Include a number'),
   accountType: z.enum(['CUSTOMER', 'VENDOR', 'ORGANIZATION']).default('CUSTOMER'),
 });
+/** Super admins may leave out the current password; the server asks everyone else for it. */
+export const passwordChangeSchema = z.object({ current: z.string().max(128).optional(), password: registerSchema.shape.password });
+export const passwordSetSchema = passwordChangeSchema.pick({ password: true });
 export const loginSchema = z.object({ email: z.string().trim().toLowerCase().email(), password: z.string().min(1).max(128) });
 export const profileSchema = z.object({ name: text(120).min(2), phone: nepalPhone.optional() });
 

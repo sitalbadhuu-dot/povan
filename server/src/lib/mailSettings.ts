@@ -29,6 +29,9 @@ function open(sealed: string): string | null {
   } catch { return null; }
 }
 
+/** Port 2525 because many hosting companies, Akamai included, block 587. SendGrid offers the same encryption on both. */
+const SENDGRID = { host: 'smtp.sendgrid.net', port: 2525, user: 'apikey' };
+
 const stored = () => db().get<Stored>('settings', EMAIL_DOC);
 const fromServer = (): MailConfig | null => (process.env.SMTP_HOST && process.env.MAIL_FROM
   ? { host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), user: process.env.SMTP_USER || undefined, pass: process.env.SMTP_PASS, from: process.env.MAIL_FROM } : null);
@@ -45,7 +48,8 @@ export async function mailConfig(): Promise<MailConfig | null> {
   if (!s) return fromServer();
   const pass = s.secret ? open(s.secret) : undefined;
   if (pass === null) return null;
-  return { host: s.host, port: s.port, user: s.user || undefined, pass, from: { name: s.fromName, address: s.fromEmail } };
+  const { host, port, user } = s.service === 'SENDGRID' ? SENDGRID : s;
+  return { host, port, user: user || undefined, pass, from: { name: s.fromName, address: s.fromEmail } };
 }
 export const emailConnected = async () => Boolean(await mailConfig());
 
@@ -63,12 +67,12 @@ export async function emailView(): Promise<EmailServiceView> {
 
 export async function saveEmail(input: EmailServiceInput, by: string) {
   const cur = (await stored()) ?? serverKey();
-  const to = input.service === 'SENDGRID' ? { host: 'smtp.sendgrid.net', port: 587, user: 'apikey' } : { host: input.host.toLowerCase(), port: input.port, user: input.user };
+  const to = input.service === 'SENDGRID' ? SENDGRID : { host: input.host.toLowerCase(), port: input.port, user: input.user };
   let secret = cur?.secret, hint = cur?.hint;
   if (input.key) {
     secret = seal(input.key);
     hint = hintOf(input.key);
-  } else if (cur?.secret && (cur.host !== to.host || cur.port !== to.port || cur.user !== to.user)) {
+  } else if (cur?.secret && (cur.host !== to.host || cur.user !== to.user || (cur.port !== to.port && to !== SENDGRID))) {
     // A saved key is only ever sent to the server it was entered for.
     throw badRequest('Enter the key or password again: the email service has changed.');
   } else if (secret && open(secret) === null) throw badRequest('The saved key can no longer be read. Enter it again.');

@@ -147,6 +147,7 @@ export const featureUpdateSchema = z.object({
   .refine((v) => v.visibility !== 'SELECTED_ROLES' || v.roles.length > 0, { message: 'Choose at least one role for "Visible to selected roles"', path: ['roles'] });
 export type FeatureUpdate = z.infer<typeof featureUpdateSchema>;
 
+export const featureSwitchAllSchema = z.object({ enabled: z.boolean(), confirm: z.boolean().optional(), reason: z.string().trim().max(500).optional() });
 export const emergencySchema = z.object({ active: z.boolean(), reason: z.string().trim().max(500).optional(), confirm: z.boolean().optional() });
 
 // ── Effective state ─────────────────────────────────────

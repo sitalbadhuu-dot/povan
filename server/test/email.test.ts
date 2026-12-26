@@ -147,6 +147,12 @@ describe('email service in System settings', () => {
     } finally { config.jwtSecret = before; }
   });
 
+  it('reaches SendGrid on a port that hosting companies leave open, also with settings saved for the old one', async () => {
+    await api('superadmin').put(PATH, { ...local(), user: 'apikey', key: KEY });
+    await store.update('settings', 'email', { service: 'SENDGRID', host: 'smtp.sendgrid.net', port: 587 });
+    expect(await mailConfig()).toMatchObject({ host: 'smtp.sendgrid.net', port: 2525, user: 'apikey', pass: KEY });
+  });
+
   it('refuses a wrong key format and a missing key', async () => {
     const sg = { service: 'SENDGRID', fromEmail: 'hello@shop.com.np', fromName: 'Shop' };
     expect((await api('superadmin').put(PATH, { ...sg, key: 'my password' })).status).toBe(422);
