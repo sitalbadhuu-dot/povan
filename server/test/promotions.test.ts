@@ -351,6 +351,28 @@ describe('homepage section builder', () => {
     expect((await api(S).put('/api/admin/home-layout', { version: 1, sections: [] })).status).toBe(403);
   });
 
+  it('shows the hero lists an admin chose, fills open places, and can leave a list out', async () => {
+    const hero = async () => (await home()).sections.find((s) => s.type === 'HERO_BANNERS')!;
+    const auto = await hero();
+    const [ids, suppliers] = [auto.products!.map((p) => p.id), auto.suppliers!.map((v) => v.id)];
+    expect(ids).toHaveLength(3);
+    expect(suppliers.length).toBeGreaterThan(1);
+    const other = (await store.list<Product>('products')).find((p) => p.status === 'ACTIVE' && p.stock > 0 && p.images.length && p.vendorId === 'v_himalayan' && !ids.includes(p.id))!;
+    const last = suppliers.at(-1)!;
+    const publish = async (version: number, patch: object) => {
+      expect((await save(version, [newSection('HERO_BANNERS', 'hero', patch)])).status).toBe(200);
+      await api(A).post('/api/admin/home-layout/publish', { version: version + 1 }).expect(200);
+    };
+    await publish(0, { productIds: [other.id], vendorIds: [last] });
+    expect((await hero()).products!.map((p) => p.id)).toEqual([other.id, ids[0], ids[1]]);
+    expect((await hero()).suppliers!.map((v) => v.id)).toEqual([last, ...suppliers.slice(0, -1)]);
+    // Sold out later: the place goes to a best seller instead of staying empty.
+    await store.update<Product>('products', other.id, { stock: 0 });
+    expect((await hero()).products!.map((p) => p.id)).toEqual(ids);
+    await publish(1, { hideProducts: true });
+    expect([(await hero()).products, (await hero()).suppliers!.length]).toEqual([[], suppliers.length]);
+  });
+
   it('shows the chosen products, suppliers and themed categories', async () => {
     const products = (await store.list<Product>('products')).filter((p) => p.status === 'ACTIVE' && ['v_technova', 'v_himalayan'].includes(p.vendorId)).slice(0, 2).reverse();
     const sections = [

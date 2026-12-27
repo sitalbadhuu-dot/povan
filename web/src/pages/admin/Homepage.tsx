@@ -1,5 +1,5 @@
 // Admin → Homepage Management: overview, Banner Management and the Homepage Section Builder, plus the framed preview page.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ChevronDown, Eye, ImagePlus, LayoutList, Megaphone, Plus, Trash2 } from 'lucide-react';
 import { api } from '../../lib/api';
@@ -11,7 +11,7 @@ import { HeroBannerView, HomeSections } from '../../components/homeSections';
 import { PreviewContext, PreviewFrame } from '../../components/promo';
 import { ColorInput, DesignEditor, ImagePick, LinkInput, OptionSelect, PREVIEW_KEY, PreviewDialog, PromoPreview, RecordPicker, type PreviewPayload } from '../../components/promoForms';
 import {
-  ALIGNS, CONTENT_LAYOUTS, DEFAULT_DESIGN, newSection, PRODUCT_LAYOUTS, SECTION_INFO, SECTION_TYPES, TEMPLATE_LABELS, TEMPLATES,
+  ALIGNS, CONTENT_LAYOUTS, DEFAULT_DESIGN, HERO_PRODUCTS, HERO_VENDORS, newSection, PRODUCT_LAYOUTS, SECTION_INFO, SECTION_TYPES, TEMPLATE_LABELS, TEMPLATES,
   type BannerInput, type BannerStatus, type HeroBanner, type HomeLayout, type HomeSection, type HomeView, type PromotionView, type PublicBanner, type SectionType,
 } from '@shared/promotions';
 import type { Category } from '@shared/types';
@@ -126,12 +126,33 @@ export function BannerManagement() {
 const uid = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 const PLAIN: SectionType[] = ['HERO_BANNERS', 'TRUST_STRIP'];
 
+/** One of the two lists beside the hero text: shown or not, and which records it holds. */
+function HeroList({ title, note, on, onToggle, children }: { title: string; note: string; on: boolean; onToggle: (on: boolean) => void; children: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-slate-200 p-4">
+      <label className="flex items-start gap-2.5"><input type="checkbox" className="mt-1" checked={on} onChange={(e) => onToggle(e.target.checked)} /><span><b className="block text-navy-900">{title}</b><span className="text-sm text-slate-600">{note}</span></span></label>
+      {on && <div className="mt-4">{children}</div>}
+    </div>
+  );
+}
+
 function SectionEditor({ s, onChange, cats }: { s: HomeSection; onChange: (p: Partial<HomeSection> | ((s: HomeSection) => Partial<HomeSection>)) => void; cats: Category[] }) {
   const has = (o: (typeof SECTION_INFO)[SectionType]['options'][number]) => SECTION_INFO[s.type].options.includes(o);
   const styled = !PLAIN.includes(s.type) && s.type !== 'PROCUREMENT_CTA';
   const setCard = (i: number, p: Partial<HomeSection['cards'][number]>) => onChange((cur) => ({ cards: cur.cards.map((c) => (c.id === s.cards[i].id ? { ...c, ...p } : c)) }));
   const moveCard = (i: number, d: number) => { const a = [...s.cards]; [a[i], a[i + d]] = [a[i + d], a[i]]; onChange({ cards: a }); };
-  if (PLAIN.includes(s.type)) return <p className="text-sm text-slate-600">{SECTION_INFO[s.type].hint}{s.type === 'HERO_BANNERS' && <> <Link to="/admin/homepage/banners" className="font-semibold text-brand-700">Manage banners</Link></>}</p>;
+  if (s.type === 'HERO_BANNERS') return (
+    <div className="space-y-6">
+      <p className="text-sm text-slate-600">{SECTION_INFO[s.type].hint} <Link to="/admin/homepage/banners" className="font-semibold text-brand-700">Manage banners</Link></p>
+      <HeroList title="Trending products" note="Shown on the Shop slide." on={!s.hideProducts} onToggle={(on) => onChange({ hideProducts: !on })}>
+        <RecordPicker kind="products" max={HERO_PRODUCTS} label={`Choose up to ${HERO_PRODUCTS} products. Empty places show the best selling ones.`} value={s.productIds} onChange={(productIds) => onChange({ productIds })} />
+      </HeroList>
+      <HeroList title="Verified suppliers" note="Shown on the Post a requirement slide." on={!s.hideVendors} onToggle={(on) => onChange({ hideVendors: !on })}>
+        <RecordPicker kind="suppliers" max={HERO_VENDORS} label={`Choose up to ${HERO_VENDORS} suppliers. Empty places show the highest rated ones.`} value={s.vendorIds} onChange={(vendorIds) => onChange({ vendorIds })} />
+      </HeroList>
+    </div>
+  );
+  if (PLAIN.includes(s.type)) return <p className="text-sm text-slate-600">{SECTION_INFO[s.type].hint}</p>;
   return (
     <div className="space-y-5">
       <p className="text-sm text-slate-600">{SECTION_INFO[s.type].hint}</p>

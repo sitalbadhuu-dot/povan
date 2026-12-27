@@ -6,7 +6,7 @@ import { badRequest, now, nowIso, stamp } from './core';
 import { DEFAULT_SETTINGS, getSettings } from './services';
 import { isPublic } from '../routes/catalog';
 import {
-  bannerStatus, DEFAULT_DESIGN, DEFAULT_PROMO_SETTINGS, DEFAULT_SECTIONS, PLACEMENT_INFO, PLACEMENTS, PROMO_IMAGE_MAX_BYTES, PROMO_IMAGE_TYPES, promoStatus, SECTION_INFO,
+  bannerStatus, DEFAULT_DESIGN, DEFAULT_PROMO_SETTINGS, DEFAULT_SECTIONS, HERO_PRODUCTS, HERO_VENDORS, PLACEMENT_INFO, PLACEMENTS, PROMO_IMAGE_MAX_BYTES, PROMO_IMAGE_TYPES, promoStatus, SECTION_INFO,
   type HeroBanner, type HomeLayout, type HomeSection, type HomeView, type Placement, type PlacementConfig, type PromoSettings, type Promotion, type PublicBanner, type PublicPromo, type PublicSection, type PublicSupplier,
 } from '../../../shared/promotions';
 import type { Brand, CardProduct, Category, Product, StoredFile, User, Vendor } from '../../../shared/types';
@@ -151,6 +151,18 @@ function sectionProducts(m: Market, s: HomeSection) {
   return list.slice(0, s.limit);
 }
 
+/** The admin's choice first, then the automatic ones until every place is taken. A choice that left the shop is skipped. */
+const fill = <T extends { id: string }>(ids: string[], usable: T[], places: number) => {
+  const chosen = ids.map((id) => usable.find((x) => x.id === id)).filter((x): x is T => Boolean(x));
+  return [...new Set([...chosen, ...usable])].slice(0, places);
+};
+/** The products selling best that have a photo, for the slide about the shop. */
+const heroProducts = (m: Market, s: HomeSection) =>
+  fill(s.productIds, [...m.products.values()].filter((p) => sellable(m, p) && p.stock > 0 && p.images.length > 0).sort((a, b) => b.soldCount - a.soldCount), HERO_PRODUCTS);
+/** The best rated verified suppliers, for the slide about buying in bulk. One without reviews appears only when chosen. */
+const heroSuppliers = (m: Market, s: HomeSection) =>
+  fill(s.vendorIds, [...m.vendors.values()].filter((v) => v.status === 'VERIFIED' && (v.ratingCount > 0 || s.vendorIds.includes(v.id))).sort((a, b) => b.rating - a.rating || b.ratingCount - a.ratingCount), HERO_VENDORS);
+
 /** Turns a layout into what the homepage renders. The builder's preview uses the same function with unsaved sections. */
 export async function buildHome(sections: HomeSection[]): Promise<HomeView> {
   const m = await loadMarket();
@@ -161,6 +173,7 @@ export async function buildHome(sections: HomeSection[]): Promise<HomeView> {
   const out = sections.filter((s) => s.enabled).map((s): PublicSection => {
     const base: PublicSection = { ...s, imageUrl: imageUrl(s.imageFileId), cardImages: Object.fromEntries(s.cards.filter((c) => c.imageFileId).map((c) => [c.id, imageUrl(c.imageFileId)])) };
     switch (s.type) {
+      case 'HERO_BANNERS': return { ...base, products: s.hideProducts ? [] : heroProducts(m, s).map((p) => card(m, p)), suppliers: s.hideVendors ? [] : heroSuppliers(m, s).map((v) => publicSupplier(m, v)) };
       case 'SPONSORED_COMPANIES': return { ...base, promos: promos('HOME_COMPANIES') };
       case 'SPONSORED_PRODUCTS': return { ...base, promos: promos('HOME_PRODUCTS') };
       case 'AD_BANNERS': return { ...base, promos: promos('HOME_PROMO'), template: s.template || m.placements.get('HOME_PROMO')!.template };

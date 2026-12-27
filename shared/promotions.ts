@@ -167,7 +167,7 @@ export type SectionType = (typeof SECTION_TYPES)[number];
 type SectionOption = 'columns' | 'layout' | 'limit' | 'products' | 'vendors' | 'category' | 'cards' | 'image' | 'link' | 'template' | 'single';
 /** Which settings a section type uses, so the builder never shows a control that does nothing. */
 export const SECTION_INFO: Record<SectionType, { label: string; hint: string; title: string; options: SectionOption[] }> = {
-  HERO_BANNERS: { label: 'Hero banners', hint: 'The Shop and Post a requirement slides, then banners from Banner Management and hero advertisements.', title: '', options: ['single'] },
+  HERO_BANNERS: { label: 'Hero banners', hint: 'The Shop and Post a requirement slides, then banners from Banner Management and hero advertisements.', title: '', options: ['single', 'products', 'vendors'] },
   SPONSORED_COMPANIES: { label: 'Sponsored companies', hint: 'Logo strip of approved company advertisements.', title: 'Sponsored companies', options: ['single'] },
   FEATURED_SUPPLIERS: { label: 'Featured suppliers', hint: 'Sellers you choose, plus approved sponsored suppliers.', title: 'Featured & Sponsored Suppliers', options: ['single', 'columns', 'limit', 'vendors', 'link'] },
   FEATURED_PRODUCTS: { label: 'Featured products', hint: 'Products you choose, or those marked Featured.', title: 'Featured', options: ['columns', 'layout', 'limit', 'products', 'link'] },
@@ -186,6 +186,9 @@ export const SECTION_INFO: Record<SectionType, { label: string; hint: string; ti
   PROCUREMENT_CTA: { label: 'Bulk procurement call-out', hint: 'Invites buyers to post a requirement.', title: 'Need 10 laptops, 50 chairs or a full office fit-out?', options: [] },
   RECENTLY_VIEWED: { label: 'Recently viewed', hint: "The visitor's own recently viewed products.", title: 'Recently viewed', options: ['single', 'columns', 'layout', 'limit'] },
 };
+/** How many the first two hero slides have room for. Places an admin leaves open are filled automatically. */
+export const HERO_PRODUCTS = 3;
+export const HERO_VENDORS = 4;
 export const SECTION_LAYOUTS = ['GRID', 'CAROUSEL', 'IMAGE_LEFT', 'IMAGE_RIGHT', 'TEXT'] as const;
 export const PRODUCT_LAYOUTS = ['GRID', 'CAROUSEL'] as const;
 export const CONTENT_LAYOUTS = ['TEXT', 'IMAGE_LEFT', 'IMAGE_RIGHT'] as const;
@@ -197,6 +200,8 @@ export const sectionSchema = z.object({
   layout: z.enum(SECTION_LAYOUTS).default('GRID'), width: z.enum(['FULL', 'HALF']).default('FULL'), textAlign: z.enum(ALIGNS).default('LEFT'),
   template: z.union([z.enum(TEMPLATES), z.literal('')]).default(''),
   productIds: z.array(z.string().max(60)).max(24).default([]), vendorIds: z.array(z.string().max(60)).max(24).default([]), categoryId: z.string().max(60).default(''),
+  /** Hero only: leaves the product or supplier list off its slide. */
+  hideProducts: z.boolean().default(false), hideVendors: z.boolean().default(false),
   linkLabel: z.string().trim().max(40).default(''), linkUrl: link,
   cards: z.array(z.object({ id: z.string().regex(/^[\w-]{1,40}$/), title: z.string().trim().min(1, 'Enter a card title').max(80), text: z.string().trim().max(240).default(''), imageFileId: fileId, linkUrl: link, buttonText: z.string().trim().max(40).default(''), background: optHex })).max(12).default([]),
 }).superRefine((s, ctx) => { if (s.linkLabel && !s.linkUrl) ctx.addIssue({ code: 'custom', path: ['linkUrl'], message: 'Add a destination for the link, or clear its label' }); });
@@ -214,7 +219,7 @@ export interface HomeLayout { id: 'draft' | 'published'; version: number; sectio
 
 export const newSection = (type: SectionType, id: string, patch: Partial<HomeSection> = {}): HomeSection => ({
   id, type, enabled: true, title: SECTION_INFO[type].title, subtitle: '', background: '', imageFileId: '', columns: 4, limit: 4, layout: type === 'CUSTOM_CONTENT' ? 'TEXT' : 'GRID', width: 'FULL', textAlign: 'LEFT', template: '',
-  productIds: [], vendorIds: [], categoryId: '', linkLabel: '', linkUrl: '', cards: [], ...patch,
+  productIds: [], vendorIds: [], categoryId: '', hideProducts: false, hideVendors: false, linkLabel: '', linkUrl: '', cards: [], ...patch,
 });
 /** The homepage as it was before the builder existed, plus the sponsored sections (which stay hidden while they are empty). */
 export const DEFAULT_SECTIONS: HomeSection[] = [
