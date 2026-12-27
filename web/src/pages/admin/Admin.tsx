@@ -85,7 +85,7 @@ export function AdminUsers() {
   };
   return (
     <div>
-      <PageHeader title="Users & roles" subtitle="New accounts wait here until an admin approves them. Role changes and suspensions sign the person out everywhere." />
+      <PageHeader title="Users & roles" subtitle="New accounts can shop once their email is verified. Approve them here for the rest of the site. Role changes and suspensions sign the person out everywhere." />
       <Tabs<UserStatus | ''> value={status} onChange={(s) => { setSp(s ? { status: s } : {}); setPage(1); }} tabs={USER_TABS.map(([id, name]) => ({ id, label: id === 'PENDING' && data?.waiting ? <>{name} <span className="ml-1 rounded-full bg-accent-600 px-2 py-0.5 text-sm text-on-accent">{data.waiting}</span></> : name }))} />
       <Card>
         <div className="mb-4 flex flex-wrap gap-2"><Input placeholder="Search name or email" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} className="max-w-xs" aria-label="Search users" /><Select value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }} className="max-w-xs" aria-label="Filter by role"><option value="">All roles</option>{ROLES.map((r) => <option key={r} value={r}>{ROLE_LABELS[r]}</option>)}</Select></div>

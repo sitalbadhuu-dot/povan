@@ -4,6 +4,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { db } from '../db';
 import { HttpError } from './core';
+import { accessOf } from '../../../shared/accounts';
 import { hasPermission } from '../../../shared/roles';
 import {
   ANONYMOUS_VIEWER, BLOCK_MESSAGES, CONSTRUCTION_KINDS, EMERGENCY_FEATURE, FEATURE_KEYS, ROOT_FEATURE,
@@ -22,7 +23,7 @@ export async function loadFlags(): Promise<FlagMap> {
 }
 
 export async function viewerFor(user: User | undefined): Promise<FeatureViewer> {
-  if (user?.status !== 'ACTIVE') return ANONYMOUS_VIEWER;
+  if (!user || accessOf(user) === 'NONE') return ANONYMOUS_VIEWER;
   const audiences = new Set<FeatureAudience>();
   for (const r of user.roles) if (r === 'SUPER_ADMIN' || r === 'ADMIN' || r === 'CUSTOMER') audiences.add(r);
   let approvedVendor = false;

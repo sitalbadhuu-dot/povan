@@ -194,7 +194,7 @@ export function BulkProcurement() {
   const { data, loading, error, reload } = useApi<Paginated<PublicReq>>(`/public/requirements${qs({ ...f, page, pageSize: 12 })}`);
   const { user, can, account } = useAuth();
   return (
-    <Page title="Bulk Procurement" subtitle="Open purchase requirements from buyers across Nepal. Verified suppliers can submit sealed quotations.">
+    <Page title="Bulk Procurement" subtitle="Open purchase requirements from buyers across Nepal. Verified suppliers can submit quotations.">
       <PromoSlot placement="PROCUREMENT" className="mb-6" />
       <div className="mb-6 grid gap-4 md:grid-cols-2">
         <div className="card flex items-center justify-between gap-3 p-5"><div><p className="font-semibold text-navy-900">Need to buy in bulk?</p><p className="text-sm text-slate-600">Post one requirement and receive competing quotations.</p></div><Link to="/procurement/new"><Button variant="red">Post a requirement</Button></Link></div>

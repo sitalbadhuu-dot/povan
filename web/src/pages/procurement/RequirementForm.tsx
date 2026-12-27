@@ -3,11 +3,10 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Eye, Paperclip, Plus, Trash2 } from 'lucide-react';
 import { api, uploadFile } from '../../lib/api';
 import { useAction, useApi } from '../../lib/hooks';
-import { useAuth } from '../../lib/auth';
-import { fromLocalInput, money, toLocalInput } from '../../lib/format';
+import { fromLocalInput, label, money, toLocalInput } from '../../lib/format';
 import { Button, Card, ErrorBox, Field, Input, KeyValue, Modal, Notice, NumberInput, PageHeader, Select, Textarea, useToast } from '../../components/ui';
 import { Skeleton } from '../../components/skeleton';
-import { VerifyBanner } from '../account/Account';
+import { AccountBanner } from '../account/Account';
 import { FeeNotice } from '../../components/fees';
 import type { Category, EvaluationWeights, Organization, Requirement } from '@shared/types';
 
@@ -19,7 +18,6 @@ const DOCS = ['Company registration', 'PAN/VAT certificate', 'Tax clearance', 'M
 export default function RequirementForm() {
   const { id } = useParams();
   const editing = Boolean(id);
-  const { user } = useAuth();
   const nav = useNavigate();
   const toast = useToast();
   const cats = useApi<Category[]>('/categories');
@@ -80,7 +78,7 @@ export default function RequirementForm() {
   return (
     <div className="max-w-5xl">
       <PageHeader title={isPublished ? `Amend ${existing.data?.requirement.reference}` : editing ? 'Edit requirement' : 'Post a purchase requirement'} subtitle="Describe what you need. Matched, verified vendors will be invited to submit confidential quotations." back={editing ? `/procurement/requirements/${id}` : '/procurement/requirements'} />
-      <VerifyBanner />
+      <AccountBanner />
       {isPublished && <Notice tone="amber">This requirement is published. Changes are recorded as a numbered amendment and every participating vendor is notified. Deadlines can only be extended.</Notice>}
       <ErrorBox message={act.error} />
       <div className="mt-4 space-y-6">
@@ -217,7 +215,7 @@ export default function RequirementForm() {
           {isPublished ? <Button busy={act.busy} disabled={weightTotal !== 100} onClick={() => save(false)}>Publish amendment</Button> : (
             <>
               <Button variant="secondary" busy={act.busy} disabled={weightTotal !== 100} onClick={() => save(false)}>Save draft</Button>
-              <Button variant="accent" busy={act.busy} disabled={weightTotal !== 100 || !user?.emailVerified} onClick={() => save(true)}>{f.organizationId ? 'Save & submit for approval' : 'Save & submit'}</Button>
+              <Button variant="accent" busy={act.busy} disabled={weightTotal !== 100} onClick={() => save(true)}>{f.organizationId ? 'Save & submit for approval' : 'Save & submit'}</Button>
             </>
           )}
         </div>
@@ -226,7 +224,7 @@ export default function RequirementForm() {
         <h3 className="text-lg font-bold text-navy-900">{f.title || 'Untitled requirement'}</h3>
         <p className="mt-1 text-sm whitespace-pre-wrap text-slate-600">{f.description}</p>
         <div className="mt-4"><KeyValue items={[
-          ['Category', `${catName(f.categoryId)}${f.subcategoryId ? ` / ${catName(f.subcategoryId)}` : ''}`], ['Method', f.method],
+          ['Category', `${catName(f.categoryId)}${f.subcategoryId ? ` / ${catName(f.subcategoryId)}` : ''}`], ['Method', label(f.method)],
           ['Quantity', multi ? `${f.items.length} items` : `${f.quantity} ${f.unit}`], ['Budget', f.budgetType === 'NOT_DISCLOSED' ? 'Not disclosed' : money(multi ? multiTotal : f.quantity * f.estimatedUnitPrice)],
           ['Delivery to', f.deliveryLocation || '—'], ['Bids close', f.bidDeadline ? new Date(f.bidDeadline).toLocaleString() : '—'],
           ['Preferred brand', f.preferredBrand ? `${f.preferredBrand}${f.alternativeBrandsAllowed ? ' (alternatives accepted)' : ' only'}` : 'Any'], ['Warranty', f.warrantyRequirement || '—'],

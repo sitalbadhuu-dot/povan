@@ -8,6 +8,7 @@ import { useAuth } from '../../lib/auth';
 import { date } from '../../lib/format';
 import { cx, ErrorBox } from '../../components/ui';
 import { Logo } from '../../components/layout';
+import { accessOf } from '@shared/accounts';
 import type { PublicUser } from '@shared/types';
 
 export function DoorLayout() {
@@ -28,7 +29,7 @@ export function DoorLayout() {
 
 const CHECK_EVERY = 15_000;
 
-/** Shown instead of the site until an admin decides. Looks for the decision by itself while the tab is open. */
+/** Shown instead of the site until the email is verified or an admin approves. Looks for either by itself while the tab is open. */
 export function WaitingForApproval() {
   const { user, setUser, logout, resendVerification, config } = useAuth();
   const nav = useNavigate();
@@ -37,7 +38,7 @@ export function WaitingForApproval() {
   const act = useAction();
   const look = async () => {
     const { user: u } = await api.get<{ user: PublicUser }>('/auth/me');
-    if (u.status === 'ACTIVE') nav(u.roles.includes('VENDOR') && !u.vendorId ? '/account/sell' : '/dashboard', { replace: true });
+    if (accessOf(u) !== 'NONE') nav(u.status === 'ACTIVE' && u.roles.includes('VENDOR') && !u.vendorId ? '/account/sell' : '/dashboard', { replace: true });
     setUser(u);
     return u;
   };
@@ -55,7 +56,7 @@ export function WaitingForApproval() {
     <div className="mx-auto w-full max-w-lg px-4 pt-4 pb-16 sm:pt-10">
       <div className="card p-6 shadow-2xl sm:p-9">
         <h1 className="text-[30px] leading-tight font-bold text-navy-900">{refused ? 'Your sign-up was not approved' : `Almost there, ${user.name.split(' ')[0]}`}</h1>
-        <p className="mt-2 text-slate-600">{refused ? user.statusReason || 'An admin looked at your account and did not approve it.' : 'We check every new account before it can use the site.'}</p>
+        <p className="mt-2 text-slate-600">{refused ? user.statusReason || 'An admin looked at your account and did not approve it.' : 'Verify your email and you can start shopping.'}</p>
         <ol className="mt-7">
           <Step state="done" title="Account created">{user.email} · {date(user.createdAt)}</Step>
           {!refused && (
@@ -66,12 +67,12 @@ export function WaitingForApproval() {
             </Step>
           )}
           <Step state={refused ? 'no' : 'wait'} title={refused ? 'Not approved' : 'Waiting for approval'} last>
-            {refused ? <>Think this is a mistake? {mail ? <a className="font-semibold text-brand-700 underline" href={`mailto:${mail}`}>{mail}</a> : 'Contact support.'}</> : 'An admin has your request. This page opens the site as soon as you are approved.'}
+            {refused ? <>Think this is a mistake? {mail ? <a className="font-semibold text-brand-700 underline" href={`mailto:${mail}`}>{mail}</a> : 'Contact support.'}</> : 'An admin has your request. Once your email is verified you can shop while you wait. Selling and organizations open after approval.'}
           </Step>
         </ol>
         <ErrorBox message={act.error} />
         <div className="mt-7 flex flex-wrap items-center gap-2">
-          <button className="btn" disabled={act.busy} onClick={async () => { const u = await act.run(look); if (u && u.status !== 'ACTIVE') setNote(u.status === 'PENDING' ? 'Still waiting.' : 'No change.'); }}>Check again</button>
+          <button className="btn" disabled={act.busy} onClick={async () => { const u = await act.run(look); if (u && accessOf(u) === 'NONE') setNote(u.status === 'PENDING' ? 'Still waiting.' : 'No change.'); }}>Check again</button>
           <button className="btn btn-ghost" onClick={async () => { await logout(); nav('/login'); }}><LogOut className="h-4 w-4" aria-hidden /> Sign out</button>
           <span role="status" className="text-sm text-slate-500">{note}</span>
         </div>

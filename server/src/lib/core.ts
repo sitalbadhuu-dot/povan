@@ -28,6 +28,9 @@ export function parse<S extends ZodTypeAny>(schema: S, data: unknown): z.infer<S
 }
 
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
+  // For the error log. Of a form that did not pass, only the names of the fields are kept.
+  const form = err instanceof ZodError ? err.flatten() : err instanceof HttpError && err.status === 422 ? err.details as { fieldErrors?: object } | undefined : undefined;
+  res.locals.failure = form?.fieldErrors ? { message: `Invalid input: ${Object.keys(form.fieldErrors).join(', ') || 'the form as a whole'}` } : err;
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message, details: err.details });
   if (err instanceof ZodError) return res.status(422).json({ error: 'Invalid input', details: err.flatten() });
   if ((err as { type?: string }).type === 'entity.too.large') return res.status(413).json({ error: 'Request too large' });
@@ -43,7 +46,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   // Unexpected failure: log with the route (never the body, which may hold personal data) and return a generic message.
   // An address with broken characters, such as /%E0%A4%A, is not a failure of ours.
   if (err instanceof URIError) return res.status(400).json({ error: 'This address is not valid.' });
-  console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl} failed:`, err);
+  console.error(`[${new Date().toISOString()}] ${req.method} ${req.originalUrl.split('?')[0]} failed:`, err);
   return res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
 }
 

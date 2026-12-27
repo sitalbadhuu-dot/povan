@@ -39,6 +39,7 @@ const INDEXES: Partial<Record<Collection, string[]>> = {
   notifications: ['userId'],
   outbox: ['status'],
   auditLogs: ['entity', 'createdAt'],
+  errorLogs: ['day'],
   productQuestions: ['productId', 'vendorId', 'userId'],
   clarifications: ['requirementId', 'bidId'],
   tickets: ['type'],

@@ -3,13 +3,12 @@ import { useParams } from 'react-router-dom';
 import { Clock, Gavel, Lock, Paperclip, TrendingDown, Upload } from 'lucide-react';
 import { api, download, uploadFile } from '../../lib/api';
 import { useAction, useApi, useNow } from '../../lib/hooks';
-import { useAuth } from '../../lib/auth';
 import { countdown, date, dateTime, label, money } from '../../lib/format';
 import { calcBidPricing, calcBidPricingLines } from '@shared/calc';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, KeyValue, Notice, PageHeader, Select, StatusBadge, Tabs, Textarea, useConfirm, useToast } from '../../components/ui';
 import { Skeleton } from '../../components/skeleton';
 import { FeeNotice } from '../../components/fees';
-import { VerifyBanner } from '../account/Account';
+import { AccountBanner } from '../account/Account';
 import type { Bid, BidLine, BidRevision, Clarification, Requirement, RequirementAmendment, RequirementItem } from '@shared/types';
 
 type VReq = Pick<Requirement, 'id' | 'reference' | 'title' | 'description' | 'specifications' | 'quantity' | 'unit' | 'deliveryLocation' | 'deliveryDeadline' | 'bidOpeningAt' | 'bidDeadline' | 'warrantyRequirement' | 'requiredDocuments' | 'specialConditions' | 'attachments' | 'method' | 'allowBidEdits' | 'allowWithdrawal' | 'auction' | 'weights' | 'status' | 'budgetType' | 'sample' | 'preferredBrand' | 'alternativeBrandsAllowed' | 'minimumSpecifications'> & { items?: (Omit<RequirementItem, 'estimatedUnitPrice'> & { estimatedUnitPrice?: number | null })[]; negotiation?: { round: number; deadline: string; note: string } | null; estimatedBudget: number | null; estimatedUnitPrice: number | null; categoryName?: string };
@@ -71,7 +70,6 @@ export default function OpportunityDetail() {
   const { id } = useParams();
   const opp = useApi<OppDetail>(`/opportunities/${id}`);
   const mine = useApi<MyBid>(`/requirements/${id}/my-bid`);
-  const { user } = useAuth();
   const [tab, setTab] = useState<'details' | 'bid' | 'questions' | 'history'>('details');
   const [form, setForm] = useState(emptyForm(1));
   const [lines, setLines] = useState<LineForm[]>([]);
@@ -122,7 +120,7 @@ export default function OpportunityDetail() {
   return (
     <div>
       <PageHeader back="/vendor/opportunities" title={<span className="flex flex-wrap items-center gap-2">{r.title}<StatusBadge status={r.status} /></span>} subtitle={<>{r.reference} · {r.categoryName} · {label(r.method)}</>} />
-      <VerifyBanner />
+      <AccountBanner />
       <div className="mb-5 grid gap-3 sm:grid-cols-4">
         <div className="card p-4"><p className="text-xs text-slate-500">Closes in</p><p className="flex items-center gap-1 text-lg font-bold text-navy-900"><Clock className="h-4 w-4" />{countdown(r.bidDeadline, serverNow)}</p><p className="text-xs text-slate-500">{dateTime(r.bidDeadline)} (server time)</p></div>
         <div className="card p-4"><p className="text-xs text-slate-500">Quantity</p><p className="text-lg font-bold text-navy-900">{multi ? `${r.items!.length} items` : `${r.quantity} ${r.unit}`}</p></div>
@@ -275,11 +273,11 @@ export default function OpportunityDetail() {
                   {editable && <div className="mt-4 space-y-2">
                     <FeeNotice kind="bid" amount={pricing.total} />
                     {bid?.status !== 'SUBMITTED' && <Button className="w-full" variant="secondary" busy={act.busy} onClick={() => saveBid(false)}>Save draft</Button>}
-                    <Button className="w-full" variant="accent" busy={act.busy} disabled={!user?.emailVerified} onClick={() => saveBid(true)}>{bid?.status === 'SUBMITTED' ? 'Submit revision' : 'Submit quotation'}</Button>
+                    <Button className="w-full" variant="accent" busy={act.busy} onClick={() => saveBid(true)}>{bid?.status === 'SUBMITTED' ? 'Submit revision' : 'Submit quotation'}</Button>
                   </div>}
                   {open && bid && ['SUBMITTED', 'DRAFT'].includes(bid.status) && r.allowWithdrawal && !auctionLive && <Button className="mt-2 w-full" variant="ghost" onClick={async () => { if (await confirm({ title: 'Withdraw your bid?', body: 'Your bid will not be considered. You can submit again before the deadline.', danger: true, confirmLabel: 'Withdraw' })) { const ok = await act.run(() => api.post(`/requirements/${r.id}/my-bid/withdraw`)); if (ok) { toast('Bid withdrawn'); reloadAll(); } } }}>Withdraw bid</Button>}
                 </Card>
-                <Notice><Lock className="mr-1 inline h-3.5 w-3.5" />Your quotation is sealed. The buyer can open it only after {dateTime(r.bidOpeningAt)}; other vendors never see it.</Notice>
+                <Notice>{r.method === 'SEALED_BID' ? <><Lock className="mr-1 inline h-3.5 w-3.5" />Your quotation is sealed. The buyer can open it only after {dateTime(r.bidOpeningAt)}; other vendors never see it.</> : <>The buyer can read your quotation from {dateTime(r.bidOpeningAt)}. Other vendors never see it.</>}</Notice>
               </div>
             </div>
           </div>

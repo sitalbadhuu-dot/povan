@@ -8,7 +8,7 @@ import { audit, getSettings, notify, sendSystemEmail, DEFAULT_SETTINGS } from '.
 import { emailServiceSchema, passwordSetSchema, roleAssignSchema, weightsSchema } from '../../../shared/schemas';
 import { feeOn, round2 } from '../../../shared/calc';
 import { addPlatformCommissionRule } from '../lib/finance';
-import type { AuditLog, Bid, Invoice, Notification, Order, Organization, PlatformSettings, Product, PurchaseOrder, Requirement, User, Vendor } from '../../../shared/types';
+import type { AuditLog, Bid, ErrorLog, Invoice, Notification, Order, Organization, PlatformSettings, Product, PurchaseOrder, Requirement, User, Vendor } from '../../../shared/types';
 import { canViewRequirementAsBuyer, refreshStatus } from './procurementAccess';
 import { savePassword } from './auth';
 import { getTheme, saveTheme } from '../lib/theme';
@@ -16,6 +16,7 @@ import { THEME_IDS } from '../../../shared/theme';
 import { checkEmail, drainOutbox, sendTestEmail } from '../lib/mailer';
 import { emailConnected, emailView, removeEmail, saveEmail } from '../lib/mailSettings';
 import { sendRows } from '../lib/exporter';
+import { saveFailures } from '../lib/errorLog';
 import { ORDER_STATUSES, type UserStatus } from '../../../shared/types';
 import { config } from '../config';
 
@@ -182,6 +183,19 @@ r.get('/admin/audit-logs', requirePerm('audit:view'), ah(async (req, res) => {
   if (req.query.actor) items = items.filter((a) => (a.actorEmail ?? '').includes(String(req.query.actor)));
   items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   res.json(paginate(items, req.query));
+}));
+
+/** What went wrong lately, newest first. Super admins only: the technical details show how the server works inside. */
+r.get('/admin/error-logs', requirePerm('settings:manage'), ah(async (req, res) => {
+  await saveFailures();
+  let items = await db().list<ErrorLog>('errorLogs');
+  if (req.query.kind === 'server') items = items.filter((e) => e.status >= 500);
+  if (req.query.kind === 'refused') items = items.filter((e) => e.status < 500);
+  if (req.query.q) { const q = String(req.query.q).toLowerCase(); items = items.filter((e) => `${e.status} ${e.method} ${e.route} ${e.path ?? ''} ${e.message}`.toLowerCase().includes(q)); }
+  items.sort((a, b) => b.lastAt.localeCompare(a.lastAt));
+  const page = paginate(items, req.query);
+  const people = new Map((await Promise.all([...new Set(page.items.flatMap((e) => e.userId ?? []))].map((id) => db().get<User>('users', id)))).flatMap((u) => (u ? [[u.id, u.email] as const] : [])));
+  res.json({ ...page, items: page.items.map((e) => ({ ...e, userEmail: e.userId && people.get(e.userId) })) });
 }));
 
 r.post('/admin/broadcast', requirePerm('user:manage'), ah(async (req, res) => {

@@ -8,6 +8,7 @@ import { config } from './config';
 import { authenticate, membersGate } from './auth/auth';
 import { ah, errorHandler } from './lib/core';
 import { db } from './db';
+import { recordFailure, watchFailures } from './lib/errorLog';
 import { esewaFormOrigins } from './lib/payments';
 import { getTheme, withTheme } from './lib/theme';
 import { DEFAULT_THEME } from '../../shared/theme';
@@ -63,13 +64,14 @@ export function createApp() {
     crossOriginOpenerPolicy: { policy: config.authMode === 'firebase' ? 'same-origin-allow-popups' : 'same-origin' },
   }));
   app.use(cors({ origin: config.isProd ? config.appUrl : true, credentials: false }));
+  app.use('/api', watchFailures);
   app.use(express.json({ limit: '1mb' }));
   app.use('/api', rateLimit({ windowMs: 60_000, limit: config.isTest ? 100_000 : 600, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Slow down a little.' } }));
   app.use('/api', authenticate, membersGate);
 
   app.get('/api/health', ah(async (_req, res) => {
     let ok = true;
-    try { await db().ping?.(); } catch (e) { ok = false; console.error('health check: database unreachable:', (e as Error).message); }
+    try { await db().ping?.(); } catch (e) { ok = false; res.locals.failure = { message: `Database unreachable: ${(e as Error).message}` }; console.error('health check: database unreachable:', (e as Error).message); }
     res.status(ok ? 200 : 503).json({ ok, version: APP_VERSION, dataMode: config.dataMode, authMode: config.authMode });
   }));
   app.use('/api/auth', auth);
@@ -91,6 +93,7 @@ export function createApp() {
       if (req.path.startsWith('/api')) return next(err);
       if (err instanceof URIError) return res.redirect('/page-not-found');
       console.error(`[${new Date().toISOString()}] ${req.method} page failed:`, err);
+      recordFailure({ method: req.method, route: '(website page)', path: req.path, status: 500, message: (err as Error)?.message ?? '', stack: (err as Error)?.stack });
       res.status(500).set('Cache-Control', 'no-store').sendFile(path.join(dist, 'down.html'));
     });
   }

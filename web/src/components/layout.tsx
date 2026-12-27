@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  BarChart3, Bell, Boxes, Briefcase, Building2, ClipboardCheck, ClipboardList, CreditCard, FileText, Gavel, Heart, Home, LayoutDashboard, LogOut, MapPin, Menu, Package,
+  Bug, BarChart3, Bell, Boxes, Briefcase, Building2, ClipboardCheck, ClipboardList, CreditCard, FileText, Gavel, Heart, Home, LayoutDashboard, LogOut, MapPin, Menu, Package,
   Megaphone, Receipt, ScrollText, Settings, ShieldCheck, ShoppingBag, ShoppingCart, Store, Tags, Truck, User, Users, Wallet, X, History, Star, LifeBuoy, MessageCircleQuestion,
   ToggleRight, HardHat, LayoutTemplate, ImagePlus, LayoutList, BadgePercent, LineChart, SlidersHorizontal, Handshake, MessageSquare, RotateCcw, Sparkles, UserCog, PackagePlus, Percent, PackageCheck,
   Lightbulb, FileCheck2, TrendingUp, Coins, ChevronDown, ChevronRight, Palette,
@@ -131,7 +131,7 @@ export function dashboardsFor(user: PublicUser | null, can: (p: Permission) => b
       { to: '/admin/audit', label: 'Audit logs', icon: <ScrollText className={ic} /> },
       ...(can('construction:manage') ? [{ to: '/admin/construction', label: 'Construction management', icon: <HardHat className={ic} /> }] : []),
       { to: '/admin/features', label: 'Marketplace Feature Management', icon: <ToggleRight className={ic} /> },
-      ...(user.roles.includes('SUPER_ADMIN') ? [{ to: '/admin/theme', label: 'Site theme', icon: <Palette className={ic} /> }] : []),
+      ...(user.roles.includes('SUPER_ADMIN') ? [{ to: '/admin/errors', label: 'Error log', icon: <Bug className={ic} /> }, { to: '/admin/theme', label: 'Site theme', icon: <Palette className={ic} /> }] : []),
       { to: '/admin/settings', label: 'System settings', icon: <Settings className={ic} /> },
     ],
   });

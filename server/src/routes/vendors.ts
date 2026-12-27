@@ -121,7 +121,6 @@ r.post('/vendors/me/submit', requireAuth, ah(async (req, res) => {
   if (!['DRAFT', 'REJECTED', 'DOCUMENTS_REQUESTED'].includes(vendor.status)) throw badRequest(`Your profile is already ${vendor.status.toLowerCase().replace('_', ' ')}.`);
   if (vendor.ownerUserId !== req.user!.id) throw forbidden('Only the vendor owner can submit the application.');
   if (req.user!.suspendedCapabilities?.SELLER) throw forbidden('Selling is suspended on your account. Contact support.');
-  if (!req.user!.emailVerified) throw badRequest('Verify your email address before submitting for verification.');
   const docs = await db().list<VendorDocument>('vendorDocuments', { where: [['vendorId', '==', vendor.id]] });
   if (!docs.length) throw badRequest('Upload at least your business registration document.');
   const updated = await db().update<Vendor>('vendors', vendor.id, { status: 'SUBMITTED', statusReason: undefined, updatedAt: nowIso() });

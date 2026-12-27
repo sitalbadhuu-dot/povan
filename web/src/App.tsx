@@ -6,6 +6,7 @@ import { DashboardLayout, PublicLayout, dashboardsFor } from './components/layou
 import { Empty, ErrorBox } from './components/ui';
 import { FrameSkeleton, PageSkeleton } from './components/skeleton';
 import { DoorLayout, WaitingForApproval } from './pages/auth/Door';
+import { accessOf } from '@shared/accounts';
 import type { Permission } from '@shared/roles';
 
 // Keep the storefront shell eager, but load each workflow only when its route is visited.
@@ -118,6 +119,7 @@ const PromoAnalytics = lazyNamed(() => import('./pages/admin/Promotions'), 'Prom
 const PromoSettingsPage = lazyNamed(() => import('./pages/admin/Promotions'), 'PromoSettingsPage');
 const VendorAdvertising = lazy(() => import('./pages/vendor/Advertising'));
 const SiteTheme = lazy(() => import('./pages/admin/Theme'));
+const ErrorLogPage = lazy(() => import('./pages/admin/Errors'));
 const AdminFeatures = lazyNamed(() => import('./pages/admin/Features'), 'AdminFeatures');
 const ConstructionHome = lazyNamed(() => import('./pages/construction/Public'), 'ConstructionHome');
 const ConstructionVendors = lazyNamed(() => import('./pages/construction/Public'), 'ConstructionVendors');
@@ -163,7 +165,7 @@ function HomeDashboard() {
 
 const dash = (board: string, perm?: Permission | Permission[]) => <RequireAuth perm={perm}><DashboardLayout board={board} /></RequireAuth>;
 
-/** Everything a new account can open before an admin has let it in. The API refuses the rest on its own. */
+/** Everything a new account can open before its email is verified or an admin has let it in. The API refuses the rest on its own. */
 function DoorRoutes() {
   return (
     <Routes>
@@ -320,6 +322,7 @@ const PAGES = (
     <Route path="orders" element={<AdminOrders />} />
     <Route path="notifications" element={<AdminNotifications />} />
     <Route path="audit" element={<AdminAudit />} />
+    <Route path="errors" element={<ErrorLogPage />} />
     <Route path="settings" element={<AdminSettings />} />
     <Route path="theme" element={<SiteTheme />} />
     <Route path="homepage" element={<HomepageOverview />} />
@@ -390,8 +393,7 @@ export default function App() {
   const { user, config, ready, guest } = useAuth();
   if (!ready) return <FrameSkeleton />;
   if (!config) return <ServerAway />;
-  const waiting = Boolean(user && user.status !== 'ACTIVE');
-  if (waiting) return <DoorRoutes />;
+  if (user && accessOf(user) === 'NONE') return <DoorRoutes />;
   if (guest) return <VisitorRoutes />;
   return (
     <Suspense fallback={<FrameSkeleton />}>

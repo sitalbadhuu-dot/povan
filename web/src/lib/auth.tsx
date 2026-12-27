@@ -3,8 +3,8 @@ import { api, setTokenProvider, type ApiError } from './api';
 import { forgetKept } from './hooks';
 import { forgetSaved, savedIds } from './saved';
 import { isNepalPhone } from '@shared/nepal';
-import { permissionsFor, type Permission } from '@shared/roles';
-import type { DashboardId, MyAccount } from '@shared/accounts';
+import type { Permission } from '@shared/roles';
+import { accessOf, effectivePermissions, withAccess, type DashboardId, type MyAccount } from '@shared/accounts';
 import { DEFAULT_THEME, isThemeId, type ThemeId } from '@shared/theme';
 import type { PaymentMethodCode, PlatformSettings, PublicUser } from '@shared/types';
 
@@ -88,7 +88,8 @@ async function fb<T>(call: Promise<T>): Promise<T> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<PublicUser | null>(null);
+  const [signedIn, setUser] = useState<PublicUser | null>(null);
+  const user = useMemo(() => signedIn && withAccess(signedIn), [signedIn]); // the API limits a waiting account in the same way
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -146,6 +147,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
   /** Applies a theme here at once, for example after a super admin saved it. */
   const setTheme = useCallback((theme: ThemeId) => { setConfig((c) => (c && c.theme !== theme ? { ...c, theme } : c)); showTheme(theme); }, []);
+
+  // Somebody who shops while waiting for approval gets the rest of the site without signing in again.
+  const waiting = user?.status === 'PENDING' && accessOf(user) === 'CUSTOMER';
+  useEffect(() => {
+    if (!waiting) return;
+    const look = () => { if (document.visibilityState === 'visible') refresh(); };
+    const t = setInterval(look, 60_000);
+    document.addEventListener('visibilitychange', look);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', look); };
+  }, [waiting, refresh]);
 
   const login = useCallback(async (email: string, password: string) => {
     if (config?.authMode === 'firebase' && config.firebaseWeb) {
@@ -214,7 +225,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Loaded for each sign-in and again whenever roles or the business change (for example after an approval).
   const [loaded, setLoaded] = useState<{ key: string; account: MyAccount | null } | null>(null);
-  const key = user?.status === 'ACTIVE' ? `${user.id}:${user.vendorId ?? ''}:${user.roles.join()}` : '';
+  const key = user && accessOf(user) !== 'NONE' ? `${user.id}:${user.status}:${user.vendorId ?? ''}:${user.roles.join()}` : '';
   const seen = useRef(key);
   if (seen.current !== key) { seen.current = key; forgetKept(); } // before the new person's pages render
   const keyRef = useRef(key);
@@ -239,7 +250,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthState>(() => {
-    const perms: Set<Permission> = account ? new Set(account.permissions) : permissionsFor(user?.roles ?? []);
+    const perms: Set<Permission> = account ? new Set(account.permissions) : user ? effectivePermissions(user) : new Set();
     return { account, accountReady, reloadAccount, rememberDashboard, user, config, ready, guest: ready && !user && Boolean(config?.membersOnly), can: (p) => perms.has(p), login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh, setUser, setTheme };
   }, [account, accountReady, reloadAccount, rememberDashboard, user, config, ready, login, loginWithGoogle, register, sendPasswordReset, resendVerification, logout, refresh, setTheme]);
 

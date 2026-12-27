@@ -9,7 +9,7 @@ import { finalPrice, ProductCard, recentlyViewedIds, Stars } from './product';
 import { categoryIcon } from './categoryIcons';
 import { CompanyLogo, CompanyStrip, Creative, Items, PreviewContext, PromoGroup, SmartLink, SponsoredTag, SponsoredProducts, SupplierCard, Tracked, TrackedHero, TrackedSupplier, useRotation } from './promo';
 import { Badge, cx } from './ui';
-import { isDark, type HomeView, type PublicBanner, type PublicPromo, type PublicSection, type PublicSupplier, type Template } from '@shared/promotions';
+import { HERO_PRODUCTS, isDark, type HomeView, type PublicBanner, type PublicPromo, type PublicSection, type PublicSupplier, type Template } from '@shared/promotions';
 import type { CardProduct } from '@shared/types';
 import { nameOf } from '../i18n/lang';
 
@@ -24,10 +24,8 @@ const QUOTE_STEPS = [
 function PhotoSlide({ src, children }: { src: string; children: ReactNode }) {
   return <div className="hero-photo"><img src={src} alt="" /><div className="wrap hero-text min-[1101px]:grid min-[1101px]:grid-cols-[1.1fr_1fr] min-[1101px]:items-center min-[1101px]:gap-12">{children}</div></div>;
 }
-/** The first slide: the shop, with the products selling best right now. */
-function ShopSlide() {
-  const { data, loading } = useApi<P[]>('/home/products', { remember: true });
-  const top = data ?? [];
+/** The first slide: the shop, with the products an admin chose or those selling best right now. */
+function ShopSlide({ top }: { top: P[] }) {
   return (
     <PhotoSlide src="/img/hero-store.webp">
       <div>
@@ -35,13 +33,13 @@ function ShopSlide() {
         <p className="hero-lead">Laptops, furniture, supplies and more, delivered to your home or office.</p>
         <div className="flex flex-wrap gap-3"><Link to="/shop" className="btn btn-red btn-big">Shop products</Link><Link to="/bulk-deals" className="btn btn-glass btn-big">See bulk deals</Link></div>
       </div>
-      {(loading || top.length === 3) && (
+      {top.length === HERO_PRODUCTS && (
         <div className="mt-9 max-md:hidden min-[1101px]:mt-0">
           <p className="mb-3 flex w-fit items-center gap-2 rounded-full bg-navy-950/75 px-3.5 py-1.5 font-semibold"><TrendingUp className="h-5 w-5" />Trending now</p>
-          <ul className="hero-top">{loading ? [0, 1, 2].map((i) => <li key={i} className="bone bone-dark !rounded-[14px]" />) : top.map((p) => <li key={p.id}><Link to={`/product/${p.slug}`}><img src={p.images[0]} alt="" /><span><b className="line-clamp-2">{nameOf(p)}</b><span className="num">{money(finalPrice(p))}</span></span></Link></li>)}</ul>
+          <ul className="hero-top">{top.map((p) => <li key={p.id}><Link to={`/product/${p.slug}`}><img src={p.images[0]} alt="" /><span><b className="line-clamp-2">{nameOf(p)}</b><span className="num">{money(finalPrice(p))}</span></span></Link></li>)}</ul>
         </div>
       )}
-      {top.length === 3 && (
+      {top.length > 0 && (
         <div className="mt-10 min-w-0 md:hidden">
           <p className="mb-2 flex items-center gap-1.5 text-sm font-medium opacity-90"><TrendingUp className="h-4 w-4" />Trending now</p>
           <ul className="hero-trend">{top.map((p) => <li key={p.id}><Link to={`/product/${p.slug}`}><img src={p.images[0]} alt="" /><span className="min-w-0"><span className="block truncate font-medium">{nameOf(p)}</span><span className="num block opacity-85">{money(finalPrice(p))}</span></span></Link></li>)}</ul>
@@ -56,9 +54,7 @@ function StarRow({ value }: { value: number }) {
   return <span className="relative inline-flex" aria-hidden><span className="flex">{five('fill-slate-200 text-slate-200')}</span><span className="absolute inset-y-0 left-0 flex overflow-hidden" style={{ width: `${value * 20}%` }}>{five('fill-[#e9a23b] text-[#e9a23b]')}</span></span>;
 }
 /** The second slide: suppliers who are ready to quote for bulk orders. */
-function RequirementSlide() {
-  const { data, loading } = useApi<PublicSupplier[]>('/home/suppliers', { remember: true });
-  const list = data ?? [];
+function RequirementSlide({ list }: { list: PublicSupplier[] }) {
   return (
     <PhotoSlide src="/img/hero-requirement.webp">
       <div>
@@ -66,11 +62,11 @@ function RequirementSlide() {
         <p className="hero-lead">Post one requirement. Verified suppliers send sealed quotations, and you choose the best one.</p>
         <div className="flex flex-wrap gap-3"><Link to="/procurement/new" className="btn btn-red btn-big">Post a requirement</Link><Link to="/how-it-works" className="btn btn-glass btn-big">How it works</Link></div>
       </div>
-      {(loading || list.length > 1) && (
+      {list.length > 0 && (
         <div className="mt-9 w-full max-w-[520px] min-w-0 self-center min-[1101px]:mt-0 min-[1101px]:justify-self-end">
           <p className="mb-3 flex w-fit items-center gap-2 rounded-full bg-navy-950/75 px-3.5 py-1.5 font-semibold"><BadgeCheck className="h-5 w-5" />Verified suppliers, ready for your bulk order</p>
           <ul className="space-y-2.5">
-            {loading ? [0, 1, 2, 3].map((i) => <li key={i} className="bone bone-dark h-[76px] !rounded-[14px] max-md:last:hidden" />) : list.map((v) => (
+            {list.map((v) => (
               <li key={v.id} className="max-md:nth-4:hidden">
                 <Link to={`/store/${v.slug}`} className="flex min-h-[76px] items-center gap-3.5 rounded-[14px] bg-white px-4 py-3 text-ink shadow-xl transition hover:-translate-y-0.5">
                   <CompanyLogo src={v.logoUrl} name={v.name} className="h-12 w-12" />
@@ -78,10 +74,10 @@ function RequirementSlide() {
                     <span className="flex items-center gap-1.5"><b className="truncate text-[17px] font-semibold text-navy-900">{v.name}</b><BadgeCheck className="h-[18px] w-[18px] shrink-0 fill-brand-600 text-white" aria-label="Verified" /></span>
                     <span className="block truncate text-sm text-muted">{[v.category, v.location.split(',')[0]].filter(Boolean).join(' · ')}</span>
                   </span>
-                  <span className="shrink-0 text-right leading-snug">
+                  {v.reviews ? <span className="shrink-0 text-right leading-snug">
                     <span className="flex items-center justify-end gap-1.5"><span className="max-sm:hidden"><StarRow value={v.rating} /></span><Star className="h-4 w-4 fill-[#e9a23b] text-[#e9a23b] sm:hidden" aria-hidden /><b className="num font-bold text-navy-900">{v.rating.toFixed(1)}</b></span>
                     <span className="block text-sm text-muted">{v.reviews} reviews</span>
-                  </span>
+                  </span> : null}
                 </Link>
               </li>
             ))}
@@ -97,10 +93,10 @@ export const HeroBannerView = ({ b }: { b: PublicBanner }) => <Creative heading=
 
 export const SLIDE_MS = 5000;
 /** Slideshow: Shop, Post a requirement, then admin banners and hero advertisements. Five seconds each, round and round. */
-function Hero({ banners, promos }: { banners: PublicBanner[]; promos: PublicPromo[] }) {
+function Hero({ s: hero, banners, promos }: { s: PublicSection; banners: PublicBanner[]; promos: PublicPromo[] }) {
   const preview = useContext(PreviewContext);
   const slides: { id: string; name: string; node: ReactNode }[] = [
-    { id: 'shop', name: 'Shop', node: <ShopSlide /> }, { id: 'requirement', name: 'Post a requirement', node: <RequirementSlide /> },
+    { id: 'shop', name: 'Shop', node: <ShopSlide top={hero.products ?? []} /> }, { id: 'requirement', name: 'Post a requirement', node: <RequirementSlide list={hero.suppliers ?? []} /> },
     ...banners.map((b) => ({ id: b.id, name: b.title, node: <HeroBannerView b={b} /> })), ...promos.map((p) => ({ id: p.id, name: p.title || p.advertiserName, node: <TrackedHero p={p} /> })),
   ];
   const { i, setI, stopped, setStopped, hold } = useRotation(slides.length, SLIDE_MS);
@@ -297,7 +293,7 @@ export function HomeSections({ view }: { view: HomeView }) {
   const lead = sections.findIndex((s) => !isFullBleed(s));
   const top = lead < 0 ? sections : sections.slice(0, lead);
   const rest = lead < 0 ? [] : sections.slice(lead);
-  const full = (s: PublicSection) => (s.type === 'HERO_BANNERS' ? <Hero key={s.id} banners={view.banners} promos={view.heroPromos} /> : <TrustStrip key={s.id} />);
+  const full = (s: PublicSection) => (s.type === 'HERO_BANNERS' ? <Hero key={s.id} s={s} banners={view.banners} promos={view.heroPromos} /> : <TrustStrip key={s.id} />);
   const pad = 'py-[clamp(28px,3.2vw,46px)]';
   // Beside a sidebar every section stays inside its column; without one, each section fills the page width.
   const inside = (key: string, node: ReactNode) => <div key={key} className={cx(pad, !side && 'wrap')}>{node}</div>;
