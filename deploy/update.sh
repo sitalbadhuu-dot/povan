@@ -1,7 +1,8 @@
 #!/bin/sh
 # Puts one commit of this repository live. GitHub starts it on the server after the tests on main pass (.github/workflows/ci.yml).
 # By hand, on the server:  sh deploy/update.sh COMMIT
-# .env, the database and uploaded files are never touched. If the new version does not start, the previous one is put back.
+# .env and uploaded files are never touched. A new version may change the database's tables when it starts.
+# If it does not start, the previous one is put back, with the backup from just before when the tables had changed.
 # The output is public on GitHub: never print settings or the app's log here.
 set -eu
 new=$1
@@ -23,19 +24,33 @@ start() {
 echo "Saving a backup"
 umask 077
 mkdir -p backups
+changes() { docker compose exec -T db psql -U byapari -Atc 'SELECT count(*) FROM schema_migrations' byapari < /dev/null 2> /dev/null || echo 0; }
 docker compose exec -T db pg_dump -U byapari -Fc byapari < /dev/null > backups/update.tmp
-mv backups/update.tmp "backups/before-$(date +%Y%m%d-%H%M%S).dump"
+backup=backups/before-$(date +%Y%m%d-%H%M%S).dump
+mv backups/update.tmp "$backup"
+changed=$(changes)
 ls -1t backups/before-*.dump | tail -n +11 | xargs -r rm --
 umask 022
 
 image=$(docker compose config --images | grep -- -app)
 docker tag "$image" "$image:previous"
 
+# The previous version cannot read tables that the new one changed. What was saved in between is kept in failed-*.dump.
+restore() {
+  [ "$(changes)" != "$changed" ] || return 0
+  echo "Restoring the database from the backup"
+  docker compose stop app > /dev/null 2>&1
+  (umask 077; docker compose exec -T db pg_dump -U byapari -Fc byapari < /dev/null > "backups/failed-$(date +%Y%m%d-%H%M%S).dump") || return 1
+  docker compose exec -T db sh -c 'dropdb -U byapari --force byapari && createdb -U byapari byapari' < /dev/null > /dev/null 2>&1 || return 1
+  docker compose exec -T db pg_restore -U byapari -d byapari --exit-on-error < "$backup" > /dev/null 2>&1
+}
+
 back() {
   echo "The new version did not start. Putting the previous one back."
   docker compose ps -a --format "{{.Service}}: {{.State}} {{.Health}}" || true
   [ -z "$old" ] || git checkout -qf --detach "$old"
   docker tag "$image:previous" "$image"
+  restore || echo "The database could not be restored: check the server."
   if start; then echo "The previous version is running."; else echo "The previous version did not start either: check the server."; fi
   exit 1
 }

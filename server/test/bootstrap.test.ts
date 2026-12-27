@@ -41,7 +41,7 @@ describe('Super Admin from the environment', () => {
 describe('new installation', () => {
   it('adds only the categories that are missing', async () => {
     const before = await store.count('categories');
-    await store.delete('categories', 'c_books');
+    await store.delete('categories', 'c_books_textbooks');
     expect(await addStandardCategories()).toBe(1);
     expect(await store.count('categories')).toBe(before);
   });

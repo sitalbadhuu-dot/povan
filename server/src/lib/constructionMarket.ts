@@ -13,7 +13,7 @@ import type { User, Vendor } from '../../../shared/types';
 export const SETTINGS_DOC = 'construction';
 
 export async function getConstructionSettings(): Promise<ConstructionSiteSettings> {
-  const stored = await db().get<ConstructionSiteSettings & { id: string }>('settings', SETTINGS_DOC);
+  const stored = await db().get<ConstructionSiteSettings & { id: string }>('constructionSettings', SETTINGS_DOC);
   if (!stored) return structuredClone(DEFAULT_CONSTRUCTION_SETTINGS);
   const { id: _id, ...rest } = stored;
   const d = DEFAULT_CONSTRUCTION_SETTINGS;

@@ -351,8 +351,8 @@ r.get('/admin/promo-analytics', manage, ah(async (req, res) => {
 r.get('/admin/promo-settings', manage, ah(async (_req, res) => res.json({ settings: await promoSettings(), placements: await placementConfigs() })));
 r.put('/admin/promo-settings', manage, ah(async (req, res) => {
   const s = parse(promoSettingsSchema, req.body);
-  const cur = await db().get<{ id: string }>('settings', 'promotions');
-  await db().set('settings', { ...cur, ...s, id: 'promotions' });
+  const cur = await db().get<{ id: string }>('promoSettings', 'promotions');
+  await db().set('promoSettings', { ...cur, ...s, id: 'promotions' });
   await audit(req, 'promotion.settings', 'settings', 'promotions', s);
   res.json(s);
 }));

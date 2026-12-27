@@ -19,7 +19,7 @@ let cached: { store: Store; value: AccountControl; at: number } | null = null;
 export async function loadControl(fresh = false): Promise<AccountControl> {
   const store = db();
   if (!fresh && cached?.store === store && Date.now() - cached.at < CONTROL_TTL_MS) return cached.value;
-  const stored = await store.get<Partial<AccountControl> & { id: string }>('settings', CONTROL_DOC);
+  const stored = await store.get<Partial<AccountControl> & { id: string }>('accountControl', CONTROL_DOC);
   const d = DEFAULT_ACCOUNT_CONTROL;
   const value: AccountControl = {
     modules: Object.fromEntries(MODULES.map((m) => [m, { ...d.modules[m], ...stored?.modules?.[m] }])) as unknown as AccountControl['modules'],

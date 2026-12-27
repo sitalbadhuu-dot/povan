@@ -150,7 +150,7 @@ describe('switching features on and off', () => {
   it('counts live records before switching off and keeps every record', async () => {
     await enable(ROOT_FEATURE);
     await enable('construction.projects');
-    await store.set('constructionProjects', { id: 'cp_1', reference: 'CPR-2026-00001', engagementId: 'e1', requirementId: 'r1', customerUserId: 'u_customer', vendorId: 'v1', title: 'House', contractValue: 1_000_000, stage: 'FOUNDATION', status: 'ACTIVE', startedAt: nowIso(), createdAt: nowIso(), updatedAt: nowIso() });
+    await store.set('constructionProjects', { id: 'cp_1', reference: 'CPR-2026-00001', engagementId: 'e1', requirementId: 'r1', customerUserId: 'u_customer', vendorId: 'v_technova', title: 'House', contractValue: 1_000_000, stage: 'FOUNDATION', status: 'ACTIVE', startedAt: nowIso(), createdAt: nowIso(), updatedAt: nowIso() });
     const off = body({ enabled: false });
     const res = await api('superadmin').put('/api/admin/features/construction.projects', off);
     expect(res.status).toBe(409);

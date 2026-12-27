@@ -89,7 +89,7 @@ r.post('/finance/commission/rules', COMMISSION, ah(async (req, res) => {
   await db().set('commissionRules', rule);
   if (input.scope === 'PLATFORM') {
     const settings = await getSettings();
-    if (effectiveFrom <= nowIso()) await db().set('settings', { id: 'platform', ...settings, commissionPercent: rule.value });
+    if (effectiveFrom <= nowIso()) await db().set('platformSettings', { id: 'platform', ...settings, commissionPercent: rule.value });
   }
   await audit(req, 'commission.rule_create', 'commissionRules', rule.id, { scope: rule.scope, vendorId, productId, type: rule.type, value: rule.value, effectiveFrom });
   res.status(201).json(rule);
@@ -135,7 +135,7 @@ r.put('/finance/settings', COMMISSION, ah(async (req, res) => {
   }
   const cur = await getSettings();
   const next = { ...cur, finance: input.finance, invoice: { ...input.invoice, logoFileId: input.invoice.logoFileId || undefined } };
-  await db().set('settings', { id: 'platform', ...next });
+  await db().set('platformSettings', { id: 'platform', ...next });
   await audit(req, 'finance.settings_update', 'settings', 'platform', { finance: input.finance, invoiceStage: input.invoice.stage });
   res.json({ finance: next.finance, invoice: next.invoice });
 }));

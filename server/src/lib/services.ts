@@ -97,7 +97,7 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
 };
 
 export async function getSettings(): Promise<PlatformSettings> {
-  const s = await db().get<PlatformSettings & { id: string }>('settings', 'platform');
+  const s = await db().get<PlatformSettings & { id: string }>('platformSettings', 'platform');
   const { id: _id, ...rest } = s ?? ({} as PlatformSettings & { id: string });
   const merged: PlatformSettings = {
     ...DEFAULT_SETTINGS, ...rest,

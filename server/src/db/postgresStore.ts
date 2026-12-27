@@ -1,152 +1,81 @@
 // PostgreSQL implementation: the database Byapari runs on.
 //
-// Every collection is its own table: `id` (primary key), `doc` (the record as JSONB), `seq` (insertion order) and
-// `updated_at`. The fields the app filters by are indexed (see INDEXES), and rules that must never be broken, such as
-// one account per email, are UNIQUE indexes enforced by the database itself.
+// Every kind of record has its own table with typed columns, and its lists (order items, addresses, ...) have tables too. They
+// are described in tables.ts and created by the files in migrations/. The database itself enforces links between
+// tables, allowed values and uniqueness.
 //
 // Transactions run at SERIALIZABLE isolation and are retried when two of them collide, so stock, counters and payments
 // stay correct when requests arrive together. A transaction callback can therefore run more than once: it must not
 // change anything outside itself, except by starting that work again from scratch.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import pg from 'pg';
+import { decode, encode, encodeValue, LAYOUTS, listStatements, selectSql, type Write } from './layout';
+import { migrateDatabase } from './migrate';
 import { COLLECTIONS, type Collection, type ListOptions, type Store, type Tx } from './store';
 
-/** Fields used in `where` filters. Text fields get a B-tree index; ARRAY fields get a GIN index for `array-contains`. */
-const INDEXES: Partial<Record<Collection, string[]>> = {
-  users: ['vendorId', 'firebaseUid', 'organizationId'],
-  organizationMembers: ['organizationId', 'userId'],
-  vendors: ['status', 'slug', 'registrationNumber'],
-  vendorDocuments: ['vendorId'],
-  categories: ['parentId'],
-  products: ['vendorId', 'categoryId', 'status', 'slug'],
-  reviews: ['productId', 'userId'],
-  coupons: ['code'],
-  orders: ['userId', 'checkoutId', 'couponId', 'couponCode', 'createdAt'],
-  payments: ['targetId', 'ref', 'gatewayRef', 'kind'],
-  refunds: ['orderId', 'userId'],
-  requirements: ['status'],
-  requirementInvitations: ['requirementId', 'vendorId'],
-  requirementQuestions: ['requirementId'],
-  requirementAmendments: ['requirementId'],
-  bids: ['requirementId', 'vendorId'],
-  bidRevisions: ['bidId'],
-  evaluations: ['requirementId'],
-  evaluationScores: ['requirementId'],
-  approvals: ['requirementId'],
-  purchaseOrders: ['vendorId'],
-  goodsReceipts: ['purchaseOrderId'],
-  invoices: ['purchaseOrderId'],
-  notifications: ['userId'],
-  outbox: ['status'],
-  auditLogs: ['entity', 'createdAt'],
-  errorLogs: ['day'],
-  productQuestions: ['productId', 'vendorId', 'userId'],
-  clarifications: ['requirementId', 'bidId'],
-  tickets: ['type'],
-  ledgerEntries: ['vendorId', 'orderId'],
-  deliveryRates: ['partnerId'],
-  settlements: ['vendorId'],
-  customerInvoices: ['userId'],
-  constructionProfiles: ['vendorId', 'verification'],
-  constructionRequirements: ['customerUserId', 'status'],
-  constructionQuotes: ['requirementId', 'vendorId'],
-  constructionMessages: ['requirementId'],
-  constructionAwards: ['requirementId', 'quoteId'],
-  promotions: ['ownerVendorId'],
-  promoSeen: ['day'],
-  demandStats: ['day'],
-  bulkOffers: ['vendorId', 'buyerUserId'],
-};
-const ARRAY_INDEXES: Partial<Record<Collection, string[]>> = {
-  users: ['roles'], orders: ['vendorIds'], payments: ['targetIds'], tickets: ['partyUserIds'],
-};
-const UNIQUE: Partial<Record<Collection, string[]>> = { users: ['email'], orders: ['orderNumber'] };
-
-/** purchaseOrders -> purchase_orders */
-export const tableName = (c: Collection) => c.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`);
-const table = (c: Collection) => `"${tableName(c)}"`;
-
-/** Field names are written into the SQL, so only plain names (with dots for nested fields) are accepted. */
-function path(field: string) {
-  if (!/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)*$/.test(field)) throw new Error(`Invalid field name: ${field}`);
-  return field.split('.');
-}
-const jsonAt = (field: string) => { const p = path(field); return p.length === 1 ? `(doc -> '${p[0]}')` : `(doc #> '{${p.join(',')}}')`; };
-/** "C" collation compares by character code, like JavaScript does, whatever the server's language is. */
-const textAt = (field: string) => { const p = path(field); return `(${p.length === 1 ? `(doc ->> '${p[0]}')` : `(doc #>> '{${p.join(',')}}')`} COLLATE "C")`; };
-
-export function schemaSql() {
-  const out: string[] = [];
-  for (const c of COLLECTIONS) {
-    const t = tableName(c);
-    out.push(`CREATE TABLE IF NOT EXISTS "${t}" (id text PRIMARY KEY, seq bigint GENERATED ALWAYS AS IDENTITY, doc jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now(), CHECK (doc ->> 'id' = id));`);
-    out.push(`CREATE INDEX IF NOT EXISTS "${t}_seq_idx" ON "${t}" (seq);`);
-    const index = (f: string, unique: boolean) => out.push(`CREATE ${unique ? 'UNIQUE ' : ''}INDEX IF NOT EXISTS "${t}_${f.toLowerCase()}_${unique ? 'key' : 'idx'}" ON "${t}" (${textAt(f)});`);
-    for (const f of INDEXES[c] ?? []) index(f, false);
-    for (const f of UNIQUE[c] ?? []) index(f, true);
-    for (const f of ARRAY_INDEXES[c] ?? []) out.push(`CREATE INDEX IF NOT EXISTS "${t}_${f.toLowerCase()}_gin" ON "${t}" USING gin (${jsonAt(f)} jsonb_path_ops);`);
-  }
-  return out.join('\n');
-}
-
-/** PostgreSQL refuses NUL characters and broken emoji halves in JSON, so they are cleaned instead of failing the request. */
-const clean = (_k: string, v: unknown) => (typeof v === 'string' ? (v.replaceAll('\0', '') as string & { toWellFormed(): string }).toWellFormed() : v);
-const toJson = (v: unknown) => JSON.stringify(v, clean);
+const table = (c: Collection) => `"${LAYOUTS[c].name}"`;
+/** Numbers arrive as numbers and days as plain text. Moments become ISO strings in layout.ts. */
+const PARSERS: Record<number, (v: string) => unknown> = { 20: Number, 1700: Number, 1082: (v) => v };
+export const QUERY_TYPES = { getTypeParser: (oid: number, format?: 'text' | 'binary') => PARSERS[oid] ?? pg.types.getTypeParser(oid, format as 'text') } as pg.CustomTypesConfig;
 
 export function buildSelect(c: Collection, opts: ListOptions = {}) {
-  const values: unknown[] = [];
+  const l = LAYOUTS[c], values: unknown[] = [];
   const param = (v: unknown) => `$${values.push(v)}`;
+  const column = (f: string) => { const col = f === 'id' ? undefined : l.byPath.get(f); if (!col && f !== 'id') throw new Error(`Unknown field: ${c}.${f}`); return { sql: `t."${col?.name ?? 'id'}"`, col }; };
   const conds = (opts.where ?? []).map(([f, op, v]) => {
+    const list = l.listByPath.get(f);
+    if (list) {
+      if (op !== 'array-contains' || list.style !== 'values') throw new Error(`${c}.${f} can only be searched with array-contains`);
+      return `EXISTS (SELECT 1 FROM "${list.name}" x WHERE x."${list.key[0]}" = t.id AND x."${list.cols[0].name}" = ${param(v)})`;
+    }
+    const { sql, col } = column(f);
+    const enc = (x: unknown) => (col ? encodeValue(`${c}.${f}`, col.c, x) : x);
     switch (op) {
-      case '==':
-        if (v === undefined) return `${jsonAt(f)} IS NULL`;
-        return typeof v === 'string' ? `${textAt(f)} = ${param(v)}` : `${jsonAt(f)} = ${param(toJson(v))}::jsonb`;
-      case '!=': return v === undefined ? `${jsonAt(f)} IS NOT NULL` : `${jsonAt(f)} IS DISTINCT FROM ${param(toJson(v))}::jsonb`;
-      case 'in': {
-        const list = v as unknown[];
-        return list.every((x) => typeof x === 'string') ? `${textAt(f)} = ANY(${param(list)}::text[])` : `${jsonAt(f)} = ANY(${param(list.map((x) => toJson(x)))}::jsonb[])`;
-      }
-      case 'array-contains': return `(jsonb_typeof(${jsonAt(f)}) = 'array' AND ${jsonAt(f)} @> ${param(toJson([v]))}::jsonb)`;
-      case '>=': case '<=': case '>': case '<':
-        return typeof v === 'number'
-          ? `(CASE WHEN jsonb_typeof(${jsonAt(f)}) = 'number' THEN ${jsonAt(f)}::numeric END) ${op} ${param(v)}`
-          : `${textAt(f)} ${op} ${param(v)}`;
+      // An empty text never means "has no value", except in columns that read back as ''.
+      case '==': { const x = enc(v); if (v === '' && x === null && col?.c.empty !== 'blank') return 'FALSE'; return x === null ? `${sql} IS NULL` : `${sql} = ${param(x)}`; }
+      case '!=': { const x = enc(v); return x === null ? `${sql} IS NOT NULL` : `${sql} IS DISTINCT FROM ${param(x)}`; }
+      case 'in': return `${sql} = ANY(${param((v as unknown[]).map(enc))}::${col?.c.sql.replace(/\(.*/, '') ?? 'text'}[])`;
+      case 'array-contains': return `${sql} @> ${param([v])}::text[]`;
+      case '>=': case '<=': case '>': case '<': return `${sql}${col?.c.sql === 'text' ? ' COLLATE "C"' : ''} ${op} ${param(enc(v))}`;
     }
   });
-  let text = `SELECT doc FROM ${table(c)}`;
+  let text = selectSql(c);
   if (conds.length) text += ` WHERE ${conds.join(' AND ')}`;
-  // jsonb order would put numbers after text; within one field the values share a type, so text order is only used for text.
-  if (opts.orderBy) {
-    const [f, dir] = opts.orderBy;
-    const d = dir === 'desc' ? 'DESC NULLS LAST' : 'ASC NULLS LAST';
-    text += ` ORDER BY (CASE WHEN jsonb_typeof(${jsonAt(f)}) = 'number' THEN ${jsonAt(f)}::numeric END) ${d}, ${textAt(f)} ${d}, seq`;
-  } else text += ' ORDER BY seq';
+  // seq is the order in which records were added. "C" compares text by character code, as JavaScript does.
+  if (opts.orderBy) { const { sql, col } = column(opts.orderBy[0]); text += ` ORDER BY ${sql}${!col || col.c.sql === 'text' ? ' COLLATE "C"' : ''} ${opts.orderBy[1] === 'desc' ? 'DESC' : 'ASC'} NULLS LAST, t.seq`; }
+  else text += ' ORDER BY t.seq';
   if (opts.limit) text += ` LIMIT ${param(opts.limit)}`;
   return { text, values };
 }
 
-interface Runner { query(text: string | { text: string; values: unknown[] }, values?: unknown[]): Promise<pg.QueryResult> }
+interface Runner { query(text: string | pg.QueryConfig | pg.QueryArrayConfig, values?: unknown[]): Promise<{ rows: any[]; rowCount: number | null }> }
 /** One connection runs one query at a time, so queries started together (Promise.all) are queued. */
 function oneAtATime(client: pg.PoolClient): Runner {
   let last: Promise<unknown> = Promise.resolve();
   return { query: (text, values) => { const run = last.then(() => client.query(text as string, values)); last = run.catch(() => undefined); return run; } };
 }
+const rowsOf = async (q: Runner, text: string, values: unknown[] = []) => (await q.query({ text, values, rowMode: 'array', types: QUERY_TYPES })).rows as unknown[][];
 const read = {
-  get: async <T>(q: Runner, c: Collection, id: string) => ((await q.query(`SELECT doc FROM ${table(c)} WHERE id = $1`, [id])).rows[0]?.doc ?? null) as T | null,
-  list: async <T>(q: Runner, c: Collection, opts?: ListOptions) => (await q.query(buildSelect(c, opts))).rows.map((r) => r.doc as T),
+  get: async <T>(q: Runner, c: Collection, id: string) => { const [r] = await rowsOf(q, `${selectSql(c)} WHERE t.id = $1`, [id]); return (r ? decode(c, r) : null) as T | null; },
+  list: async <T>(q: Runner, c: Collection, opts?: ListOptions) => { const { text, values } = buildSelect(c, opts); return (await rowsOf(q, text, values)).map((r) => decode(c, r) as T); },
 };
-const write = {
-  set: (q: Runner, c: Collection, doc: { id: string }) =>
-    q.query(`INSERT INTO ${table(c)} (id, doc) VALUES ($1, $2::jsonb) ON CONFLICT (id) DO UPDATE SET doc = EXCLUDED.doc, updated_at = now()`, [doc.id, toJson(doc)]),
-  update: async <T>(q: Runner, c: Collection, id: string, patch: Record<string, unknown>) => {
-    // A field set to undefined is removed, the same as in the in-memory store.
-    const removed = Object.keys(patch).filter((k) => patch[k] === undefined);
-    const r = await q.query(`UPDATE ${table(c)} SET doc = (doc - $2::text[]) || $3::jsonb, updated_at = now() WHERE id = $1 RETURNING doc`, [id, removed, toJson(patch)]);
-    if (!r.rowCount) throw new Error(`${c}/${id} not found`);
-    return r.rows[0].doc as T;
-  },
-  delete: (q: Runner, c: Collection, id: string) => q.query(`DELETE FROM ${table(c)} WHERE id = $1`, [id]),
-};
+
+/** Adds a record that does not exist yet, or puts it in place of the one with the same id. */
+export async function insertRecord(q: Runner, c: Collection, id: string, w: Write) {
+  const cols = w.cols.map((x) => `"${x}"`);
+  const change = cols.length ? `UPDATE SET ${cols.map((x) => `${x} = EXCLUDED.${x}`).join(', ')}` : 'UPDATE SET id = EXCLUDED.id';
+  const r = await q.query(`INSERT INTO ${table(c)} (${['id', ...cols].join(', ')}) VALUES (${['$1', ...cols.map((_, i) => `$${i + 2}`)].join(', ')}) ON CONFLICT (id) DO ${change} RETURNING (xmax = 0) AS fresh`, [id, ...w.values]);
+  for (const s of listStatements(id, w.lists, r.rows[0].fresh as boolean)) await q.query(s.text, s.values);
+}
+async function updateRecord(q: Runner, c: Collection, id: string, w: Write) {
+  // Without a changed column the record is only locked, so that two changes of the same list wait for each other.
+  const r = w.cols.length
+    ? await q.query(`UPDATE ${table(c)} SET ${w.cols.map((x, i) => `"${x}" = $${i + 2}`).join(', ')} WHERE id = $1`, [id, ...w.values])
+    : await q.query(`SELECT 1 FROM ${table(c)} WHERE id = $1 FOR UPDATE`, [id]);
+  if (!r.rowCount) throw new Error(`${c}/${id} not found`);
+  for (const s of listStatements(id, w.lists, false)) await q.query(s.text, s.values);
+}
+const deleteRecord = (q: Runner, c: Collection, id: string) => q.query(`DELETE FROM ${table(c)} WHERE id = $1`, [id]);
 
 const MAX_ATTEMPTS = 12;
 /** 40001 serialization failure, 40P01 deadlock: nothing was saved, and running the transaction again is safe. */
@@ -170,7 +99,7 @@ export class PostgresStore implements Store {
     this.pool.on('error', (e) => console.error('database connection lost:', e.message));
   }
 
-  /** Waits for the database, then creates any missing tables and indexes. Never drops or changes existing data. */
+  /** Waits for the database, then brings its tables up to date (see migrate.ts). */
   async init({ waitMs = 30_000, createDatabase = false } = {}) {
     const until = Date.now() + waitMs;
     for (;;) {
@@ -183,14 +112,7 @@ export class PostgresStore implements Store {
       }
     }
     const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      // Two servers starting together must not create the same table at the same moment.
-      await client.query('SELECT pg_advisory_xact_lock(724001)');
-      await client.query("SET LOCAL client_min_messages = 'warning'");
-      await client.query(schemaSql());
-      await client.query('COMMIT');
-    } catch (e) { await client.query('ROLLBACK').catch(() => undefined); throw e; } finally { client.release(); }
+    try { await migrateDatabase(client); } finally { client.release(); }
     return this;
   }
 
@@ -206,9 +128,29 @@ export class PostgresStore implements Store {
   get<T>(c: Collection, id: string) { return read.get<T>(this.reader, c, id); }
   list<T>(c: Collection, opts?: ListOptions) { return read.list<T>(this.reader, c, opts); }
   async count(c: Collection) { return Number((await this.reader.query(`SELECT count(*) AS n FROM ${table(c)}`)).rows[0].n); }
-  async set<T extends { id: string }>(c: Collection, doc: T) { await this.retry(() => write.set(this.pool, c, doc)); return doc; }
-  update<T>(c: Collection, id: string, patch: Record<string, unknown>) { return this.retry(() => write.update<T>(this.pool, c, id, patch)); }
-  async delete(c: Collection, id: string) { await this.retry(() => write.delete(this.pool, c, id)); }
+  async set<T extends { id: string }>(c: Collection, doc: T) { const w = encode(c, doc); await this.write(w.lists.length > 0, (q) => insertRecord(q, c, doc.id, w)); return doc; }
+  update<T>(c: Collection, id: string, patch: Record<string, unknown>) {
+    const w = encode(c, patch, true);
+    return this.write(w.lists.length > 0, async (q) => { await updateRecord(q, c, id, w); return (await read.get<T>(q, c, id))!; });
+  }
+  async delete(c: Collection, id: string) { await this.write(false, (q) => deleteRecord(q, c, id)); }
+  /** Several statements belong together, so they are saved together. One alone needs no transaction. */
+  private write<R>(several: boolean, run: (q: Runner) => Promise<R>): Promise<R> {
+    return this.retry(async () => {
+      if (!several) return run(this.pool);
+      const client = await this.pool.connect();
+      let broken: Error | undefined;
+      try {
+        await client.query('BEGIN');
+        const out = await run(client);
+        await client.query('COMMIT');
+        return out;
+      } catch (e) {
+        await client.query('ROLLBACK').catch((x: Error) => { broken = x; });
+        throw e;
+      } finally { client.release(broken); }
+    });
+  }
 
   transaction<R>(fn: (tx: Tx) => Promise<R>): Promise<R> {
     return this.retry(async () => {
@@ -222,10 +164,10 @@ export class PostgresStore implements Store {
         const tx: Tx = {
           get: (c, id) => read.get(q, c, id),
           list: (c, opts) => read.list(q, c, opts),
-          // Copied now, so a later change to the object does not alter what is saved.
-          set: (c, doc) => { const d = structuredClone(doc); writes.push(() => write.set(q, c, d)); },
-          update: (c, id, patch) => { const p = structuredClone(patch); writes.push(() => write.update(q, c, id, p)); },
-          delete: (c, id) => { writes.push(() => write.delete(q, c, id)); },
+          // Turned into columns now, so a later change to the object does not alter what is saved.
+          set: (c, doc) => { const w = encode(c, doc); writes.push(() => insertRecord(q, c, doc.id, w)); },
+          update: (c, id, patch) => { const w = encode(c, patch, true); writes.push(() => updateRecord(q, c, id, w)); },
+          delete: (c, id) => { writes.push(() => deleteRecord(q, c, id)); },
         };
         const result = await this.current.run(scope, () => fn(tx));
         for (const w of writes) await w();
@@ -250,5 +192,5 @@ export class PostgresStore implements Store {
   async ping() { await this.pool.query('SELECT 1'); }
   async close() { await this.pool.end(); }
   /** Empties every table. Used only by the tests and by `npm run seed`, which is refused in production. */
-  async reset() { await this.pool.query(`TRUNCATE ${COLLECTIONS.map(table).join(', ')} RESTART IDENTITY`); }
+  async reset() { await this.pool.query(COLLECTIONS.map((c) => `DELETE FROM ${table(c)}`).join('; ')); }
 }

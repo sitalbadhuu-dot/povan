@@ -1,10 +1,12 @@
 // Input validation schemas shared by the API (authoritative) and the web forms (previews).
 import { z } from 'zod';
 import { ORG_TYPES, PROCUREMENT_METHODS, VENDOR_TYPES } from './types';
+import { round2 } from './calc';
 import { isNepalPhone, isValidLocation, PROVINCES } from './nepal';
 import { ROLES } from './roles';
 
-const money = z.coerce.number().min(0).max(1e12);
+// Rounded here, so every total is worked out from the amounts that are saved.
+const money = z.coerce.number().min(0).max(1e12).transform(round2);
 const posInt = z.coerce.number().int().positive().max(1e9);
 const isoDate = z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'Invalid date');
 const text = (max = 500) => z.string().trim().max(max);
@@ -54,7 +56,7 @@ export const productSchema = z.object({
   categoryId: z.string().min(1).max(60),
   images: z.array(z.string().max(500)).max(10).default([]),
   specifications: specs,
-  variants: z.array(z.object({ id: z.string().max(40), name: text(80), sku: text(60), priceDelta: z.coerce.number(), stock: z.coerce.number().int().min(0) })).max(30).default([]),
+  variants: z.array(z.object({ id: z.string().max(40), name: text(80), sku: text(60), priceDelta: z.coerce.number().transform(round2), stock: z.coerce.number().int().min(0) })).max(30).default([]),
   unit: text(20).default('pcs'),
   price: money,
   priceTiers: z.array(z.object({ minQty: z.coerce.number().int().min(2), unitPrice: money })).max(10).default([]),
@@ -199,7 +201,7 @@ const bidLine = z.object({
   quantity: posInt,
   availableStock: z.coerce.number().int().min(0),
   // A quotation must carry a real price: zero or negative unit prices would distort the comparison and the PO.
-  unitPrice: z.coerce.number().positive('Enter a unit price above zero').max(1e12),
+  unitPrice: money.refine((v) => v > 0, 'Enter a unit price above zero'),
 });
 export const bidSchema = z.object({
   /** Single-item requirements send line; multi-item requirements send lines (one per item). */

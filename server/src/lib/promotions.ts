@@ -26,7 +26,7 @@ export async function assertImages(ids: string[], vendorId?: string) {
 
 // ── Configuration ───────────────────────────────────────
 export async function promoSettings(): Promise<PromoSettings> {
-  const s = await db().get<PromoSettings & { id: string }>('settings', 'promotions');
+  const s = await db().get<PromoSettings & { id: string }>('promoSettings', 'promotions');
   return { ...DEFAULT_PROMO_SETTINGS, ...Object.fromEntries(Object.keys(DEFAULT_PROMO_SETTINGS).filter((k) => s && k in s).map((k) => [k, s![k as keyof PromoSettings]])) };
 }
 export async function placementConfigs(): Promise<PlacementConfig[]> {
@@ -39,7 +39,7 @@ export async function layout(id: HomeLayout['id']): Promise<HomeLayout> {
 
 /** One-time import of the banners that used to live in the platform settings. Nothing is removed from the settings. */
 export async function importSettingsBanners() {
-  const cur = await db().get<{ id: string; bannersImported?: boolean }>('settings', 'promotions');
+  const cur = await db().get<{ id: string; bannersImported?: boolean }>('promoSettings', 'promotions');
   if (cur?.bannersImported) return 0;
   const tones = { navy: '#173B65', blue: '#2878B5', red: '#DC4545' };
   const old = (await getSettings()).banners ?? [];
@@ -50,7 +50,7 @@ export async function importSettingsBanners() {
     });
     await db().set('homeBanners', doc);
   }
-  await db().set('settings', { ...DEFAULT_PROMO_SETTINGS, ...cur, id: 'promotions', bannersImported: true });
+  await db().set('promoSettings', { ...DEFAULT_PROMO_SETTINGS, ...cur, id: 'promotions', bannersImported: true });
   return old.length;
 }
 
@@ -59,7 +59,7 @@ export async function importSettingsBanners() {
  * Runs once and only hides starters nobody has edited; they stay in Banner Management and can be switched on again.
  */
 export async function hideStarterBanners() {
-  const cur = await db().get<{ id: string; startersHidden?: boolean }>('settings', 'promotions');
+  const cur = await db().get<{ id: string; startersHidden?: boolean }>('promoSettings', 'promotions');
   if (cur?.startersHidden) return 0;
   let changed = 0;
   for (const b of DEFAULT_SETTINGS.banners) {
@@ -68,7 +68,7 @@ export async function hideStarterBanners() {
     await db().update<HeroBanner>('homeBanners', doc.id, { enabled: false, updatedAt: nowIso() });
     changed++;
   }
-  await db().set('settings', { ...DEFAULT_PROMO_SETTINGS, ...cur, id: 'promotions', startersHidden: true });
+  await db().set('promoSettings', { ...DEFAULT_PROMO_SETTINGS, ...cur, id: 'promotions', startersHidden: true });
   return changed;
 }
 

@@ -6,13 +6,13 @@ export const COLLECTIONS = [
   'products', 'reviews', 'carts', 'coupons', 'orders', 'payments', 'refunds', 'requirements',
   'requirementInvitations', 'requirementQuestions', 'requirementAmendments', 'bids', 'bidRevisions',
   'evaluations', 'evaluationScores', 'approvals', 'purchaseOrders', 'goodsReceipts', 'invoices',
-  'notifications', 'outbox', 'auditLogs', 'settings', 'files', 'counters', 'idempotency', 'authTokens',
+  'notifications', 'outbox', 'auditLogs', 'files', 'counters', 'idempotency', 'authTokens',
   'productQuestions', 'clarifications', 'tickets', 'campaigns',
+  // Settings: one record each.
+  'platformSettings', 'accountControl', 'constructionSettings', 'promoSettings', 'emailSettings', 'themeSettings', 'featureManagers',
   'commissionRules', 'ledgerEntries', 'deliveries', 'deliveryPartners', 'deliveryRates', 'codRemittances', 'settlements', 'vendorFinance', 'customerInvoices',
-  // Construction marketplace (Phase 2+): feature control, profiles, engagements, projects, billing, agreements, landing-page content.
-  'featureFlags', 'constructionProfiles', 'teamMembers', 'qualifications', 'portfolioProjects', 'privateSites', 'engagements',
-  'constructionProjects', 'projectMembers', 'milestones', 'progressReports', 'siteInspections', 'materialDeliveries', 'changeOrders', 'defectReports',
-  'constructionInvoices', 'constructionPayments', 'constructionCommissionRules', 'agreementTemplates', 'agreementAcceptances', 'cmsBanners', 'cmsSections',
+  // Construction marketplace: feature control and profiles; the last three are only counted so far.
+  'featureFlags', 'constructionProfiles', 'engagements', 'constructionProjects', 'constructionInvoices',
   // Simple construction requirement-and-quotation marketplace.
   'constructionRequirements', 'constructionPrivate', 'constructionQuotes', 'constructionMessages', 'constructionAwards',
   // Homepage management and sponsored advertisements.

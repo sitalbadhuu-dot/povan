@@ -39,7 +39,7 @@ describe('QA-001 inventory: unknown product variants', () => {
     const put = await api('customer').put('/api/cart/items', { productId: 'p_tpeap225', variantId: 'ghost-variant', quantity: before.stock + 50 });
     expect(put.status).toBe(400);
     // Even if a stale cart line points at a variant that was removed, checkout must not oversell.
-    await store.set('carts', { id: 'u_customer', userId: 'u_customer', items: [{ productId: 'p_tpeap225', variantId: 'ghost-variant', quantity: before.stock + 50 }], createdAt: '', updatedAt: '' });
+    await store.set('carts', { id: 'u_customer', userId: 'u_customer', items: [{ productId: 'p_tpeap225', variantId: 'ghost-variant', quantity: before.stock + 50 }], createdAt: before.createdAt, updatedAt: before.createdAt });
     const out = await api('customer').post('/api/orders/checkout', { addressId: 'a_demo', deliveryMethod: 'STANDARD', paymentMethod: 'COD', idempotencyKey: 'qa-ghost-variant' });
     expect(out.status).toBe(409);
     expect((await store.get<Product>('products', 'p_tpeap225'))!.stock).toBe(before.stock);

@@ -59,7 +59,7 @@ export const demoPhotos = (sku: string) => Array.from({ length: PHOTOS[sku]?.[1]
 export async function seedDemo() {
   const s = db();
   const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
-  await s.set('settings', { id: 'platform', ...DEFAULT_SETTINGS });
+  await s.set('platformSettings', { id: 'platform', ...DEFAULT_SETTINGS });
 
   const mkUser = (key: string, name: string, roles: Role[], extra: Partial<User> = {}): User => ({
     id: `u_${key}`, email: `${key}@byapari.test`, name, phone: '+977 9800000000', roles, status: 'ACTIVE', emailVerified: true, tokenVersion: 0,
@@ -149,15 +149,18 @@ export async function seedDemo() {
   products.push({ ...products[1], id: 'p_pending_demo', images: [], name: 'Lenovo ThinkCentre Neo 50s (awaiting approval)', slug: 'lenovo-thinkcentre-neo-50s', sku: 'LN-NEO50S', vendorId: 'v_digitalbazaar', price: 79000, discountPercent: 0, stock: 10, featured: false, rating: 0, ratingCount: 0, soldCount: 0, status: 'PENDING_REVIEW', ...base(iso(-5)) });
   const coupons: Coupon[] = [{ id: 'cp_welcome', code: 'WELCOME10', type: 'PERCENT', value: 10, minSubtotal: 2000, active: true, ...base() }, { id: 'cp_office', code: 'OFFICE500', type: 'FIXED', value: 500, minSubtotal: 10000, active: true, ...base() }];
 
-  for (const x of users) await s.set('users', x);
-  await s.set('organizations', org);
-  const members: OrganizationMember[] = users.filter((u) => u.organizationId === org.id).map((u) => ({ id: `om_${u.id}`, organizationId: org.id, userId: u.id, roles: u.roles.filter((r) => r !== 'CUSTOMER'), departmentId: u.id === 'u_procurement' ? 'd_it' : undefined, ...base() }));
-  for (const m of members) await s.set('organizationMembers', m);
-  for (const x of [...cats]) await s.set('categories', x);
-  for (const x of brands) await s.set('brands', x);
-  for (const x of vendors) await s.set('vendors', x);
-  for (const x of products) await s.set('products', x);
-  for (const x of coupons) await s.set('coupons', x);
+  // Together, because they point at each other: a supplier's account at the shop, and the shop at its owner.
+  await s.transaction(async (tx) => {
+    for (const x of users) tx.set('users', x);
+    tx.set('organizations', org);
+    const members: OrganizationMember[] = users.filter((u) => u.organizationId === org.id).map((u) => ({ id: `om_${u.id}`, organizationId: org.id, userId: u.id, roles: u.roles.filter((r) => r !== 'CUSTOMER'), departmentId: u.id === 'u_procurement' ? 'd_it' : undefined, ...base() }));
+    for (const m of members) tx.set('organizationMembers', m);
+    for (const x of cats) tx.set('categories', x);
+    for (const x of brands) tx.set('brands', x);
+    for (const x of vendors) tx.set('vendors', x);
+    for (const x of products) tx.set('products', x);
+    for (const x of coupons) tx.set('coupons', x);
+  });
 
   // A delivered order so the demo customer can leave reviews.
   await s.transaction(async (tx) => {

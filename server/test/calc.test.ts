@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calcBidPricing, calcOrderTotals, scoreBids, validWeights } from '../../shared/calc';
+import { bidSchema } from '../../shared/schemas';
 import { hasPermission } from '../../shared/roles';
 
 describe('bid pricing', () => {
@@ -8,6 +9,12 @@ describe('bid pricing', () => {
     expect(p.lineTotal).toBe(1_000_000);
     expect(p.tax).toBe(128_700); // 13% of 990,000
     expect(p.total).toBe(1_000_000 - 10000 + 128_700 + 2500 + 500);
+  });
+  it('works from amounts in whole paisa, the same ones that are saved', () => {
+    const terms = { warrantyMonths: 24, deliveryDays: 10, paymentTerms: '30 days', validityDays: 60 };
+    const line = { productOffered: 'Laptop', brand: 'Dell', model: 'L', specifications: '', compliance: 'FULL', quantity: 3, availableStock: 5 };
+    expect(bidSchema.parse({ ...terms, shipping: 0.005, line: { ...line, unitPrice: '33.3333' } })).toMatchObject({ line: { unitPrice: 33.33 }, shipping: 0.01 });
+    expect(bidSchema.safeParse({ ...terms, line: { ...line, unitPrice: 0.001 } }).success).toBe(false);
   });
   it('caps discount at the line total and ignores negative inputs', () => {
     const p = calcBidPricing({ quantity: 1, unitPrice: 100, discount: 500, taxPercent: 13, shipping: -10, additionalCosts: -5 });

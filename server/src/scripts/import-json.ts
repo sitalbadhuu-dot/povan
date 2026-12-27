@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { config } from '../config';
 import { closeStore, db, initStore } from '../db';
 import { PostgresStore } from '../db/postgresStore';
-import { COLLECTIONS, type Collection } from '../db/store';
+import { upgradeDocument } from '../db/fromDocuments';
 
 function fail(msg: string): never {
   console.error(`import-json: ${msg}`);
@@ -13,21 +13,16 @@ function fail(msg: string): never {
 if (config.dataMode !== 'postgres') fail('DATA_MODE must be postgres.');
 if (!fs.existsSync(config.dataFile)) fail(`${config.dataFile} was not found.`);
 const data = JSON.parse(fs.readFileSync(config.dataFile, 'utf8')) as Record<string, Record<string, { id: string }>>;
-const unknown = Object.keys(data).filter((k) => !(COLLECTIONS as readonly string[]).includes(k));
-if (unknown.length) fail(`the file has collections this version does not know: ${unknown.join(', ')}`);
+const records = Object.entries(data).flatMap(([c, docs]) => Object.values(docs).map((d) => upgradeDocument(c, d)));
 
 const store = await initStore();
 if (!(store instanceof PostgresStore)) fail('PostgreSQL is not in use.');
 if (await db().count('users')) fail('the database already has accounts. Import only into an empty database.');
 // One transaction: either everything arrives or nothing does.
-const total = await store.transaction(async (tx) => {
-  let n = 0;
-  for (const [c, docs] of Object.entries(data)) for (const d of Object.values(docs)) { tx.set(c as Collection, d); n++; }
-  return n;
-});
-for (const [c, docs] of Object.entries(data)) {
-  const n = await db().count(c as Collection);
-  if (n !== Object.keys(docs).length) fail(`${c}: expected ${Object.keys(docs).length} records but found ${n}.`);
+await store.transaction(async (tx) => { for (const { collection, doc } of records) tx.set(collection, doc); });
+for (const c of new Set(records.map((r) => r.collection))) {
+  const want = records.filter((r) => r.collection === c).length, n = await db().count(c);
+  if (n !== want) fail(`${c}: expected ${want} records but found ${n}.`);
 }
-console.log(`import-json: copied ${total} records from ${config.dataFile}. Uploaded files are not copied; keep the uploads folder.`);
+console.log(`import-json: copied ${records.length} records from ${config.dataFile}. Uploaded files are not copied; keep the uploads folder.`);
 await closeStore();
