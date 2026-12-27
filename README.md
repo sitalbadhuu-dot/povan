@@ -36,4 +36,6 @@ npm run dev
 
 Merging into `main` runs the tests and then updates the live site. If the new version does not start, the previous one is put back. To undo a change, revert it on `main`.
 
+When something fails, look at **Admin > Error log**. If the site itself does not open, run `docker compose logs app`.
+
 All settings are listed in [.env.example](.env.example).

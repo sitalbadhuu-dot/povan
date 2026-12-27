@@ -19,6 +19,8 @@ export const COLLECTIONS = [
   'homeBanners', 'homeLayouts', 'promotions', 'promoPlacements', 'promoStats', 'promoSeen',
   // Unified accounts: dashboard choice and interests, recent activity, anonymous demand counters, bulk price negotiation.
   'userPreferences', 'userActivity', 'demandStats', 'bulkOffers',
+  // Failed requests and jobs, one record per problem and day.
+  'errorLogs',
 ] as const;
 export type Collection = (typeof COLLECTIONS)[number];
 

@@ -638,6 +638,14 @@ export interface Notification extends BaseDoc {
   read: boolean;
   channels: ('IN_APP' | 'EMAIL' | 'SMS' | 'PUSH')[];
 }
+/** One problem on one day: a request the server refused (4xx) or failed to answer (5xx), or a background job that failed. */
+export interface ErrorLog {
+  id: string; day: string; method: string; route: string; status: number; message: string;
+  count: number; firstAt: string; lastAt: string;
+  /** The most recent example. */
+  path?: string; userId?: string; stack?: string;
+}
+
 export interface AuditLog extends BaseDoc {
   actorId: string;
   actorEmail?: string;
