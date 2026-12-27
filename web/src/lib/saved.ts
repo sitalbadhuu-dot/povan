@@ -1,4 +1,4 @@
-// Products a visitor saved before signing in. They stay in this browser until an approved account takes them over.
+// Products a visitor saved before signing in. They stay in this browser until an account takes them over.
 import { useSyncExternalStore } from 'react';
 import { MAX_SAVED } from '@shared/types';
 

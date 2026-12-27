@@ -153,7 +153,6 @@ r.post('/requirements/:id/submit', requireAuth, ah(async (req, res) => {
   const cur = await loadRequirementForBuyer(req.user!, req.params.id);
   assertCanManage(req.user!, cur);
   if (cur.status !== 'DRAFT') throw badRequest('Only drafts can be submitted.');
-  if (!req.user!.emailVerified) throw badRequest('Verify your email address before submitting requirements.');
   if (Date.parse(cur.bidDeadline) <= now().getTime() + 3600_000) throw badRequest('The bid deadline must be at least an hour from now.');
   if (!cur.organizationId) {
     // Individual buyers approve their own requirements; it is ready to publish.

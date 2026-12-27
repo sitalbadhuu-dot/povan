@@ -39,7 +39,7 @@ export function Login() {
   };
   return (
     <Shell title="Sign in" subtitle={<>New here? <Link className="font-semibold text-brand-700" to="/register">Create an account</Link></>}>
-      {sp.get('next') && <div className="mb-5"><Notice>You need an account for this. Our team approves new accounts before they can shop.</Notice></div>}
+      {sp.get('next') && <div className="mb-5"><Notice>You need an account for this. Sign up and verify your email to start shopping.</Notice></div>}
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <Field label="Email"><Input type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
         <Field label="Password"><Input type="password" autoComplete="current-password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
@@ -111,12 +111,19 @@ export function ResetPassword() {
   );
 }
 
+/** A link works once, and the page is drawn again when the site opens for the new account: each link is sent a single time. */
+const sentLinks = new Map<string, Promise<unknown>>();
+const verifyOnce = (token: string) => {
+  if (!sentLinks.has(token)) sentLinks.set(token, api.post('/auth/verify-email', { token }));
+  return sentLinks.get(token)!;
+};
+
 export function VerifyEmail() {
   const [sp] = useSearchParams();
   const { refresh } = useAuth();
   const [state, setState] = useState<'busy' | 'ok' | string>('busy');
   useEffect(() => {
-    api.post('/auth/verify-email', { token: sp.get('token') }).then(() => { setState('ok'); refresh(); }).catch((e) => setState(e.message));
+    verifyOnce(sp.get('token') ?? '').then(() => { setState('ok'); refresh(); }).catch((e) => setState(e.message));
   }, [sp, refresh]);
   return (
     <Shell title="Email verification">

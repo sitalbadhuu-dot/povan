@@ -64,7 +64,7 @@ export default function RequirementDetail() {
         subtitle={<>{r.reference} · {label(r.method)} · {r.items?.length ? `${r.items.length} items` : `${r.quantity} ${r.unit}`} · {r.requestingDepartment ?? 'Personal purchase'}</>}
         actions={manage && <>
           {['DRAFT', 'REJECTED'].includes(r.status) && <Link to={`/procurement/requirements/${r.id}/edit`}><Button variant="secondary">Edit</Button></Link>}
-          {r.status === 'DRAFT' && <Button busy={act.busy} disabled={!user?.emailVerified} onClick={() => doAction(() => api.post(`/requirements/${r.id}/submit`), r.organizationId ? 'Submitted for approval' : 'Ready to publish')}>{r.organizationId ? 'Submit for approval' : 'Submit'}</Button>}
+          {r.status === 'DRAFT' && <Button busy={act.busy} onClick={() => doAction(() => api.post(`/requirements/${r.id}/submit`), r.organizationId ? 'Submitted for approval' : 'Ready to publish')}>{r.organizationId ? 'Submit for approval' : 'Submit'}</Button>}
           {r.status === 'APPROVED' && can('requirement:publish') && <Button variant="accent" busy={act.busy} onClick={async () => { if (await confirm({ title: 'Publish requirement?', body: 'Matched vendors will be invited and notified. After publication, changes require a recorded amendment.' })) doAction(() => api.post(`/requirements/${r.id}/publish`), 'Published — vendors invited'); }}>Publish</Button>}
           {isOpen && <Link to={`/procurement/requirements/${r.id}/edit`}><Button variant="secondary">Amend</Button></Link>}
           {isOpen && ['RFQ', 'DIRECT'].includes(r.method) && <Button variant="secondary" onClick={async () => { const reason = await confirm({ title: 'Close bidding now?', body: 'Submitted quotations are locked and opened immediately. Suppliers who have not quoted can no longer submit.', reason: true, confirmLabel: 'Close bidding' }); if (reason) doAction(() => api.post(`/requirements/${r.id}/close`, { reason }), 'Bidding closed'); }}>Close bidding</Button>}
@@ -181,6 +181,14 @@ type BidsView = { sealed: true; opensAt: string; count: number; auctionBoard: { 
 interface EvalRow { bid: Bid; vendor: { id: string; businessName: string; status: string; rating: number; yearsInBusiness: number; completedContracts: number } | null; result: ScoredBid | null }
 interface EvalView { weights: Requirement['weights']; rows: EvalRow[]; scores: (EvaluationScore & { evaluatorName?: string })[]; myScores: EvaluationScore[]; evaluation: Evaluation | null; canScore: boolean; canRecommend: boolean }
 
+/** What suppliers sent so far, in the words of the procurement method. */
+const arrived = (method: Requirement['method'], n: number) => {
+  const s = n === 1 ? '' : 's';
+  if (method === 'SEALED_BID') return `${n} sealed ${n === 1 ? 'bid' : 'bids'} received`;
+  if (method === 'RFP') return `${n} proposal${s} received`;
+  return method === 'REVERSE_AUCTION' ? `${n} bid${s} received` : `${n} quotation${s} received`;
+};
+
 function BidsPanel({ requirement: r, manage, onChange }: { requirement: Requirement; manage: boolean; onChange: () => void }) {
   const bids = useApi<BidsView>(`/requirements/${r.id}/bids`);
   const opened = bids.data && !bids.data.sealed;
@@ -203,9 +211,9 @@ function BidsPanel({ requirement: r, manage, onChange }: { requirement: Requirem
   if (b.sealed) return (
     <Card>
       <div className="flex flex-col items-center py-8 text-center">
-        <Lock className="h-10 w-10 text-navy-800" />
-        <p className="mt-3 text-lg font-semibold text-navy-900">{b.count} sealed {b.count === 1 ? 'bid' : 'bids'} received</p>
-        <p className="mt-1 max-w-md text-sm text-slate-500">Bid contents stay confidential until the opening time. Opens in <b>{countdown(b.opensAt, now)}</b> ({dateTime(b.opensAt)}).</p>
+        {r.method === 'SEALED_BID' ? <Lock className="h-10 w-10 text-navy-800" /> : <FileText className="h-10 w-10 text-navy-800" />}
+        <p className="mt-3 text-lg font-semibold text-navy-900">{arrived(r.method, b.count)}</p>
+        <p className="mt-1 max-w-md text-sm text-slate-500">{r.method === 'SEALED_BID' ? <>Bid contents stay confidential until the opening time. Opens in</> : <>You can read and compare them after bidding closes. Opens in</>} <b>{countdown(b.opensAt, now)}</b> ({dateTime(b.opensAt)}).</p>
       </div>
       {b.auctionBoard && (
         <div className="mx-auto max-w-md">

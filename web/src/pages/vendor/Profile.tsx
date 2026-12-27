@@ -6,7 +6,7 @@ import { useAuth } from '../../lib/auth';
 import { dateTime } from '../../lib/format';
 import { Button, Card, ErrorBox, Field, Input, Notice, PageHeader, Select, StatusBadge, Textarea, useConfirm, useToast } from '../../components/ui';
 import { Skeleton } from '../../components/skeleton';
-import { VerifyBanner } from '../account/Account';
+import { AccountBanner } from '../account/Account';
 import { LocationFields } from '../../components/nepal';
 import { label } from '../../lib/format';
 import { VENDOR_TYPES, type Category, type PublicUser, type Vendor, type VendorDocument } from '@shared/types';
@@ -47,7 +47,7 @@ export default function VendorProfile({ view = 'store' }: { view?: 'application'
   // Until it is submitted, an application is only a draft that administrators do not review.
   const canSubmit = Boolean(v && isOwner && ['DRAFT', 'REJECTED', 'DOCUMENTS_REQUESTED'].includes(v.status));
   const docCount = me.data?.documents.length ?? 0;
-  const ready = Boolean(user?.emailVerified && v && docCount > 0);
+  const ready = Boolean(v && docCount > 0);
   const submit = async () => {
     if (await confirm({ title: 'Submit for verification?', body: 'An administrator will review your business details and documents.' })) {
       const ok = await act.run(() => api.post('/vendors/me/submit'));
@@ -64,14 +64,14 @@ export default function VendorProfile({ view = 'store' }: { view?: 'application'
       {showSteps ? (
         <Card title="Send your application in 4 steps" className="mb-4">
           <ol className="space-y-2 text-sm">
-            <Step done={Boolean(user?.emailVerified)} n={1} text="Verify your email address">{!user?.emailVerified && <VerifyLink />}</Step>
+            <Step done={Boolean(user?.emailVerified)} n={1} text="Verify your email address (recommended)">{!user?.emailVerified && <VerifyLink />}</Step>
             <Step done={Boolean(v)} n={2} text="Fill in your business details below and save them" />
             <Step done={docCount > 0} n={3} text="Upload at least your company registration document" />
             <Step done={false} n={4} text="Press Submit for verification. Until then your application is a draft that the team cannot see." />
           </ol>
-          {canSubmit && <div className="mt-4 flex flex-wrap items-center gap-3">{submitButton}{!ready && <span className="text-xs text-slate-500">Finish steps {[!user?.emailVerified && 1, !v && 2, docCount === 0 && 3].filter(Boolean).join(', ')} first.</span>}</div>}
+          {canSubmit && <div className="mt-4 flex flex-wrap items-center gap-3">{submitButton}{!ready && <span className="text-xs text-slate-500">Finish steps {[!v && 2, docCount === 0 && 3].filter(Boolean).join(', ')} first.</span>}</div>}
         </Card>
-      ) : <VerifyBanner />}
+      ) : <AccountBanner />}
       {view === 'verification' && v && <Card title="Verified details" className="my-4"><dl className="grid gap-3 text-sm sm:grid-cols-2">{([['Business name', v.businessName], ['Registration number', v.registrationNumber], ['PAN / VAT', v.panVat || '—'], ['Owner', v.ownerName], ['Bank account', v.bankDetails ? `${v.bankDetails.bankName} ${v.bankDetails.accountNumberMasked}` : '—'], ['Status', label(v.status)]] as const).map(([k, x]) => <div key={k}><dt className="text-xs text-slate-500">{k}</dt><dd className="font-medium text-navy-900">{x}</dd></div>)}</dl></Card>}
       {!isOwner && <Notice>You are seller staff for this business. Only the owner can change the business profile, documents and staff.</Notice>}
       {v?.status === 'REJECTED' && <Notice tone="amber">Your application was rejected: {v.statusReason}. Update your details and resubmit.</Notice>}

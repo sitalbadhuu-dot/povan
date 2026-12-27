@@ -3,8 +3,22 @@
 // Pure functions and lists only: the API enforces them, the web app uses the same ones to decide what to show.
 import { z } from 'zod';
 import { ROLE_PERMISSIONS, ROLES, type Permission, type Role } from './roles';
-import type { BaseDoc, Product, Vendor } from './types';
+import type { BaseDoc, Product, User, Vendor } from './types';
 import type { ServiceGroup } from './constructionMarket';
+
+// ───────────────────────── Who gets in ─────────────────────────
+/**
+ * FULL: approved by an admin, with or without a verified email.
+ * CUSTOMER: verified the email and still waits for approval, so it can buy but not sell or run an organization.
+ */
+export type Access = 'FULL' | 'CUSTOMER' | 'NONE';
+export const accessOf = (u: Pick<User, 'status' | 'emailVerified'> | null | undefined): Access =>
+  u?.status === 'ACTIVE' ? 'FULL' : u?.status === 'PENDING' && u.emailVerified ? 'CUSTOMER' : 'NONE';
+/** The account as the site treats it now. Roles, a business or an organization given to a waiting account count only after approval. */
+export const withAccess = <T extends Pick<User, 'status' | 'emailVerified' | 'roles' | 'vendorId' | 'organizationId'>>(u: T): T =>
+  accessOf(u) === 'CUSTOMER' ? { ...u, roles: ['CUSTOMER'], vendorId: undefined, organizationId: undefined } : u;
+/** What a customer may do only after approval: becoming something more than a customer. */
+const AFTER_APPROVAL: Permission[] = ['vendor:register', 'org:create'];
 
 // ───────────────────────── Capabilities ─────────────────────────
 export const CAPABILITIES = [
@@ -84,7 +98,7 @@ export type ModuleRules = Record<ModuleKey, ModuleRule>;
 export const isPlatformAdmin = (roles: readonly Role[]) => roles.some((r) => ADMIN_ROLES.includes(r));
 
 /** Everything the account may do right now: its roles, minus modules switched off for them, minus suspended capabilities. */
-export function effectivePermissions(u: { roles: readonly Role[]; suspendedCapabilities?: SuspendedCapabilities }, modules?: Partial<ModuleRules> | null): Set<Permission> {
+export function effectivePermissions(u: { roles: readonly Role[]; status?: User['status']; suspendedCapabilities?: SuspendedCapabilities }, modules?: Partial<ModuleRules> | null): Set<Permission> {
   const out = new Set<Permission>();
   const admin = isPlatformAdmin(u.roles);
   for (const role of u.roles) {
@@ -96,6 +110,7 @@ export function effectivePermissions(u: { roles: readonly Role[]; suspendedCapab
     for (const p of ROLE_PERMISSIONS[role] ?? []) if (!off.has(p)) out.add(p);
   }
   if (!admin) for (const c of suspendedList(u.suspendedCapabilities)) for (const p of CAPABILITY_PERMISSIONS[c]) out.delete(p);
+  if (u.status === 'PENDING') for (const p of AFTER_APPROVAL) out.delete(p);
   return out;
 }
 

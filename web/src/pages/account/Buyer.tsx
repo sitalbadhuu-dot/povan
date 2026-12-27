@@ -15,7 +15,7 @@ import { APPLICATION_LABELS, type ApplicationStatus, type BuyerRecSection, type 
 import { PROVINCES, districtsOf } from '@shared/nepal';
 import type { Category, Order, Paginated, Product } from '@shared/types';
 import VendorProfile from '../vendor/Profile';
-import { VerifyBanner } from './Account';
+import { AccountBanner } from './Account';
 
 // ── Overview ─────────────────────────────────────────────
 interface Overview {
@@ -33,7 +33,7 @@ export function BuyerOverview() {
         {account && !account.seller.open && <Link to="/account/sell"><Button variant="secondary"><Store className="h-4 w-4" />{sellLabel(account)}</Button></Link>}
         <Link to="/procurement/new"><Button variant="red">Post a purchase requirement</Button></Link>
       </>} />
-      <VerifyBanner />
+      <AccountBanner />
       <ErrorBox message={error} onRetry={reload} />
       {loading && !data ? <Skeleton as="stats" /> : s && <>
         <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
@@ -276,8 +276,9 @@ const HELP: Record<ApplicationStatus, string> = {
   SUSPENDED: 'Selling is suspended. You can still buy, and finish open orders in the seller dashboard.',
 };
 export function BecomeSeller() {
-  const { account, accountReady, reloadAccount } = useAuth();
+  const { user, account, accountReady, reloadAccount } = useAuth();
   if (!accountReady) return <Skeleton as="page" />;
+  if (user?.status === 'PENDING') return <div className="max-w-5xl"><PageHeader title="Become a seller" subtitle="Sell with the account you already have. No second account or login." /><AccountBanner /></div>;
   if (!account) return <ErrorBox message="Your account details could not be loaded." onRetry={reloadAccount} />;
   const { status, reason } = account.application;
   const at = status === 'ADDITIONAL_DOCUMENTS_REQUIRED' || status === 'REJECTED' ? 2 : PATH.indexOf(status);

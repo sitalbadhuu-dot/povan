@@ -16,10 +16,11 @@ const signUp = async (over: object = {}) => {
   const as = (method: 'get' | 'post' | 'put' | 'patch', url: string, body?: object) => request(app)[method](url).set('Authorization', `Bearer ${res.body.token}`).send(body);
   return { id: res.body.user.id as string, user: res.body.user as User, link: res.body.devVerificationLink as string, as };
 };
+const verify = async (link: string) => (await request(app).post('/api/auth/verify-email').send({ token: new URL(link).searchParams.get('token') })).body.user as User;
 const decide = (who: string, id: string, status: string, reason?: string) => api(who).post(`/api/admin/users/${id}/status`, { status, reason });
 
 describe('approval of new accounts', () => {
-  it('keeps a new account out of everything until an admin approves it, without signing in again', async () => {
+  it('keeps a new account out until the email is verified or an admin approves it, without signing in again', async () => {
     await loginAll('admin', 'superadmin', 'customer');
     const p = await signUp();
     expect(p.user.status).toBe('PENDING');
@@ -29,7 +30,6 @@ describe('approval of new accounts', () => {
     // Signing in again changes nothing, but the person can see where things stand and verify the email.
     expect((await request(app).post('/api/auth/login').send(NEW)).body.user.status).toBe('PENDING');
     expect((await p.as('get', '/api/auth/me')).body.user.status).toBe('PENDING');
-    expect((await request(app).post('/api/auth/verify-email').send({ token: new URL(p.link).searchParams.get('token') })).body.user.status).toBe('PENDING');
 
     // Every admin is told, and the request is first in the list.
     for (const who of ['admin', 'superadmin']) {
@@ -76,6 +76,56 @@ describe('approval of new accounts', () => {
     expect((await p.as('get', '/api/tickets')).status).toBe(403);
   });
 
+  it('lets a waiting account with a verified email shop and post requirements, but not sell', async () => {
+    await loginAll('admin');
+    const p = await signUp({ accountType: 'VENDOR' });
+    expect((await verify(p.link)).status).toBe('PENDING');
+    for (const url of ['/api/products', '/api/cart', '/api/orders', '/api/notifications', '/api/tickets', '/api/requirements', '/api/me/buyer/overview']) expect((await p.as('get', url)).status, url).toBe(200);
+    expect((await p.as('put', '/api/cart/items', { productId: 'p_hpm404dn', quantity: 1 })).status).toBe(200);
+    expect((await p.as('post', '/api/auth/me/wishlist/p_hpm404dn')).body.user.wishlist).toEqual(['p_hpm404dn']);
+    const { permissions } = (await p.as('get', '/api/me/account')).body;
+    expect(permissions).toEqual(expect.arrayContaining(['shop:buy', 'requirement:create', 'requirement:publish']));
+    for (const no of ['product:manage_own', 'vendor:bid', 'vendor:register', 'org:create']) expect(permissions).not.toContain(no);
+    expect((await p.as('post', '/api/vendors', {})).body.error).toMatch(/once an admin has approved/);
+    expect((await p.as('post', '/api/orgs', {})).status).toBe(403);
+    expect((await p.as('post', '/api/products', {})).status).toBe(403);
+    // Turned down: everything closes at once. Approved: the seller role from the sign-up counts.
+    await decide('admin', p.id, 'REJECTED', 'Unknown business');
+    expect((await p.as('get', '/api/cart')).status).toBe(403);
+    await decide('admin', p.id, 'ACTIVE');
+    expect((await p.as('get', '/api/me/account')).body.permissions).toEqual(expect.arrayContaining(['product:manage_own', 'vendor:register']));
+  });
+
+  it('gives a waiting account no more than a customer, whatever an admin already prepared for it', async () => {
+    await loginAll('admin', 'superadmin');
+    const p = await signUp();
+    await verify(p.link);
+    const vendor = (await store.list<{ id: string }>('vendors'))[0];
+    await store.update<User>('users', p.id, { roles: ['CUSTOMER', 'ADMIN', 'VENDOR_STAFF'], vendorId: vendor.id });
+    for (const url of ['/api/admin/users', '/api/admin/audit-logs', '/api/orders?scope=vendor', '/api/me/seller/overview']) expect((await p.as('get', url)).status, url).toBe(403);
+    expect((await p.as('post', `/api/admin/users/${p.id}/status`, { status: 'ACTIVE' })).status).toBe(403);
+    // Using the account does not take away what was prepared.
+    await p.as('post', '/api/auth/me/wishlist/p_hpm404dn');
+    expect(await store.get<User>('users', p.id)).toMatchObject({ roles: ['CUSTOMER', 'ADMIN', 'VENDOR_STAFF'], vendorId: vendor.id });
+    await decide('superadmin', p.id, 'ACTIVE');
+    expect((await p.as('get', '/api/admin/users')).status).toBe(200);
+  });
+
+  it('lets an approved account work before its email is verified', async () => {
+    await loginAll('admin');
+    const p = await signUp();
+    await decide('admin', p.id, 'ACTIVE');
+    const in3days = new Date(Date.now() + 72 * 3600_000).toISOString();
+    const made = await p.as('post', '/api/requirements', {
+      title: 'Ten office chairs', categoryId: 'c_furniture', description: 'Ergonomic chairs for a new office.', specifications: [], quantity: 10, unit: 'pcs', estimatedUnitPrice: 9000, budgetType: 'ESTIMATED',
+      deliveryLocation: 'Kathmandu', deliveryDeadline: new Date(Date.now() + 30 * 864e5).toISOString(), bidDeadline: in3days, bidOpeningAt: in3days, method: 'RFP', visibility: 'CATEGORY', requiredDocuments: [],
+    });
+    expect(made.status, JSON.stringify(made.body)).toBe(201);
+    expect(made.body.method).toBe('RFP');
+    expect((await p.as('post', `/api/requirements/${made.body.id}/submit`)).status).toBe(200);
+    expect((await p.as('get', '/api/auth/me')).body.user.emailVerified).toBe(false); // the dashboard asks for it
+  });
+
   it('makes a first Google sign-in wait too, and tells admins once', async () => {
     const who = { uid: 'g1', email: 'g@example.com', email_verified: true, name: 'G' };
     const made = await Promise.all([1, 2, 3].map(() => userForFirebase(who)));
@@ -113,7 +163,7 @@ describe('members-only site', () => {
     const saved = (await request(app).get(`/api/home/products?ids=${top[0].id},${top[1].id},nothing`)).body as CardProduct[];
     expect(saved.map((p) => p.id)).toEqual([top[0].id]);
   });
-  it('takes over what a visitor saved, once the account is approved', async () => {
+  it('takes over what a visitor saved, once the account may be used', async () => {
     await loginAll('admin');
     const p = await signUp();
     const [a, b] = (await request(app).get('/api/home/products')).body as CardProduct[];

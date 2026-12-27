@@ -92,15 +92,11 @@ describe('one account, from buyer to seller', () => {
     expect((await as('post', '/api/vendors/me/documents').send({ type: 'Company registration', fileId: up.body.id })).status).toBe(201);
 
     // Saved but not sent: the reviewer sees it only as a draft, and why it is stuck.
-    const early = await as('post', '/api/vendors/me/submit');
-    expect(early.status).toBe(400);
-    expect(early.body.error ?? early.body.message).toMatch(/verify your email/i);
     expect((await api('admin').get(WAITING)).body.items.some((v: Vendor) => v.id === vendorId)).toBe(false);
     const drafts = (await api('admin').get('/api/vendors?status=DRAFT')).body.items as (Vendor & { ownerEmailVerified: boolean })[];
     expect(drafts.find((v) => v.id === vendorId)).toMatchObject({ ownerEmailVerified: false });
 
-    const token = new URL(reg.body.devVerificationLink).searchParams.get('token');
-    expect((await request(app).post('/api/auth/verify-email').send({ token })).status).toBe(200);
+    // An unverified email does not stop an approved account; the reviewer sees it.
     expect((await as('post', '/api/vendors/me/submit')).status).toBe(200);
     expect((await api('admin').get(WAITING)).body.items.some((v: Vendor) => v.id === vendorId)).toBe(true);
 

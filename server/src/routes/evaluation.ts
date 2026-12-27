@@ -17,7 +17,7 @@ const SECOND_LEVEL_ABOVE = 1_000_000;
 
 function assertOpened(reqmt: Requirement) {
   const t = now().getTime();
-  if (t < Date.parse(reqmt.bidDeadline) || t < Date.parse(reqmt.bidOpeningAt)) throw conflict(`Bids are sealed until ${new Date(reqmt.bidOpeningAt).toLocaleString()}.`);
+  if (t < Date.parse(reqmt.bidDeadline) || t < Date.parse(reqmt.bidOpeningAt)) throw conflict(`Bids can be opened from ${new Date(reqmt.bidOpeningAt).toLocaleString()}.`);
 }
 
 const withStatus = (req: Requirement, status: RequirementStatus, by: string, note?: string): Partial<Requirement> => ({ status, updatedAt: nowIso(), statusHistory: [...req.statusHistory, { status, at: nowIso(), by, note }] });

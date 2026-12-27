@@ -13,7 +13,7 @@ export interface BaseDoc {
   sample?: boolean;
 }
 
-/** PENDING: signed up, waiting for an admin. REJECTED: an admin turned the sign-up down. Only ACTIVE accounts can use the site. */
+/** PENDING: signed up, waiting for an admin; can buy once the email is verified. REJECTED: an admin turned the sign-up down. See accessOf(). */
 export const USER_STATUSES = ['PENDING', 'ACTIVE', 'REJECTED', 'SUSPENDED'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
 

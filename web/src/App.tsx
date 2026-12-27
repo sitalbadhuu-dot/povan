@@ -6,6 +6,7 @@ import { DashboardLayout, PublicLayout, dashboardsFor } from './components/layou
 import { Empty, ErrorBox } from './components/ui';
 import { FrameSkeleton, PageSkeleton } from './components/skeleton';
 import { DoorLayout, WaitingForApproval } from './pages/auth/Door';
+import { accessOf } from '@shared/accounts';
 import type { Permission } from '@shared/roles';
 
 // Keep the storefront shell eager, but load each workflow only when its route is visited.
@@ -163,7 +164,7 @@ function HomeDashboard() {
 
 const dash = (board: string, perm?: Permission | Permission[]) => <RequireAuth perm={perm}><DashboardLayout board={board} /></RequireAuth>;
 
-/** Everything a new account can open before an admin has let it in. The API refuses the rest on its own. */
+/** Everything a new account can open before its email is verified or an admin has let it in. The API refuses the rest on its own. */
 function DoorRoutes() {
   return (
     <Routes>
@@ -390,8 +391,7 @@ export default function App() {
   const { user, config, ready, guest } = useAuth();
   if (!ready) return <FrameSkeleton />;
   if (!config) return <ServerAway />;
-  const waiting = Boolean(user && user.status !== 'ACTIVE');
-  if (waiting) return <DoorRoutes />;
+  if (user && accessOf(user) === 'NONE') return <DoorRoutes />;
   if (guest) return <VisitorRoutes />;
   return (
     <Suspense fallback={<FrameSkeleton />}>

@@ -130,7 +130,6 @@ r.put('/requirements/:id/my-bid', requirePerm('vendor:bid'), ah(async (req, res)
     assertBiddingOpen(requirement);
     const el = await vendorEligibility(vendor, requirement, tx);
     if (!el.ok) throw forbidden(el.reason);
-    if (submit && !req.user!.emailVerified) throw badRequest('Verify your email address before submitting bids.');
     const lines = normaliseLines(requirement, input);
     await validateDocs(req.user!.id, input, tx);
     const missingDocs = requirement.requiredDocuments.filter((t) => !input.documents.some((d) => d.type === t));

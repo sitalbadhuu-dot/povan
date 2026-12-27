@@ -14,14 +14,16 @@ import { LocationFields } from '../../components/nepal';
 import { ChangePasswordCard } from '../../components/password';
 import { CapabilityList } from '../../components/capabilities';
 
-export function VerifyBanner() {
+/** Tells people what is still open on their account: approval by an admin, or a verified email. Neither stops them from shopping. */
+export function AccountBanner() {
   const { user, resendVerification } = useAuth();
   const [link, setLink] = useState<string | null>(null);
   const act = useAction();
+  if (user?.status === 'PENDING') return <Notice>An admin is still checking your account. You can already shop and post requirements. Selling and organizations open once you are approved.</Notice>;
   if (!user || user.emailVerified) return null;
   return (
     <Notice tone="amber">
-      Verify your email to submit requirements, bids or vendor applications.{' '}
+      Please verify your email address, so order updates and password links reach you.{' '}
       <button className="font-semibold underline" disabled={act.busy} onClick={async () => { const r = await act.run(resendVerification); if (r) setLink(r.devVerificationLink ?? ''); }}>Resend link</button>
       {link && <> · <a className="font-semibold underline" href={link}>Open dev verification link</a></>}
       {link === '' && ' · Sent.'}
@@ -114,7 +116,7 @@ export function Profile() {
   return (
     <div className="max-w-2xl space-y-6">
       <PageHeader title="Profile & settings" />
-      <VerifyBanner />
+      <AccountBanner />
       <Card title="Profile">
         <form className="space-y-3" onSubmit={async (e) => { e.preventDefault(); const r = await act.run(() => api.patch<{ user: PublicUser }>('/auth/me', f)); if (r) { setUser(r.user); toast('Profile updated'); } }}>
           <Field label="Email"><Input value={user?.email} disabled /></Field>

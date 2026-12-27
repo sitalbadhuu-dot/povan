@@ -10,7 +10,7 @@ import { DayBars, num, RankBars } from '../../components/charts';
 import { OfferList } from '../../components/bulk';
 import { Badge, Button, Card, Empty, ErrorBox, Field, Input, Modal, Notice, NumberInput, PageHeader, Pagination, Select, Stat, StatusBadge, Tabs, useToast } from '../../components/ui';
 import { Skeleton } from '../../components/skeleton';
-import { VerifyBanner } from '../account/Account';
+import { AccountBanner } from '../account/Account';
 import { OrdersTable } from '../account/Orders';
 import { dealLive } from '@shared/bulk';
 import { DEMAND_DAYS, MIN_DEMAND, type SellerCategories, type SellerRecSection } from '@shared/accounts';
@@ -35,7 +35,7 @@ export function SellerOverview() {
   return (
     <div>
       <PageHeader title={data.business.name} subtitle={<span className="flex items-center gap-2">Seller dashboard <StatusBadge status={data.business.status} /></span>} actions={<><Link to={`/store/${data.business.slug}`}><Button variant="secondary">View store</Button></Link><Link to="/vendor/products/new"><Button variant="accent">Add product</Button></Link></>} />
-      <VerifyBanner />
+      <AccountBanner />
       <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
         <Stat label="Total sales" value={money(s.totalSales)} icon={<ShoppingBag className={ic} />} hint="Without cancelled orders" />
         <Stat label="Pending orders" value={s.pendingOrders} icon={<Truck className={ic} />} hint={go('/vendor/fulfilment', 'Fulfil')} />

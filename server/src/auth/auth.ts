@@ -5,7 +5,7 @@ import { db } from '../db';
 import { currentControl, loadControl } from '../lib/accounts';
 import { forbidden, HttpError, stamp } from '../lib/core';
 import { notify, usersWithRole } from '../lib/services';
-import { effectivePermissions } from '../../../shared/accounts';
+import { accessOf, effectivePermissions, withAccess } from '../../../shared/accounts';
 import { hasPermission, type Permission, type Role } from '../../../shared/roles';
 import type { PublicUser, User } from '../../../shared/types';
 
@@ -92,7 +92,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
 
 const signInFirst = () => new HttpError(401, 'Please sign in to continue');
 const NOT_ALLOWED: Record<Exclude<User['status'], 'ACTIVE'>, string> = {
-  PENDING: 'Your account is waiting for approval.', REJECTED: 'Your sign-up was not approved. Contact support.', SUSPENDED: 'Your account is suspended. Contact support.',
+  PENDING: 'Verify your email address to start using your account.', REJECTED: 'Your sign-up was not approved. Contact support.', SUSPENDED: 'Your account is suspended. Contact support.',
 };
 
 /** What works without approval: the health check, signing in and up, and the person's own sign-in details. */
@@ -101,10 +101,10 @@ const OPEN_PATHS = /^\/(health$|auth\/(config|register|login|verify-email|resend
 /** What the public homepage needs. Everything here is read by people without an account, so it may only send what a shop window shows. */
 const VISITOR_PATHS = /^\/(home|home\/(products|suppliers)|categories|promotions\/live|campaigns\/active)$/;
 
-/** Runs before every API route, so a new route is closed to people who are not approved unless it is listed above. */
+/** Runs before every API route, so a new route is closed to people without access unless it is listed above. */
 export function membersGate(req: Request, _res: Response, next: NextFunction) {
-  const allowed = req.user?.status === 'ACTIVE';
-  if (allowed || OPEN_PATHS.test(req.path)) return next();
+  if (OPEN_PATHS.test(req.path)) return next();
+  if (accessOf(req.user) !== 'NONE') { req.user = withAccess(req.user!); return next(); } // a waiting account is only a customer from here on
   // Pictures are loaded by the browser without a sign-in. The route serves only public ones to visitors.
   if (req.method === 'GET' && /^\/files\/[^/]+$/.test(req.path)) { req.user = undefined; return next(); }
   if (req.user) return next(forbidden(NOT_ALLOWED[req.user.status as keyof typeof NOT_ALLOWED]));
@@ -120,7 +120,7 @@ export function requireSession(req: Request, _res: Response, next: NextFunction)
 
 export function requireAuth(req: Request, _res: Response, next: NextFunction) {
   if (!req.user) return next(signInFirst());
-  if (req.user.status !== 'ACTIVE') return next(forbidden(NOT_ALLOWED[req.user.status]));
+  if (accessOf(req.user) === 'NONE') return next(forbidden(NOT_ALLOWED[req.user.status as keyof typeof NOT_ALLOWED]));
   next();
 }
 
@@ -131,6 +131,7 @@ export function requirePerm(...perms: Permission[]) {
       if (perms.some((p) => can(req.user, p))) return next();
       // The role would allow it: tell the person it was switched off rather than "not allowed".
       const heldByRole = perms.some((p) => hasPermission(req.user!.roles, p));
+      if (heldByRole && req.user!.status === 'PENDING') return next(forbidden('This opens once an admin has approved your account.'));
       next(heldByRole ? forbidden('This feature is switched off or suspended for your account. Contact support if you think this is a mistake.') : forbidden());
     });
   };
