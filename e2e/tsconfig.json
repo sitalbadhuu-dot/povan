@@ -1,0 +1,6 @@
+{
+  "extends": "../server/tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023", "DOM"], "module": "ESNext", "types": ["node"] },
+  "include": ["."],
+  "exclude": ["server.ts"]
+}

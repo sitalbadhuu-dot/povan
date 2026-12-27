@@ -15,7 +15,8 @@
     "create-admin": "npm run create-admin -w server",
     "init-catalog": "npm run init-catalog -w server",
     "test": "npm run test -w server",
-    "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
+    "e2e": "npm exec -w web -- vite build --logLevel error && playwright test -c e2e",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web && tsc -p e2e",
     "db:up": "docker compose up -d --wait db",
     "import-json": "npm run import-json -w server"
   },
@@ -23,6 +24,7 @@
     "node": ">=22.12"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "concurrently": "^9.1.0"
   }
 }

@@ -31,6 +31,7 @@ npm run dev
 | Command | What it does |
 |---|---|
 | `npm test`, `npm run typecheck` | Run before committing |
+| `npm run e2e` | Run before deploying. Buys, sells, bids and administers in a real browser (Edge or Chrome) on its own throwaway database, then lists what was tested and how it ended. Add `-- --headed` to watch |
 | `npm run seed` | Empty the development database and reload demo data |
 | `sh deploy/backup.sh` | Back up the Docker database and uploaded files |
 
