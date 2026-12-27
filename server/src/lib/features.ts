@@ -82,7 +82,7 @@ export function requireFeature(key: string, mode: 'read' | 'write' = 'write') {
 export const FEATURE_MANAGERS_DOC = 'featureManagers';
 
 export async function featureManagerIds(): Promise<string[]> {
-  const doc = await db().get<{ id: string; userIds: string[] }>('settings', FEATURE_MANAGERS_DOC);
+  const doc = await db().get<{ id: string; userIds: string[] }>('featureManagers', FEATURE_MANAGERS_DOC);
   return doc?.userIds ?? [];
 }
 

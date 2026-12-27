@@ -623,7 +623,7 @@ r.put('/admin/construction/settings', admin, ah(async (req, res) => {
     categories: input.categories.map((c) => ({ ...c, imageFileId: c.imageFileId ?? '' })),
     updatedAt: nowIso(), updatedBy: req.user!.id,
   };
-  await db().set('settings', doc);
+  await db().set('constructionSettings', doc);
   const changed = (['banner', 'nav', 'categories', 'quoteDays', 'featuredVendorIds'] as const).filter((k) => !sameData(input[k], cur[k]));
   await audit(req, 'construction.settings_update', 'settings', SETTINGS_DOC, { changed, bannerEnabled: input.banner.enabled, navEnabled: input.nav.enabled });
   res.json(await settingsView(await getConstructionSettings()));

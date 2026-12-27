@@ -8,7 +8,7 @@ import type { EmailServiceInput } from '../../../shared/schemas';
 import { badRequest, nowIso } from './core';
 
 export const EMAIL_DOC = 'email';
-interface Stored { id: string; service: 'SENDGRID' | 'SMTP'; host: string; port: number; user: string; secret?: string; hint?: string; fromEmail: string; fromName: string; updatedAt: string; updatedBy: string }
+export interface StoredEmail { id: string; service: 'SENDGRID' | 'SMTP'; host: string; port: number; user: string; secret?: string; hint?: string; fromEmail: string; fromName: string; updatedAt: string; updatedBy: string }
 export interface MailConfig { host: string; port: number; user?: string; pass?: string; from: string | { name: string; address: string } }
 
 // The encryption key comes from JWT_SECRET, which lives outside the database: a copy of the database alone does not reveal the email key.
@@ -32,7 +32,7 @@ function open(sealed: string): string | null {
 /** Port 2525 because many hosting companies, Akamai included, block 587. SendGrid offers the same encryption on both. */
 const SENDGRID = { host: 'smtp.sendgrid.net', port: 2525, user: 'apikey' };
 
-const stored = () => db().get<Stored>('settings', EMAIL_DOC);
+const stored = () => db().get<StoredEmail>('emailSettings', EMAIL_DOC);
 const fromServer = (): MailConfig | null => (process.env.SMTP_HOST && process.env.MAIL_FROM
   ? { host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), user: process.env.SMTP_USER || undefined, pass: process.env.SMTP_PASS, from: process.env.MAIL_FROM } : null);
 
@@ -77,7 +77,7 @@ export async function saveEmail(input: EmailServiceInput, by: string) {
     throw badRequest('Enter the key or password again: the email service has changed.');
   } else if (secret && open(secret) === null) throw badRequest('The saved key can no longer be read. Enter it again.');
   if (to.user && !secret) throw badRequest(input.service === 'SENDGRID' ? 'Enter the SendGrid API key.' : 'Enter the password.');
-  await db().set('settings', { id: EMAIL_DOC, service: input.service, ...to, ...(to.user ? { secret, hint } : {}), fromEmail: input.fromEmail, fromName: input.fromName, updatedAt: nowIso(), updatedBy: by } satisfies Stored);
+  await db().set('emailSettings', { id: EMAIL_DOC, service: input.service, ...to, ...(to.user ? { secret, hint } : {}), fromEmail: input.fromEmail, fromName: input.fromName, updatedAt: nowIso(), updatedBy: by } satisfies StoredEmail);
   return { keyChanged: Boolean(input.key) };
 }
-export const removeEmail = () => db().delete('settings', EMAIL_DOC);
+export const removeEmail = () => db().delete('emailSettings', EMAIL_DOC);

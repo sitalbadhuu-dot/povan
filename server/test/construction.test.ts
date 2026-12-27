@@ -66,7 +66,7 @@ describe('construction settings (System Settings section)', () => {
     const ok = await api('admin').put('/api/admin/construction/settings', body({ desktopImageFileId: img.body.id, mobileImageFileId: img.body.id, heading: 'Build with confidence', buttonLabel: 'Post Your Requirement' }, { label: 'Build', position: 1 }));
     expect(ok.status, JSON.stringify(ok.body)).toBe(200);
     expect(ok.body.banner.desktopImageUrl).toBe(`/api/files/${img.body.id}`);
-    const saved = await store.get<{ banner: { heading: string } }>('settings', 'construction');
+    const saved = await store.get<{ banner: { heading: string } }>('constructionSettings', 'construction');
     expect(saved?.banner.heading).toBe('Build with confidence');
     expect((await store.list<AuditLog>('auditLogs')).some((l) => l.action === 'construction.settings_update')).toBe(true);
 

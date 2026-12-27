@@ -11,9 +11,9 @@ import { renderEmail, type EmailContent } from './emailTemplate';
 import { config } from '../config';
 import type { User } from '../../../shared/types';
 
-interface OutboxItem {
+export interface OutboxItem {
   id: string; userId?: string; to?: string; channel: 'EMAIL' | 'SMS' | 'PUSH'; subject: string; body: string; link?: string;
-  button?: EmailContent['button']; note?: string; sendBefore?: string;
+  button?: EmailContent['button']; note?: string; sendBefore?: string; event?: string;
   status: 'QUEUED' | 'SENT' | 'FAILED' | 'SKIPPED'; attempts?: number; error?: string; providerId?: string; createdAt: string; updatedAt: string;
 }
 

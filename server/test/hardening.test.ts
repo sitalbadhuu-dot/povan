@@ -24,7 +24,7 @@ beforeEach(async () => {
   vi.stubEnv('ESEWA_PRODUCT_CODE', 'EPAYTEST');
   vi.stubEnv('ESEWA_SECRET_KEY', 'test-secret');
   vi.stubEnv('KHALTI_SECRET_KEY', 'test-khalti-key');
-  await store.set('settings', { id: 'platform', ...DEFAULT_SETTINGS, paymentMethods: { ...DEFAULT_SETTINGS.paymentMethods, ESEWA: { ...DEFAULT_SETTINGS.paymentMethods.ESEWA, enabled: true }, KHALTI: { ...DEFAULT_SETTINGS.paymentMethods.KHALTI, enabled: true } } });
+  await store.set('platformSettings', { id: 'platform', ...DEFAULT_SETTINGS, paymentMethods: { ...DEFAULT_SETTINGS.paymentMethods, ESEWA: { ...DEFAULT_SETTINGS.paymentMethods.ESEWA, enabled: true }, KHALTI: { ...DEFAULT_SETTINGS.paymentMethods.KHALTI, enabled: true } } });
   esewaStatus = 'NOT_FOUND';
   khaltiStatus = 'Expired';
   vi.stubGlobal('fetch', vi.fn(async (url: string | URL, init?: RequestInit) => {
@@ -65,7 +65,7 @@ const orderOf = async (id: string) => (await store.get<Order>('orders', id))!;
 describe('stock release', () => {
   it('returns every line when one order holds several lines of the same product', async () => {
     const p = (await store.get<Product>('products', PRODUCT))!;
-    await store.update('products', PRODUCT, { stock: 10, soldCount: 20, variants: [{ id: 'v_red', name: 'Red', stock: 1, priceDelta: 0 }, { id: 'v_blue', name: 'Blue', stock: 2, priceDelta: 0 }] as Product['variants'] });
+    await store.update('products', PRODUCT, { stock: 10, soldCount: 20, variants: [{ id: 'v_red', name: 'Red', sku: 'R', stock: 1, priceDelta: 0 }, { id: 'v_blue', name: 'Blue', sku: 'B', stock: 2, priceDelta: 0 }] });
     const line = { productId: PRODUCT, vendorId: p.vendorId, name: p.name, sku: p.sku, unitPrice: 1, discount: 0, tax: 0, lineTotal: 1 };
     await store.transaction((tx) => restoreStock(tx, [{ ...line, variantId: 'v_red', quantity: 3 }, { ...line, variantId: 'v_blue', quantity: 4 }, { ...line, quantity: 5 }]));
     const after = (await store.get<Product>('products', PRODUCT))!;

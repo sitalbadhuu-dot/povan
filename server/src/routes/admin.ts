@@ -129,7 +129,7 @@ r.put('/admin/settings', requirePerm('settings:manage'), ah(async (req, res) => 
     paymentMethods[key] = { ...paymentMethods[key], enabled: v.enabled };
   }
   const next = { ...DEFAULT_SETTINGS, ...cur, ...input, paymentMethods };
-  await db().set('settings', { id: 'platform', ...next });
+  await db().set('platformSettings', { id: 'platform', ...next });
   // The platform commission is versioned: a change applies to orders placed from now on only.
   if (input.commissionPercent !== cur.commissionPercent) await addPlatformCommissionRule(input.commissionPercent, req.user!.id, 'Changed in platform settings');
   await audit(req, 'settings.update', 'settings', 'platform', { changed: Object.keys(input) });

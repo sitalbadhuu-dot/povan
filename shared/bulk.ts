@@ -1,6 +1,7 @@
 // Bulk deals: a seller marks an existing product as a bulk listing, buyers offer a price for a quantity, and the two
 // negotiate. An agreed price becomes an ordinary cart line. Separate from reverse bidding on buyer requirements.
 import { z } from 'zod';
+import { round2 } from './calc';
 import type { BaseDoc } from './types';
 
 /** Stored on the product. Price excludes VAT, like every product price. */
@@ -15,7 +16,7 @@ export interface BulkDeal {
 export const bulkDealSchema = z.object({
   active: z.boolean(),
   minQty: z.coerce.number().int().min(2, 'At least 2').max(1_000_000),
-  unitPrice: z.coerce.number().positive('Enter a price').max(1e9),
+  unitPrice: z.coerce.number().max(1e9).transform(round2).refine((v) => v > 0, 'Enter a price'),
   negotiable: z.boolean(),
   note: z.string().trim().max(300).optional(),
   endsAt: z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'Enter a valid date').nullable().optional(),
@@ -49,11 +50,11 @@ export const offerStatus = (o: Pick<BulkOffer, 'status' | 'expiresAt'>, nowMs: n
 
 const note = z.string().trim().max(500).optional();
 export const bulkOfferSchema = z.object({
-  productId: z.string().min(1).max(60), quantity: z.coerce.number().int().positive().max(1_000_000), unitPrice: z.coerce.number().positive('Enter a price').max(1e9), note,
+  productId: z.string().min(1).max(60), quantity: z.coerce.number().int().positive().max(1_000_000), unitPrice: z.coerce.number().max(1e9).transform(round2).refine((v) => v > 0, 'Enter a price'), note,
 });
 export const bulkReplySchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('ACCEPT'), note }),
   z.object({ action: z.literal('REJECT'), note }),
   z.object({ action: z.literal('WITHDRAW'), note }),
-  z.object({ action: z.literal('COUNTER'), unitPrice: z.coerce.number().positive('Enter a price').max(1e9), quantity: z.coerce.number().int().positive().max(1_000_000), note }),
+  z.object({ action: z.literal('COUNTER'), unitPrice: z.coerce.number().max(1e9).transform(round2).refine((v) => v > 0, 'Enter a price'), quantity: z.coerce.number().int().positive().max(1_000_000), note }),
 ]);

@@ -60,7 +60,7 @@ r.put('/admin/features/managers', requireAuth, ah(async (req, res) => {
     if (!u || !u.roles.includes('ADMIN')) throw badRequest('Feature managers must be existing Admin users.');
   }
   const before = await featureManagerIds();
-  await db().set('settings', { id: FEATURE_MANAGERS_DOC, userIds: unique, updatedAt: nowIso(), updatedBy: req.user!.id });
+  await db().set('featureManagers', { id: FEATURE_MANAGERS_DOC, userIds: unique, updatedAt: nowIso(), updatedBy: req.user!.id });
   await audit(req, 'feature.managers_update', 'feature', FEATURE_MANAGERS_DOC, { before, after: unique });
   res.json({ managerIds: unique });
 }));

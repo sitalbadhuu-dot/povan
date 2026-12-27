@@ -3,14 +3,15 @@
 // contact details shared. Types and validation are shared by the API (authoritative) and the web forms.
 import { z } from 'zod';
 import { isNepalPhone, isValidLocation, PROVINCES } from './nepal';
+import { round2 } from './calc';
 import type { BaseDoc } from './types';
 import type { ConstructionKind } from './features';
 
 const text = (max = 500) => z.string().trim().max(max);
 const optText = (max = 500) => text(max).optional().transform((v) => (v ? v : undefined));
 const isoDate = z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'Enter a valid date');
-const optMoney = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().min(0, 'Cannot be negative').max(1e11).optional());
-const money = z.coerce.number().min(0, 'Cannot be negative').max(1e11);
+const optMoney = z.preprocess((v) => (v === '' || v === null ? undefined : v), z.coerce.number().min(0, 'Cannot be negative').max(1e11).transform(round2).optional());
+const money = z.coerce.number().min(0, 'Cannot be negative').max(1e11).transform(round2);
 
 // ───────────────────────── Service groups and needs ─────────────────────────
 

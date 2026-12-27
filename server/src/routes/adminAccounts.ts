@@ -126,7 +126,7 @@ r.put('/admin/account-control', requirePerm('feature:manage'), ah(async (req, re
     if (input.modules[m].blockedRoles.some((x) => !allowed.includes(x))) throw badRequest('That role does not use this module, or is always allowed.');
   }
   const before = currentControl();
-  await db().set('settings', { id: CONTROL_DOC, ...input });
+  await db().set('accountControl', { id: CONTROL_DOC, ...input });
   const next = await loadControl(true);
   const changed = (Object.keys(input) as (keyof AccountControl)[]).filter((k) => !sameData(before[k], next[k]));
   await audit(req, 'account.control_update', 'settings', CONTROL_DOC, {

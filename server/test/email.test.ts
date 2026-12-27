@@ -92,7 +92,7 @@ describe('email service in System settings', () => {
   const KEY = 'SG.abcdefghijklmnop.qrstuvwxyz-1234';
   const PATH = '/api/admin/email';
   const local = () => ({ service: 'SMTP', host: '127.0.0.1', port: Number(process.env.SMTP_PORT), user: '', fromEmail: 'hello@shop.com.np', fromName: 'Shop' });
-  const saved = async () => JSON.stringify(await store.get('settings', 'email'));
+  const saved = async () => JSON.stringify(await store.get('emailSettings', 'email'));
   beforeEach(async () => { await loginAll('superadmin', 'admin', 'customer'); });
 
   it('is for super admins only', async () => {
@@ -102,7 +102,7 @@ describe('email service in System settings', () => {
       expect((await api(who).post(`${PATH}/test`)).status).toBe(403);
       expect((await api(who).delete(PATH)).status).toBe(403);
     }
-    expect(await store.get('settings', 'email')).toBeFalsy();
+    expect(await store.get('emailSettings', 'email')).toBeFalsy();
   });
 
   it('is used instead of the server settings, can be changed, and can be removed', async () => {
@@ -110,7 +110,7 @@ describe('email service in System settings', () => {
     const res = await api('superadmin').put(PATH, local());
     expect(res.status, JSON.stringify(res.body)).toBe(200);
     expect(res.body).toMatchObject({ source: 'SAVED', problem: null });
-    await store.set('outbox', { id: 'one', to: EMAIL, channel: 'EMAIL', subject: 'S', body: 'B', status: 'QUEUED', createdAt: new Date().toISOString() });
+    await store.set('outbox', { id: 'one', to: EMAIL, channel: 'EMAIL', subject: 'S', body: 'B', status: 'QUEUED', createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
     await drainOutbox();
     expect(inbox.at(-1)!.raw).toContain('From: Shop <hello@shop.com.np>');
     await api('superadmin').put(PATH, { ...local(), fromName: 'New name' });
@@ -149,7 +149,7 @@ describe('email service in System settings', () => {
 
   it('reaches SendGrid on a port that hosting companies leave open, also with settings saved for the old one', async () => {
     await api('superadmin').put(PATH, { ...local(), user: 'apikey', key: KEY });
-    await store.update('settings', 'email', { service: 'SENDGRID', host: 'smtp.sendgrid.net', port: 587 });
+    await store.update('emailSettings', 'email', { service: 'SENDGRID', host: 'smtp.sendgrid.net', port: 587 });
     expect(await mailConfig()).toMatchObject({ host: 'smtp.sendgrid.net', port: 2525, user: 'apikey', pass: KEY });
   });
 
@@ -158,6 +158,6 @@ describe('email service in System settings', () => {
     expect((await api('superadmin').put(PATH, { ...sg, key: 'my password' })).status).toBe(422);
     expect((await api('superadmin').put(PATH, sg)).status).toBe(400);
     expect((await api('superadmin').put(PATH, { ...sg, key: KEY, fromEmail: 'nobody' })).status).toBe(422);
-    expect(await store.get('settings', 'email')).toBeFalsy();
+    expect(await store.get('emailSettings', 'email')).toBeFalsy();
   });
 });
