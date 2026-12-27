@@ -155,7 +155,7 @@ test.describe('Sealed bids inside an organization', () => {
   });
 
   test('Bids stay hidden until the opening time, and cannot be opened early', async ({ people }) => {
-    await quote(await people.as('vendor_digitalbazaar'), req, 'Lenovo', 92000);
+    await quote(await people.as('vendor_netlink'), req, 'Lenovo', 92000);
     const officer = await people.as('procurement');
     await officer.reload();
     await officer.getByRole('tab', { name: /^Bids & evaluation/ }).click();
@@ -180,6 +180,6 @@ test.describe('Sealed bids inside an organization', () => {
     const officer = await people.as('procurement');
     await officer.reload();
     await officer.getByRole('tab', { name: /^Bids & evaluation/ }).click();
-    await expect(row(officer, 'Digital Bazaar Nepal')).toContainText(npr(total(92000)));
+    await expect(row(officer, 'NetLink Systems')).toContainText(npr(total(92000)));
   });
 });

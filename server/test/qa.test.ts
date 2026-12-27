@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { api, app, freshDb, hours, loginAll, sampleBid, store } from './helpers';
 import { clock } from '../src/lib/core';
 import { config } from '../src/config';
-import type { Product, Requirement } from '../../shared/types';
+import type { Product, Requirement, RequirementInvitation } from '../../shared/types';
 
 beforeEach(async () => {
   await freshDb();
@@ -215,5 +215,36 @@ describe('QA-008 return window uses the server clock', () => {
     clock.advance((settings.returnWindowDays + 1) * 86400000);
     expect((await api('customer').get(`/api/orders/${o.id}`)).body.canReturn).toBe(false);
     expect((await api('customer').patch(`/api/orders/${o.id}/status`, { status: 'RETURN_REQUESTED', note: 'Too late to return this' })).status).toBe(400);
+  });
+});
+
+describe('suppliers registered under a subcategory only', () => {
+  // NetLink sells in "Networking" and "Laptops & Computers", but did not choose "Electronics" itself.
+  const inLaptops = { categoryId: 'c_electronics', subcategoryId: 'c_laptops' };
+  const invited = async (id: string) => (await store.list<RequirementInvitation>('requirementInvitations', { where: [['requirementId', '==', id]] })).map((i) => i.vendorId);
+
+  it('are invited to a requirement in that subcategory, find it and can bid', async () => {
+    await loginAll('customer', 'vendor_netlink');
+    const id = await publishedRequirement(inLaptops);
+    expect(await invited(id)).toEqual(expect.arrayContaining(['v_netlink', 'v_technova']));
+    expect((await api('vendor_netlink').get('/api/opportunities')).body.items.map((x: { id: string }) => x.id)).toContain(id);
+    expect((await api('vendor_netlink').get(`/api/opportunities/${id}`)).status).toBe(200);
+    expect((await api('vendor_netlink').put(`/api/requirements/${id}/my-bid`, { ...sampleBid(90000), submit: true })).status).toBeLessThan(300);
+  });
+
+  it('can open one that was published before they joined, without an invitation', async () => {
+    await loginAll('customer', 'vendor_netlink');
+    const id = await publishedRequirement(inLaptops);
+    for (const i of await store.list<RequirementInvitation>('requirementInvitations', { where: [['requirementId', '==', id], ['vendorId', '==', 'v_netlink']] })) await store.delete('requirementInvitations', i.id);
+    expect((await api('vendor_netlink').get(`/api/opportunities/${id}`)).status).toBe(200);
+  });
+
+  it('are left out of other subcategories, and of requirements for the whole category', async () => {
+    await loginAll('customer', 'vendor_netlink');
+    for (const place of [{ categoryId: 'c_electronics', subcategoryId: 'c_printers' }, { categoryId: 'c_electronics' }]) {
+      const id = await publishedRequirement(place);
+      expect(await invited(id)).not.toContain('v_netlink');
+      expect((await api('vendor_netlink').get(`/api/opportunities/${id}`)).status).toBe(404);
+    }
   });
 });

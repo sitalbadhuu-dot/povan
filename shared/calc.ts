@@ -37,6 +37,11 @@ export function requirementItems(r: { id: string; title: string; quantity: numbe
   return [{ id: 'item1', name: r.title, specifications: (r.specifications ?? []).map((s) => `${s.key}: ${s.value}`).join('; '), quantity: r.quantity, unit: r.unit, estimatedUnitPrice: r.estimatedUnitPrice, preferredBrand: r.preferredBrand }];
 }
 
+/** Does a supplier sell what a requirement asks for? Its category or its subcategory is enough. */
+export function sellsIn(categories: string[], r: { categoryId: string; subcategoryId?: string }) {
+  return categories.includes(r.categoryId) || Boolean(r.subcategoryId && categories.includes(r.subcategoryId));
+}
+
 /** Bid lines, falling back to the single legacy `line`. */
 export function bidLines<L>(b: { line: L; lines?: L[] }): L[] {
   return b.lines?.length ? b.lines : [b.line];

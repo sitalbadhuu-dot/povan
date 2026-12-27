@@ -10,7 +10,7 @@ import type { Role } from '../../../shared/roles';
 const ORG_BUYER_ROLES: Role[] = ['ORGANIZATION_ADMIN', 'PROCUREMENT_OFFICER', 'APPROVING_AUTHORITY', 'EVALUATION_COMMITTEE', 'FINANCE_OFFICER'];
 export const OPEN_STATUSES: RequirementStatus[] = ['PUBLISHED', 'OPEN_FOR_BIDDING', 'CLOSING_SOON', 'REOPENED'];
 export const VALID_BID_STATUSES = ['SUBMITTED', 'LOCKED', 'SHORTLISTED', 'AWARDED', 'NOT_SELECTED'] as const;
-import { requirementItems } from '../../../shared/calc';
+import { requirementItems, sellsIn } from '../../../shared/calc';
 
 /** Buyer-side read access: owner, members of the owning organization with a procurement role, or platform admins. */
 export async function canViewRequirementAsBuyer(u: User, r: Requirement) {
@@ -99,7 +99,7 @@ export function matchVendors(r: Requirement, vendors: Vendor[]) {
     if (v.status !== 'VERIFIED' && (r.verifiedOnly || r.visibility === 'VERIFIED_ONLY' || v.status !== 'SUBMITTED')) continue;
     if (r.invitedVendorIds.includes(v.id)) { out.set(v.id, 'MANUAL'); continue; }
     if (r.visibility === 'INVITED_ONLY') continue;
-    const inCategory = v.categories.includes(r.categoryId);
+    const inCategory = sellsIn(v.categories, r);
     const inArea = servesLocation(v, r.deliveryLocation);
     const specialist = v.brands.some((b) => textBlob.includes(norm(b)));
     if (r.visibility === 'LOCATION') { if (inCategory && inArea) out.set(v.id, 'LOCATION'); continue; }
@@ -125,7 +125,7 @@ export async function vendorEligibility(vendor: Vendor | null, r: Requirement, t
   if (inv?.status === 'DECLINED') return { ok: false, reason: 'You declined this invitation.', invitation: inv };
   if (inv) return { ok: true, invitation: inv };
   if (r.visibility === 'INVITED_ONLY') return { ok: false, reason: 'This requirement is by invitation only.' };
-  if ((r.visibility === 'CATEGORY' || r.visibility === 'LOCATION') && !vendor.categories.includes(r.categoryId)) return { ok: false, reason: 'This requirement is limited to vendors in its category.' };
+  if ((r.visibility === 'CATEGORY' || r.visibility === 'LOCATION') && !sellsIn(vendor.categories, r)) return { ok: false, reason: 'This requirement is limited to vendors in its category.' };
   if (r.visibility === 'LOCATION' && !servesLocation(vendor, r.deliveryLocation)) return { ok: false, reason: 'This requirement is limited to vendors serving the delivery location.' };
   return { ok: true };
 }

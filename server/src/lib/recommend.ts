@@ -9,6 +9,7 @@ import { activityOf, currentControl, preferencesOf } from './accounts';
 import { featureAccess } from './features';
 import { approvedVendorOf, quoteOf, vendorMaySee } from './constructionMarket';
 import { OPEN_STATUSES, timeStatus, vendorEligibility } from '../routes/procurementAccess';
+import { sellsIn } from '../../../shared/calc';
 import { ROOT_FEATURE } from '../../../shared/features';
 import { NEED_GROUPS, type ConstructionRequirement } from '../../../shared/constructionMarket';
 import {
@@ -334,7 +335,7 @@ export async function sellerRecommendations(user: User, vendor: Vendor): Promise
   const quoted = new Set(myBids.filter((b) => b.status !== 'DRAFT').map((b) => b.requirementId));
   const openReqs: Requirement[] = [];
   for (const r of requirements) {
-    if (quoted.has(r.id) || timeStatus(r, 0) === 'CLOSED' || !ok(r.categoryId) || !within(m, vendor.categories, r.categoryId)) continue;
+    if (quoted.has(r.id) || timeStatus(r, 0) === 'CLOSED' || !ok(r.categoryId) || !(within(m, vendor.categories, r.categoryId) || sellsIn(vendor.categories, r))) continue;
     if ((await vendorEligibility(vendor, r)).ok) openReqs.push(r);
   }
   push('bulkRequests', openReqs.sort((a, b) => a.bidDeadline.localeCompare(b.bidDeadline))

@@ -8,6 +8,7 @@ import { Button, Card, ErrorBox, Field, Input, KeyValue, Modal, Notice, NumberIn
 import { Skeleton } from '../../components/skeleton';
 import { AccountBanner } from '../account/Account';
 import { FeeNotice } from '../../components/fees';
+import { sellsIn } from '@shared/calc';
 import type { Category, EvaluationWeights, Organization, Requirement } from '@shared/types';
 
 const inDays = (d: number, h = 17) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, 0, 0, 0); return x.toISOString(); };
@@ -68,7 +69,7 @@ export default function RequirementForm() {
   };
 
   if (editing && existing.loading) return <Skeleton as="formPage" />;
-  const vendorsForCat = (directory.data ?? []).filter((v) => !f.categoryId || v.categories.includes(f.categoryId) || (f.subcategoryId && v.categories.includes(f.subcategoryId)));
+  const vendorsForCat = (directory.data ?? []).filter((v) => !f.categoryId || sellsIn(v.categories, f));
   const tops = (cats.data ?? []).filter((c) => !c.parentId);
   const subs = (cats.data ?? []).filter((c) => c.parentId && c.parentId === f.categoryId);
   const multiTotal = f.items.reduce((s, i) => s + Number(i.quantity || 0) * Number(i.estimatedUnitPrice || 0), 0);
